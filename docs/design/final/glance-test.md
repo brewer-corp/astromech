@@ -108,3 +108,67 @@ this prompt, with `<dir>` the folder of copies, and nothing else:
 >
 > Reply with one line per screenshot, in the form
 > `NN | main value | can change | needs you`, then one line `route | main value | can change | needs you`.
+
+## Round 1, 17 Nov 2026
+
+The reader was a fresh general-purpose agent (Claude Opus 5.5, agent a037e1b028b2b33d1). It
+got the prompt above with the copies in a scratch folder, and nothing else. Its answers are
+below verbatim. M, C and N are the marks for main value, can change and needs you.
+
+### Marking notes, added after the answers came in
+
+The rules above did not say how to mark an answer that names more than one thing. These two
+readings are used for every row:
+
+- When the main value answer is "unclear" or offers two candidates, the reader could not
+  point to one value, so it fails. This holds even when the sheet's element is among the
+  candidates (rows 2, 4, 7, 10).
+- A "can change" or "needs you" answer that lists several things passes when the sheet's
+  element is among them. With this reading rows 1, 2, 7, 9, 11, 14 to 25, 28, 30, 31 and 33
+  pass on can change, and rows 15 and 25 pass on needs you. Read strictly, the extra items
+  (links to other pages, copy icons) would have failed them.
+
+The prompt asked what the reader "can change or act on" but did not say that links to other
+pages don't count, which the sheet's rules say. That is a fault in the prompt, not the reader.
+On row 3 it is the reason can change fails, since the reader named only the two page links.
+
+### Answers and marks
+
+| # | Reader's answer (main value \| can change \| needs you) | M | C | N |
+|---|---|---|---|---|
+| 1 | 183,674,700 cr (orange, under SELL YOUR CARGO) \| Sell my cargo, Session and Powerplay links; the route-add and flag icons beside Good Landing \| none | pass | pass | pass |
+| 2 | unclear: orange 18 t per hour (MINING) pulls the eye over the larger white 183,674,700 cr \| Sell my cargo, Session, Powerplay and Mining links; route-add and flag icons beside Good Landing \| none | **fail** | pass | pass |
+| 3 | "Elite isn't running" headline, then 14.6 M cr per hour (orange) \| Session and Powerplay links \| "Elite isn't running" | pass | **fail** | **fail** |
+| 4 | unclear: "Test Orbital", or the orange +52,506 cr/t on Tritium \| CHECK AGAIN; SPANSH and INARA links \| market is "4 d ago" (nothing is flagged as needing action) | **fail** | pass | **fail** |
+| 5 | 14,643,677 cr per hour \| none \| none | pass | pass | pass |
+| 6 | 9 t refined (orange) \| none \| none | pass | pass | pass |
+| 7 | unclear: orange G5 (planned) competes with 32.9 ly jump range \| Loadout/Plan toggle; Increased range, G5 and Mass Manager dropdowns; ADD TO PLAN; ENGINEERS; CORIOLIS, EDSY, SPANSH and INARA links; module rows \| the "!" short materials in the Have column (Arsenic !3, Datamined Wake Exceptions !0, and others) | **fail** | pass | pass |
+| 8 | 5,000,000 cr \| the stored-module rows (select one) \| none | pass | pass | pass |
+| 9 | 2,850,000 cr to grade 3 \| Grade 4 dropdown, ADD TO PLAN, REMOVE (twice), PLAN OTHER GEAR, loadout cards (Explore, Raid, Fight, Spare) \| "6 of 14 short" and the "!" shortfalls (Carbon Fibre Plating !0, NOC Data !0, and others) | pass | pass | pass |
+| 10 | unclear: 89 Carbon is the biggest figure; "132 / 6,300" is small \| Raw, Manufactured, Encoded and On foot tabs; the raw-site links (Crystalline shards and others) \| none | **fail** | pass | pass |
+| 11 | The Dweller (Wyrd, 75.5 ly) \| SET DESTINATION, ADD STOP, the engineer cards \| the orange unlock steps ("Invitation: Deal in stolen or illicit goods at 5 Black Markets") and the orange engineer names | pass | pass | pass |
+| 12 | 75.5 ly to The Dweller \| "laser" search field and its clear button, SET DESTINATION, route-add and flag icons \| "None unlocked yet" | pass | pass | **fail** |
+| 13 | none \| the 10 cards (Sell, Buy, Sell my cargo, Services, and the rest) \| none | pass | pass | pass |
+| 14 | 211,587 cr \| Painite field, CHANGE, result rows, SET DESTINATION, ADD STOP, route-add and flag icons \| none | pass | pass | pass |
+| 15 | 44,738 cr \| Painite field, CHANGE, rows, SET DESTINATION, ADD STOP, icons \| the orange 31 t stock (also 385 t) and "29 d ago" | pass | pass | pass |
+| 16 | 183,674,700 cr \| CHANGE, rows, SET DESTINATION, ADD STOP, icons \| none | pass | pass | pass |
+| 17 | ~0 jumps \| Raw material trader dropdown, CHANGE, rows, SET DESTINATION, ADD STOP, icons \| the orange ages: 2,042 d old, 1,093 d old, and others | pass | pass | pass |
+| 18 | ~0 jumps (5,103,953 cr) \| Pulse Laser field; Class, Rating and Mount toggles; CHANGE; rows; SET DESTINATION; ADD STOP; icons \| 755 d old. Also, the filter says Pulse Laser but the results and detail panel say 5A Frame Shift Drive. | pass | pass | pass |
+| 19 | ~0 jumps (45,814,205 cr) \| Anaconda field, CHANGE, rows, SET DESTINATION, ADD STOP, icons \| none | pass | pass | pass |
+| 20 | ~0 jumps \| Raw/Manufactured/Encoded/Any toggles, CHANGE, rows, SET DESTINATION, ADD STOP, icons \| the orange ages (2,042 d old and others). Same list as 17. | pass | pass | pass |
+| 21 | ~3 jumps \| Brain trees dropdown, CHANGE, rows, SET DESTINATION, ADD STOP, icons \| 44 d old | pass | pass | pass |
+| 22 | 150 (score) \| War or Civil War dropdown, CHANGE, rows, SET DESTINATION, ADD STOP, icons \| none | pass | pass | pass |
+| 23 | 10 (hotspots) \| Platinum field, CHANGE, rows, SET DESTINATION, ADD STOP, icons \| none | pass | pass | pass |
+| 24 | 1,065,123 cr an hour \| From, Station, Cargo, Credits and Max hop fields; Single hop/Loop; CHANGE; FIND ROUTE; Sell, Buy and Sell my cargo links \| none | pass | pass | pass |
+| 25 | 42 % built (3 of 4 competes on the right) \| construction-site dropdown, CHANGE, rows, SET DESTINATION, ADD STOP, icons \| the orange "to buy" figures (4,912 t Steel and others) and the orange Insulating Membrane bar (90 t aboard) | pass | pass | pass |
+| 26 | 10,510,589 cr if mapped (orange; competes with 5,346,554 cr now) \| body rows, OPEN IN BIOLOGY, Nearest Universal Cartographics and Nearest Vista Genomics links \| 38.7 M cr unsold data; the "Worth mapping" bodies | pass | pass | **fail** |
+| 27 | 209 m of 500 m \| none \| 291 m to go (sample 1 of 3) | pass | pass | pass |
+| 28 | 7,871 merits to rank 10 \| Acquire/Reinforce/Undermine, CHANGE, SPANSH and INARA links, route-add and flag icons \| 1 d 19 h left; "Undermining is ahead by 9" | pass | pass | **fail** |
+| 29 | none (4 systems, 3 stations, 6 arrivals and 4 dockings all weigh the same) \| the "System or station" search field \| none | pass | pass | pass |
+| 30 | none \| everything: Text size, Start with Windows, RUN AGAIN, CHANGE (several), PAUSE, Speaker dropdown, PREVIEW, Colour, Speed, Callouts \| none | pass | pass | pass |
+| 31 | Share with EDDN: Off \| TURN ON (twice), Commander name with SAVE, API key, SHOW \| "! Oct 16 ... HTTP 503: Service Unavailable" (Last error) | pass | pass | pass |
+| 32 | none \| SAVE DIAGNOSTICS, OPEN LOG FOLDER \| none highlighted ("Rejected" and "Not sent" rows sit in plain grey) | pass | pass | pass |
+| 33 | "gear down" result (100 %) \| gear down field and TEST, REMOVE (twice), RUN LIVE (dimmed) \| "Live runs need Elite running" | pass | pass | **fail** |
+| route | next stop: Arietis Sector LD-H a11-1 (1 jump away) \| Exact dropdown, By Spansh, ?, ..., REPLOT FROM HERE, the Sol to Maia endpoints, copy icons \| the orange "fuel" at Hyades Sector DB-W b2-6 and "neutron boost and fuel" at 98 k Tauri | pass | pass | pass |
+
+Round 1: 24 of 33 pages and the sidebar pass. Nine pages fail: 2, 3, 4, 7, 10, 12, 26, 28 and 33.
