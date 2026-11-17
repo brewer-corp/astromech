@@ -172,3 +172,20 @@ On row 3 it is the reason can change fails, since the reader named only the two 
 | route | next stop: Arietis Sector LD-H a11-1 (1 jump away) \| Exact dropdown, By Spansh, ?, ..., REPLOT FROM HERE, the Sol to Maia endpoints, copy icons \| the orange "fuel" at Hyades Sector DB-W b2-6 and "neutron boost and fuel" at 98 k Tauri | pass | pass | pass |
 
 Round 1: 24 of 33 pages and the sidebar pass. Nine pages fail: 2, 3, 4, 7, 10, 12, 26, 28 and 33.
+
+## Round 2, 17 Nov 2026: the nine failed pages, unchanged, with the prompt fixed
+
+No page was changed between rounds. Each failure was checked against its screen item and
+DESIGN.md, and each page is drawn as its item says (see "What failed and why" below). Round 2
+asks the nine pages again, with a new reader, for two reasons. The prompt's fault may have
+caused row 3's can change mark. A single reader's reading is also one sample, so it is worth
+knowing whether a failure repeats.
+
+The prompt gets one sentence, after the three questions:
+
+> A link that only opens another page does not count as something you can change.
+
+It also says 9 screenshots in place of 33. The nine pages were copied as `01.png` to `09.png` in
+this order: 28 Powerplay, 2 Now in space, 33 Voice tester, 4 Station, 12 Engineers "laser",
+10 Materials, 3 Now not running, 26 System, 7 Ships. The route panel question is not asked
+again, since it passed.
