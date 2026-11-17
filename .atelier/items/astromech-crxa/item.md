@@ -3,14 +3,15 @@ schema: atelier.item
 schema_version: 3
 id: astromech-crxa
 title: 'Glance test: an independent read of every page at 2560 x 1440'
-status: ready
+status: building
 mission: astromech-xajc
 labels:
 - validation
 priority: medium
 blocked_by:
 - astromech-gvy0
-implementers: []
+implementers:
+- thread:delegated-task:command%3Amcp%3A4b5e4767-a3f7-4c82-90a8-fedc5b92af7d%3Adelegate-task%3A287c8af3-50a8-4384-91dc-1c424aef919c
 ready:
   by: Sumeet
   at: 2026-11-17T10:51:58.242665710Z
