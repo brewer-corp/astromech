@@ -1,0 +1,110 @@
+# Glance test (astromech-crxa)
+
+The mission's glance-test criterion asks whether a reader can point to each page's main value,
+the thing they can change and the thing that needs them, without reading. This file holds the
+expected answers, written down before any reader saw the captures. It then holds the reader's
+answers and the marks against them.
+
+## The captures
+
+There are 33 page states, each at 2560 x 1440 at 145 percent Text size. Thirty are astromech-gvy0's
+captures in this folder (`<name>-2560x1440.png`, taken at 8c41439c). Three states those lacked
+were taken the same way: Now in space, Now with Elite not running, and Engineers searched for
+"laser". They are in `glance/`, made by `node scripts/browser/audit.mjs --plan
+docs/design/final/glance-plan.json`. `app/src` has not changed since 8c41439c.
+
+The reader got copies named `01.png` to `33.png`, in the order of the table below, so a file
+name gave away nothing about its state.
+
+## How answers are marked
+
+- Each page is asked three questions. The page passes only if all three answers pass.
+- An answer passes when it points to the element the sheet names, by its figure, words or
+  position. Different wording for the same element is fine. Where the sheet lists more than one
+  element ("or"), any one of them passes.
+- An answer that names a different element fails, even if that element is on the sheet for
+  another question.
+- Where the sheet says "none", "none" passes. Any element named in its place fails unless the
+  sheet lists it as an alternative.
+- The route sidebar on the left is frame. It has one entry of its own (row 0), asked once. Any
+  page answer that points into the sidebar fails for that page. The header, the top and page
+  tabs, Find or plot and the status bar at the bottom are frame too. An answer pointing there
+  fails as well.
+- Moving between pages (a tab or a link to another page) is not a "thing you can change". Picking
+  a row in a list with a side panel is one, since the panel follows the pick.
+
+## Where the expected answers come from
+
+Each entry comes from the page's screen item's Done when lines (its "brightest things" line
+where it has one) and its guide page, read for the state in the capture. The item IDs are given.
+Where an item names no answer for a question, the guide page's account of the page's job is
+used, and the entry says so.
+
+## Answer sheet
+
+| # | Page and state | Capture | Main value | Can change | Needs the commander |
+|---|---|---|---|---|---|
+| 0 | Route sidebar (frame), asked once on 01 | every capture | The next stop, Arietis Sector LD-H a11-1 (astromech-uc7i, crxa) | The destination, Maia (the "Sol to Maia" line), or the plotter choice (Exact, By Spansh, Replot from here) | The refuel warnings: "fuel" at Hyades Sector DB-W b2-6, "neutron boost and fuel" at 98 k Tauri |
+| 1 | Now, docked | `now-2560x1440.png` | The hold's best total, 183,674,700 cr (Sell your cargo) (coq6: mining rate, else the hold's total, else credits per hour; no mining run while docked) | Set destination or Add stop beside Good Landing (coq6) | none (coq6: only exploration data at risk, which this state has not got) |
+| 2 | Now, in space | `glance/now-space-2560x1440.png` | The mining rate, 18 t per hour (coq6: first is the mining run's tons per hour) | Set destination or Add stop beside Good Landing | none |
+| 3 | Now, Elite not running | `glance/now-not-running-2560x1440.png` | The last session's credits per hour, 14.6 M cr | none (coq6: only Last session and Powerplay show; both are facts with a link to their page) | none |
+| 4 | Station, docked | `station-2560x1440.png` | The gain on the hold's first line, +3,921 cr/t for Gold (astromech-7vxi) | CHECK AGAIN (7vxi names it and the search box; the search box is below the fold here) | none (7vxi) |
+| 5 | Session | `session-2560x1440.png` | Credits per hour, 14,643,677 (astromech-fzhp) | none (fzhp) | none (fzhp) |
+| 6 | Mining | `mining-2560x1440.png` | The run's tons: Refined 9 t or Per hour 18 t/h. No item names one; the guide (mining.md) gives the page's job as how much was refined and the rate | none (guide: the page follows the journal; nothing to set) | none |
+| 7 | Ships, a module selected | `ships-module-2560x1440.png` | The selected module's planned grade, G5 (Increased range, Mass Manager), with its needs (astromech-8wr4) | The three dropdowns (Increased range, G5, Mass Manager) or ADD TO PLAN (8wr4) | The short materials' "!" marks in the Have column (8wr4) |
+| 8 | Stored modules, a module selected | `stored-selected-2560x1440.png` | The selected module's value, 5,000,000 cr (astromech-gvy0: the panel's one value) | Picking a module row (the panel follows it) | none |
+| 9 | Suits, a loadout item selected | `suits-selected-2560x1440.png` | The cost to the planned grade, 2,850,000 cr to grade 3 (astromech-nnn0) | The Grade dropdown or ADD TO PLAN (nnn0); REMOVE or PLAN OTHER GEAR also pass | The short items' "!" marks in the Have columns (nnn0) |
+| 10 | Materials, Raw | `materials-2560x1440.png` | The held counts in the grade grid (each tile's count, such as Carbon 89). DESIGN.md's Board gives each tile its own main value; the page has no single one | The kind tabs (Raw, Manufactured, Encoded, On foot), or picking a tile | none (DESIGN.md: a material at its cap is the one thing that needs the commander; none is at its cap here) |
+| 11 | Engineers, a node selected | `engineers-selected-2560x1440.png` | The selected engineer's distance or step: The Dweller, 75.5 ly, or its unlock step (astromech-m6gw) | SET DESTINATION or ADD STOP (m6gw; the search box is scrolled out of view), or picking a node | The engineers the commander can work on now, the orange names (The Sarge, Marco Qwent, Zacariah Nemo, Mel Brandon, Hera Tani, Etienne Dorn), or the selected engineer's orange unlock step (m6gw) |
+| 12 | Engineers, "laser" searched | `glance/engineers-laser-2560x1440.png` | The nearest engineer to unlock, The Dweller, with 75.5 ly (astromech-7did: with none unlocked, the main answer is the nearest to unlock and its next step) | The search box ("laser"), or SET DESTINATION or Add stop | The Dweller's next step (Invitation: deal in stolen or illicit goods at 5 Black Markets), or none: 7did makes the step part of the main answer and names nothing else |
+| 13 | Places home | `places-home-2560x1440.png` | none (gvy0: the tiles keep DESIGN.md's Places home spec; each is a finder to open, not a value) | Picking a finder tile (Sell, Buy, Sell my cargo and the rest) | none |
+| 14 | Sell (Painite), a row selected | `sell-selected-2560x1440.png` | The best price, 211,587 cr at Good Landing, in the list or the panel (astromech-3ca6, places.md: the ranked value) | The commodity (Painite), CHANGE for the filters, or SET DESTINATION, ADD STOP and the row actions | none; the struck-through M pads (Cousteau Vista and others: a pad too small for the ship, 3ca6) also pass |
+| 15 | Buy (Painite), a row selected | `buy-selected-2560x1440.png` | The best price, 44,738 cr at Bogacki Extraction Territory | The commodity, CHANGE, or SET DESTINATION, ADD STOP and the row actions | The low stock against the free hold (31 t and 385 t, marked against 136 t free; n41x: demand against the hold), or the struck-through M pads |
+| 16 | Sell my cargo, a row selected | `sell-cargo-selected-2560x1440.png` | The best total for the hold, 183,674,700 cr at Good Landing | CHANGE, or SET DESTINATION, ADD STOP and the row actions | none; the struck-through M pads also pass |
+| 17 | Services (Raw material trader), a row selected | `services-selected-2560x1440.png` | The nearest, ~0 jumps to Rescue Ship - Li Qing Jao (places.md: nearest first) | The service dropdown, CHANGE, or SET DESTINATION, ADD STOP and the row actions | The stale report ages in orange (2,042 d old and the others; 3ca6: a report older than 30 days); the struck-through M pads also pass |
+| 18 | Outfitting (Pulse Laser 1F Fixed), a row selected | `outfitting-selected-2560x1440.png` | The nearest, ~0 jumps to Titan City | The module, the Class, Rating and Mount choices, CHANGE, or SET DESTINATION, ADD STOP and the row actions | The stale report age (755 d old on G6G-8KJ), or none |
+| 19 | Shipyard (Anaconda), a row selected | `shipyard-selected-2560x1440.png` | The nearest, ~0 jumps to Ehrlich City | The ship, CHANGE, or SET DESTINATION, ADD STOP and the row actions | none |
+| 20 | Material traders (Encoded), a row selected | `material-traders-selected-2560x1440.png` | The nearest, ~0 jumps to Rescue Ship - Li Qing Jao | The trader choice (Raw, Manufactured, Encoded, Any), CHANGE, or SET DESTINATION, ADD STOP and the row actions | The stale report ages in orange; the struck-through M pads also pass |
+| 21 | Raw sites (Brain trees), a row selected | `raw-sites-selected-2560x1440.png` | The nearest, ~3 jumps to B 2 in Ch'i Lingo | The site dropdown, CHANGE, or SET DESTINATION, ADD STOP and the row actions | The stale report age, 44 d old, or none |
+| 22 | Faction states (War or Civil War), a row selected | `faction-states-selected-2560x1440.png` | The best score, 150 for Sol (places.md: ranked by score) | The state dropdown, CHANGE, or SET DESTINATION, ADD STOP and the row actions | none |
+| 23 | Mining hotspots (Platinum), a row selected | `hotspots-selected-2560x1440.png` | The most hotspots, 10 at 3 A Ring, LHS 3602 | The mineral, CHANGE, or SET DESTINATION, ADD STOP and the row actions | none |
+| 24 | Commodities, a single-hop trade route found | `trade-route-2560x1440.png` | The profit per hour, 1,065,123 cr an hour (astromech-el3i) | The inputs (From, Single hop or Loop, Station, Cargo, Credits, Max hop, CHANGE) or FIND ROUTE (el3i) | none (el3i: a pad too small, else none; both pads fit) |
+| 25 | Colonisation, a station selected | `colonisation-selected-2560x1440.png` | The site's progress, 42 % built (astromech-m07p) | The site dropdown, CHANGE, or SET DESTINATION, ADD STOP and the row actions (m07p) | The commodities still to buy, the orange figures (Steel 4,912 t, CMM Composite 3,820 t, Ceramic Composites 512 t, and Insulating Membrane 310 t) (m07p) |
+| 26 | System, a body selected | `system-selected-2560x1440.png` | The value if mapped, 10,510,589 cr (astromech-dpaz); the selected body's 6,344 cr mapped also passes, as the panel's own main value | Picking a body row, or OPEN IN BIOLOGY (dpaz) | none (dpaz: the unsold-data "!" line, which this state does not show) |
+| 27 | Biology, sampling | `biology-2560x1440.png` | The distance against the colony range, 209 m of 500 m (astromech-evj3) | none (evj3: nothing on the page can be changed) | The distance still to go, 291 m to go (evj3) |
+| 28 | Powerplay, pledged | `powerplay-2560x1440.png` | The merits to the next rank, 7,871 to rank 10 (astromech-rj6i) | The Where to work choice (Acquire, Reinforce, Undermine), CHANGE, or its row actions (rj6i) | none (rj6i) |
+| 29 | Logbook | `logbook-2560x1440.png` | The totals: 4 systems, 3 stations, 6 arrivals, 4 dockings (fzhp: no main value beyond the totals), or none | The search box (fzhp) | none (fzhp) |
+| 30 | Settings > General | `settings-2560x1440.png` | none (DESIGN.md: a Form is values to set). Naming the settings' current values as a whole also passes | Any setting: the Text size steps, On or Off, CHANGE, RUN AGAIN, PAUSE, the Speaker, Colour and Speed choices | none |
+| 31 | Settings > Data sharing | `datasharing-2560x1440.png` | Whether sharing is on: Share with EDDN, Off (or Upload to EDSM, Off), or none, as a Form | TURN ON (EDDN or EDSM), or the Commander name and API key fields | The last EDDN error, the orange "! Oct 16 … HTTP 503" line (guide: data-sharing.md, the last error) |
+| 32 | Settings > Diagnostics | `diagnostics-2560x1440.png` | none (a list of facts), or the status facts as a whole | SAVE DIAGNOSTICS or OPEN LOG FOLDER | none |
+| 33 | Settings > Voice tester, a phrase tested | `voicetester-2560x1440.png` | The result for "gear down": the intent (gear down, landing_gear.down), its 100% confidence, or what it would do (Press the keys, then say "Landing gear deployed.") (guide: voice-tester.md) | The phrase box and TEST, or REMOVE on a learned phrase | none |
+
+## The reader's prompt
+
+Each reader is a fresh agent that wrote none of the pages and has not seen this sheet. It gets
+this prompt, with `<dir>` the folder of copies, and nothing else:
+
+> You are testing whether an app's pages can be understood at a glance. In `<dir>` there are 33
+> screenshots, `01.png` to `33.png`, of a desktop companion app for the game Elite Dangerous,
+> each 2560 x 1440. Open and look at each one. Read no other file, run no commands and do not
+> look at any code or documentation: the screenshots are all you have.
+>
+> Every screenshot has the same frame: a header across the top with the app's tabs and a search
+> field, a status bar along the bottom, and a ROUTE panel down the left side. Leave the frame out
+> of your page answers: answer only about the page in the main area to the right of the ROUTE
+> panel and under the tabs.
+>
+> For each screenshot, answer three questions as quickly as a commander glancing at the window
+> would, without reading the page's text closely:
+>
+> 1. Main value: what is the one value this page is about?
+> 2. Can change: what on this page can you change or act on?
+> 3. Needs you: what on this page needs your attention now?
+>
+> Point at each by its visible figure or words ("1,234 cr", "the Grade dropdown"). If a page has
+> nothing for a question, answer "none"; that is a fine answer when it is true.
+>
+> Then answer the same three questions once for the ROUTE panel on the left, looking at `01.png`.
+>
+> Reply with one line per screenshot, in the form
+> `NN | main value | can change | needs you`, then one line `route | main value | can change | needs you`.
