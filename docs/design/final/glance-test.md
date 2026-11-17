@@ -189,3 +189,40 @@ It also says 9 screenshots in place of 33. The nine pages were copied as `01.png
 this order: 28 Powerplay, 2 Now in space, 33 Voice tester, 4 Station, 12 Engineers "laser",
 10 Materials, 3 Now not running, 26 System, 7 Ships. The route panel question is not asked
 again, since it passed.
+
+### Round 2 answers and marks
+
+The reader was a new general-purpose agent (Claude Opus 5.5, agent ab4ff4c3005b2ab08) with the
+amended prompt. Answers verbatim, under the round 1 marking notes.
+
+| # | Reader's answer (main value \| can change \| needs you) | M | C | N |
+|---|---|---|---|---|
+| 28 Powerplay | 7,871 merits to rank 10 \| the Acquire / Reinforce / Undermine toggle, CHANGE (the 40 ly range), the plot and flag icons on each system row \| none clearly flagged (the nearest candidate is "Undermining is ahead by 9 this cycle", but nothing marks it) | pass | pass | pass |
+| 2 Now, in space | 183,674,700 cr for selling your cargo (unclear: four columns of the same weight, and the orange "18 t per hour" pulls the eye just as much) \| the plot and flag icons beside Good Landing \| none (the orange "18 t per hour" looks like it wants attention but doesn't say why) | **fail** | pass | pass |
+| 33 Voice tester | the "gear down" test result, 100% confidence \| the "gear down" text field and TEST, RUN LIVE (looks unavailable), REMOVE on each learned phrase \| none ("Live runs need Elite running" reads as a note, not a call to act) | pass | pass | pass |
+| 4 Station | Test Orbital's market, led by the orange "+52,506 cr/t" for Tritium \| CHECK AGAIN \| none (the market being 4 days old is in small grey text, not flagged) | **fail** | pass | pass |
+| 12 Engineers, "laser" | The Dweller, 75.5 ly away \| the "laser" search field, SET DESTINATION, the plot and flag icons on each engineer row \| "None unlocked yet: nearest to unlock", The Dweller | pass | pass | **fail** |
+| 10 Materials | unclear: a grid of raw material counts with no single lead figure (89 Carbon is the biggest number) \| the Raw / Manufactured / Encoded / On foot toggle \| none | **fail** | pass | pass |
+| 3 Now, Elite not running | 14.6 M cr per hour from the last session \| none \| "Elite isn't running" | pass | pass | **fail** |
+| 26 System | 10,510,589 cr if mapped (against 5,346,554 cr now) \| clicking a body row to select it (A 4 a is selected) \| the "Worth mapping" tags on A 3, B 1 and AB 1, and possibly the 38.7 M cr of unsold data | pass | pass | **fail** |
+| 7 Ships, a module selected | Long Way Round's 32.9 ly jump range \| the Loadout / Plan toggle, the module rows, the Increased range / G5 / Mass Manager dropdowns, ADD TO PLAN \| the "!" material shortfalls (Arsenic !3, Chemical Distillery !2, Chemical Manipulators !1, Datamined Wake Exceptions !0, Galvanising Alloys !0) | **fail** | pass | pass |
+
+Powerplay and Voice tester pass in round 2 with no change to either page. Their round 1 fails
+were one reader's picks. The other seven pages fail again, on the same question each time.
+
+## What failed and why
+
+Each of the seven pages that failed twice is drawn as its screen item and DESIGN.md say. The
+failures are in the approved design, not in a page that strayed from it. So none is restyled
+here. Each is filed as a bug in astromech-xajc that blocks this item, for the lead and Sumeet to
+decide: change the design, or take the page out of the criterion's scope.
+
+| # | Page | Failed on | What the readers did | Why, from the design |
+|---|---|---|---|---|
+| 2 | Now, in space | main value | Both readers saw two candidates: the orange 18 t per hour and the larger white 183,674,700 cr. | astromech-coq6 draws every block's value in Value XL and makes the first that shows (here the mining rate) Orange Lit. In space with cargo, the cargo total is the same size and has more digits. Docked, where the cargo total is the orange one, the page passed. |
+| 3 | Now, Elite not running | needs you | Both readers named the "Elite isn't running" title. | coq6 makes the title "Elite isn't running" in Title White and names only exploration data at risk as what needs the commander. Both readers read a title saying the game is off as the thing to deal with. |
+| 4 | Station | main value | Both readers went to For sale here's +52,506 cr/t on Tritium, not the hold's +3,921 cr/t on Gold. | astromech-7vxi makes the first cargo line's gain the main value (Orange Lit) and For sale here's profit the ranked value (also orange), both Value L. The larger ranked figure further down outshouts the main value. |
+| 7 | Ships, a module selected | main value | Round 1 saw two candidates; round 2 picked the head's 32.9 ly jump range. | astromech-8wr4 keeps the head's four hero values in Value XL (Options Grey once a module is selected) and moves the main value to the panel's planned grade, G5. The head's Value XL figures sit higher and as large. |
+| 10 | Materials | main value | Both readers found no single lead figure among the grid's counts. | DESIGN.md's Board gives every tile its own main value, and the grid has 28. The page has no one main value, which the criterion asks for. |
+| 12 | Engineers, "laser" | needs you | Both readers named the "None unlocked yet: nearest to unlock" line. | astromech-7did makes the nearest engineer to unlock and its next step the main answer, and names nothing separate as needing the commander. The readers took the "none unlocked" state as that. |
+| 26 | System, a body selected | needs you | Both readers named the "Worth mapping" tags or the 38.7 M cr unsold data. | astromech-dpaz names only the unsold-data "!" line, shown when dying would lose data, as what needs the commander. Without it, the readers took the worth-mapping badges and the unsold total as the call to act. |
