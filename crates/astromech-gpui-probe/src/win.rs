@@ -521,7 +521,7 @@ fn capture_screen_rgb(rect: RECT) -> Result<ScreenCapture, String> {
         let mut rgb = Vec::with_capacity(count);
         if blt_ok != 0 {
             let slice = std::slice::from_raw_parts(bits.cast::<u8>(), count * 4);
-            for px_bgra in slice.chunks_exact(4) {
+            for px_bgra in slice.as_chunks::<4>().0 {
                 rgb.push([px_bgra[2], px_bgra[1], px_bgra[0]]);
             }
         }
