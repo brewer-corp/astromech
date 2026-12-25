@@ -174,7 +174,7 @@ cards deterministically without GPUI.
 
 ---
 
-## Explicit Assumptions (verified in `astromech-2mfo`, Windows CI run [51750146145](https://github.com/brewer-corp/astromech/actions/runs/51750146145))
+## Explicit Assumptions (verified in `astromech-2mfo`, Windows CI run [51757652128](https://github.com/brewer-corp/astromech/actions/runs/51757652128))
 
 1. **Verified — Toolchain, `cargo-deny`, D3D11/WARP, `tray-icon`, and memory:**
    - `gpui` 0.3.0 + `gpui_platform` 0.3.0 + `tray-icon` 0.29 (`default-features = false`) compile
@@ -188,13 +188,13 @@ cards deterministically without GPUI.
    - On `windows-latest`, GPUI initializes **`Microsoft Basic Render Driver`** (`Direct3D 11.1
      feature level`, DirectComposition enabled), `tray-icon` 0.29 coexists cleanly on the GPUI
      Win32 message loop, and `QuitMode::Explicit` stays alive across popup open/close.
-   - Observed Private Working Set (`PROCESS_MEMORY_COUNTERS_EX2`) on WARP:
-     - Before GPUI: `1.38 MB` PWS (`9.54 MB` WS)
+   - Observed Private Working Set (`PROCESS_MEMORY_COUNTERS_EX2`) on WARP (`51757652128`):
+     - Before GPUI: `1.38 MB` PWS (`9.57 MB` WS)
      - Idle windowless (`WindowingRequest::Headless`, GPU detached): `2.54 MB` PWS (`18.61 MB` WS)
-     - Idle windowless (D3D11 + WARP attached): `3.00 MB` PWS (`21.39 MB` WS)
-     - Transparent `WindowKind::PopUp` open & painted: `8.73 MB` PWS (`34.22 MB` WS)
-     - Post-close (GPU attached): `7.09 MB` PWS (`32.79 MB` WS)
-     - Post-close (`WindowingRequest::Headless`, GPU detached): `5.59 MB` PWS (`29.39 MB` WS)
+     - Idle windowless (D3D11 + WARP attached): `3.04 MB` PWS (`21.44 MB` WS)
+     - Transparent `WindowKind::PopUp` open & painted: `8.76 MB` PWS (`34.23 MB` WS)
+     - Post-close (GPU attached): `7.18 MB` PWS (`34.36 MB` WS)
+     - Post-close (`WindowingRequest::Headless`, GPU detached): `5.68 MB` PWS (`30.96 MB` WS)
 2. **Verified — Raw Input coexistence:**
    - Static inspection of `gpui_platform_windows 0.3.0` confirms zero `RegisterRawInputDevices` /
      `WM_INPUT` usage.
@@ -211,13 +211,26 @@ cards deterministically without GPUI.
      `astromech-core.exe` (kill switch, PTT, Raw Input, `SendInput`, native `tray-icon` fallback)
      stays 100% GPU-free. Proven on `windows-latest`: when the GPUI child aborts (`exit code
      -1073740791`), the GPU-free parent stays alive and continues receiving `VK_F24` Raw Input.
-4. **Verified — Click-through, focus preservation, and Saira Semi Condensed + `tnum`:**
+4. **Verified — Click-through, focus preservation, composited paint, DPI bounds, and Saira Semi Condensed + `tnum`:**
    - Applying `WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOPMOST` (preserving
      GPUI's `WS_EX_NOREDIRECTIONBITMAP`) to a `WindowKind::PopUp` transparent window positioned
      over `mockgame.exe`: leaves `mockgame.exe` foreground before/after open and after click,
      `WindowFromPoint` resolves to `mockgame.exe`, synthetic mouse click at the popup's screen
      coordinates `(400, 301)` lands in `mockgame.exe` (`click button=left` in `keys.log`), and
      the GPUI view receives `0` clicks.
+   - **Composited paint proof (`BitBlt(SRCCOPY | CAPTUREBLT)` in run `51757652128`):**
+     DirectComposition renders per-pixel alpha cleanly **without** calling
+     `SetLayeredWindowAttributes` (`used_set_layered_window_attributes: false`). Over
+     `mockgame.exe`'s `#183048` (`[24, 48, 72]`) client area, sampling from `GetClientRect`
+     (converted via `ClientToScreen`, inside Windows' invisible DWM frame offset) read back
+     `[58, 39, 22]` (1 px Seam `#3a2716`), `[255, 113, 0]` × 2 (2 px Orange `#ff7100` accent
+     bar), and `[13, 16, 20]` (exact 92.16% alpha blend of Void `#0c0d0f` over `#183048`).
+   - **DPI / logical coordinate rule (`astromech-swgv`, `astromech-4kli`):** GPUI `WindowOptions`
+     bounds are **logical pixels** of the target display (physical Win32 `rcWork` / screen coords
+     divided by the monitor's scale factor `GetDpiForMonitor(..., MDT_EFFECTIVE_DPI) / 96.0`, or
+     taken directly from `PlatformDisplay::visible_bounds()`). Passing unscaled physical
+     coordinates on a >100% scaled display fails `WindowsDisplay::check_given_bounds` and GPUI
+     **silently falls back to a centred `1536×1095` logical window** (`DEFAULT_WINDOW_SIZE`).
    - `gpui::Font` has no `stretch` axis and `direct_write.rs` hardcodes
      `DWRITE_FONT_STRETCH_NORMAL`; bundling static `wdth=87.5` instances (`wght=400/500/600`)
      from OFL-1.1 Saira v2 (`Saira[wdth,wght].ttf`) with `OS/2.usWidthClass=5`, WWS bit `0x0100`,
@@ -225,7 +238,7 @@ cards deterministically without GPUI.
      transforms proportional digits (`"11111"` = `26.00 px`, `"88888"` = `46.96 px` at `16 px`,
      `tnum=0`) into exact equal-width tabular figures (`44.08 px` vs `44.08 px`, `tnum=1`).
    - Artifact **`gpui-probe-windows-x64`** (containing `gpui-probe.exe`, `README.md`,
-     `SAIRA-OFL.txt`, `gpui-probe-report.txt`) uploaded in run `51750146145` for Sumeet's
+     `SAIRA-OFL.txt`, `gpui-probe-report.txt`) uploaded in run `51757652128` for Sumeet's
      10-minute FreeSync/VRR check beside Elite (Borderless).
 
 ---

@@ -107,9 +107,10 @@ Runs in parallel with Phase 1 (`astromech-ydr6`) and de-risks all Phase 2 assump
   Fork 6 containment decision in `.atelier/missions/astromech-p6lu/architecture.md` and
   `.atelier/missions/astromech-p6lu/decisions.md`.
 
-### Windows CI WARP verification evidence
-- **CI run:** https://github.com/brewer-corp/astromech/actions/runs/51750146145 (all steps passed)
-- **Uploaded artifact:** `gpui-probe-windows-x64` (`4,856,949` bytes, artifact ID `17834933311`)
+### Windows CI WARP & full CI verification evidence (post-`main` merge)
+- **Full `CI` (`ci.yml`, `workflow_dispatch` on synced head `58674030`):** https://github.com/brewer-corp/astromech/actions/runs/51757648902 (Linux + Windows MSVC + Tauri build/clippy)
+- **`GPUI Windows WARP probe` (`gpui-probe.yml`, `workflow_dispatch` on synced head `58674030`):** https://github.com/brewer-corp/astromech/actions/runs/51757652128 (all steps passed)
+- **Uploaded artifact:** `gpui-probe-windows-x64` (`4,867,069` bytes, artifact ID `17837524952`)
 - **GPU & D3D11:** `Microsoft Basic Render Driver` (`Direct3D 11.1 feature level`,
   `WS_EX_NOREDIRECTIONBITMAP: true`), `tray-icon` 0.29 created cleanly alongside GPUI,
   `QuitMode::Explicit` survived popup close.
@@ -117,21 +118,32 @@ Runs in parallel with Phase 1 (`astromech-ydr6`) and de-risks all Phase 2 assump
   across Regular (400), Medium (500), and SemiBold (600). Proportional digits (`tnum=0`) measured
   `26.00 px` (`"11111"`) vs `46.96 px` (`"88888"`) at `16 px`; tabular digits (`tnum=1`) snapped
   both to `44.08 px` (`tnum_equal_width: true`).
-- **Private Working Set (`PROCESS_MEMORY_COUNTERS_EX2`):**
-  - Before GPUI: `1.38 MB` PWS (`9.54 MB` WS)
+- **Private Working Set (`PROCESS_MEMORY_COUNTERS_EX2`, run `51757652128`):**
+  - Before GPUI: `1.38 MB` PWS (`9.57 MB` WS)
   - Idle windowless (`WindowingRequest::Headless`, GPU detached): `2.54 MB` PWS (`18.61 MB` WS)
-  - Idle windowless (D3D11 + WARP attached): `3.00 MB` PWS (`21.39 MB` WS)
-  - Popup open & painted: `8.73 MB` PWS (`34.22 MB` WS)
-  - Post-close (GPU attached): `7.09 MB` PWS (`32.79 MB` WS)
-  - Post-close (`WindowingRequest::Headless`, GPU detached): `5.59 MB` PWS (`29.39 MB` WS)
+  - Idle windowless (D3D11 + WARP attached): `3.04 MB` PWS (`21.44 MB` WS)
+  - Popup open & painted: `8.76 MB` PWS (`34.23 MB` WS)
+  - Post-close (GPU attached): `7.18 MB` PWS (`34.36 MB` WS)
+  - Post-close (`WindowingRequest::Headless`, GPU detached): `5.68 MB` PWS (`30.96 MB` WS)
 - **Raw Input coexistence:** `gpui_platform_windows 0.3.0` makes zero Raw Input calls;
   `astromech-input::listen::source` delivered `VK_F24` while GPUI + popup were open and
   `mockgame.exe` had focus.
-- **Focus & click-through:** Transparent `WindowKind::PopUp` with `WS_EX_LAYERED |
-  WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOPMOST` (preserving `WS_EX_NOREDIRECTIONBITMAP`)
-  covered `(400, 301)` over `mockgame.exe`, kept `mockgame.exe` foreground before/after open and
-  after click, `WindowFromPoint` resolved to `mockgame.exe`, synthetic mouse click landed in
-  `mockgame.exe` (`click button=left`), and GPUI received `0` clicks.
+- **Focus, click-through & composited paint (`1-olfr.1`, `1-olfr.2`):**
+  - Scaled display coordinates (`1-olfr.1`): `top_right_logical_origin` and
+    `centered_logical_origin` divide physical monitor coordinates by `GetDpiForMonitor` scale
+    (`dpi / 96.0`), covered by unit test
+    `top_right_corner_converts_physical_work_area_to_logical_at_150_percent_scale`.
+  - Transparent `WindowKind::PopUp` with `WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE |
+    WS_EX_TOPMOST` (preserving `WS_EX_NOREDIRECTIONBITMAP`, `used_set_layered_window_attributes:
+    false`) covered `(400, 301)` over `mockgame.exe`, kept `mockgame.exe` foreground before/after
+    open and after click, `WindowFromPoint` resolved to `mockgame.exe`, synthetic mouse click
+    landed in `mockgame.exe` (`click button=left`), and GPUI received `0` clicks.
+  - Pixel readback (`BitBlt(SRCCOPY | CAPTUREBLT)` over `mockgame.exe`'s `#183048` client area,
+    sampling from `GetClientRect(popup_hwnd)` via `ClientToScreen`): `mock_bg_rgb = [24, 48, 72]`,
+    `accent_bar_scan_rgb[0..4] = [[58, 39, 22], [255, 113, 0], [255, 113, 0], [13, 16, 20]]`
+    (1 px Seam `#3a2716`, 2 px Orange `#ff7100` bar, Void `#0c0d0f` @ 92% blended over `#183048`),
+    `card_body_rgb = [13, 16, 20]`. Proves DirectComposition paints per-pixel alpha while
+    click-through **without** calling `SetLayeredWindowAttributes`.
 - **Containment decision (Fork 6):** Isolate GPUI 0.3 in a lightweight supervised helper
   **`astromech-hud.exe`** so `astromech-core.exe` (PTT, kill switch, `SendInput`, Raw Input,
   native `tray-icon` fallback) remains 100% GPU-free and can never abort on `DXGI_ERROR_DEVICE_REMOVED`
@@ -140,6 +152,28 @@ Runs in parallel with Phase 1 (`astromech-ydr6`) and de-risks all Phase 2 assump
   GPU-free parent alive and still receiving `VK_F24` Raw Input.
 - **Stop gate:** Cleared (only required updating `rust-toolchain.toml` from `1.99.0` to current
   stable `1.101.0`; zero licence or WARP blockers).
+
+### Shipped dependency version moves in `Cargo.lock` vs `main` (`1-olfr.3`)
+Merged `main` (`8f6f60eb`) and re-resolved `Cargo.lock` from `main:Cargo.lock` via `cargo metadata`
+(not `cargo update`). `tokio` (`1.54.2`), `mio`, and `axum` stayed unchanged. Shipped dependency
+versions (`astromech-app --features window`, `astromech-shell`, `astromech-voice` on
+`x86_64-pc-windows-msvc`) that moved relative to `main`:
+- `icu_collections`: `2.3.0` → `2.4.0`
+- `icu_locale_core`: `2.3.0` → `2.4.0`
+- `icu_normalizer`: `2.3.0` → `2.4.0`
+- `icu_normalizer_data`: `2.3.0` → `2.4.0`
+- `icu_properties`: `2.3.0` → `2.4.0`
+- `icu_properties_data`: `2.3.0` → `2.4.0`
+- `icu_provider`: `2.3.1` → `2.4.0`
+- `libc`: `0.2.190` → `0.2.192`
+- `tinystr`: `0.8.4` → `0.8.5`
+- `yoke`: `0.8.3` → `0.8.4`
+- `zerovec`: `0.11.8` → `0.11.9`
+- `zerovec-derive`: `0.11.6` → `0.11.7`
+
+(Non-shipped/build-only lock moves: `toml 0.8.2 -> 0.8.23`, `toml_datetime 0.6.3 -> 0.6.11`,
+`proc-macro-crate 2.0.2 -> 2.0.0`; all other additions are GPUI 0.3 / `tray-icon` 0.29
+probe-feature crates not linked by shipped binaries.)
 
 ### Local checks run
 - `cargo fmt --all -- --check` — pass

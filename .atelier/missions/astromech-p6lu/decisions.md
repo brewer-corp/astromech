@@ -150,13 +150,19 @@ JSON lines (same proven pattern as `astromech-voice-worker.exe`):
 ## Fork 6: GPU device-loss containment & third-party licensing (`tray-icon`, GPUI, Electron)
 
 **Settled by `astromech-2mfo` (Windows CI WARP run
-[51750146145](https://github.com/brewer-corp/astromech/actions/runs/51750146145)):**
+[51757652128](https://github.com/brewer-corp/astromech/actions/runs/51757652128)):**
 
 1. **Tray crate:** `gpui-tray` 0.3.0 depends on `gpui` 0.2.2 (incompatible with `gpui` 0.3.0).
    Use **`tray-icon` 0.29** (`default-features = false`, Windows-only target dep so Linux pulls
    zero GTK/AppIndicator crates) both in Phase 1 (native menu) and Phase 2 (icon + click
    coordinates opening the GPUI `WindowKind::PopUp` popover, with native menu kept as fallback
    when GPU surfaces are unavailable). Verified working alongside GPUI 0.3.0 on Windows CI.
+   - **Cross-process foreground handoff note (`astromech-swgv`):** Because `tray-icon` stays in
+     `astromech-core.exe` while the GPUI popover opens in `astromech-hud.exe`, Windows grants
+     foreground activation rights to `astromech-core.exe` on tray click. In `astromech-swgv`,
+     `astromech-core.exe` must call `AllowSetForegroundWindow(hud_pid)` inside its tray click
+     handler before messaging `astromech-hud.exe` so the popover can activate, receive keyboard
+     input (`Esc`), and dismiss cleanly on click-away.
 2. **D3D11 device-loss containment — Decision: isolate GPUI in a lightweight supervised helper
    (`astromech-hud.exe`).**
    Source inspection of `gpui_platform_windows 0.3.0` and `gpui_renderer_d3d11 0.3.0` proves
@@ -180,10 +186,16 @@ JSON lines (same proven pattern as `astromech-voice-worker.exe`):
      (holding PTT, kill switch, `SendInput`, Raw Input, HTTP/SSE, and native `tray-icon`
      fallback) stays **100% GPU-free** and never aborts on a driver reset. `astromech-hud.exe`
      may also call `request_windowing(WindowingRequest::Headless)` when no surface is open
-     (dropping Private Working Set to ~5.6 MB and stopping `VSyncProvider` wakeups). Also avoids
+     (dropping Private Working Set to ~5.7 MB and stopping `VSyncProvider` wakeups). Also avoids
      Windows `.rc`/manifest resource collision with `gpui`'s default `embed-resource` manifest.
-   - Proven on Windows CI (`51750146145`): when the GPUI worker aborts (`exit code -1073740791`),
+   - Proven on Windows CI (`51757652128`): when the GPUI worker aborts (`exit code -1073740791`),
      the GPU-free parent detects exit cleanly and continues delivering Raw Input (`VK_F24`).
+   - **Click-through DirectComposition paint (`astromech-4kli`):** Adding `WS_EX_LAYERED |
+     WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOPMOST` while keeping GPUI's
+     `WS_EX_NOREDIRECTIONBITMAP` paints per-pixel alpha cleanly **without** calling
+     `SetLayeredWindowAttributes` (`BitBlt(SRCCOPY | CAPTUREBLT)` verified exact `#3a2716`
+     border, 2 px `#ff7100` accent bar, and 92% Void blend `[13, 16, 20]` over `#183048` in
+     run `51757652128`).
 3. **Typography (Saira Semi Condensed + `tnum`):**
    - `gpui::Font` 0.3.0 has no `stretch`/`wdth` variation axis, and
      `gpui_platform_windows/src/direct_write.rs` hardcodes `DWRITE_FONT_STRETCH_NORMAL` in
