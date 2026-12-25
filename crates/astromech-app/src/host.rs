@@ -329,7 +329,7 @@ pub fn run(opts: Opts) -> i32 {
     // Quit (the tray, the `quit` command, an update's restart). Clear handlers and drop the
     // icon first so nothing can be clicked while shutdown runs.
     MenuEvent::set_event_handler(None);
-    TrayIconEvent::set_event_handler(None);
+    TrayIconEvent::set_event_handler::<fn(TrayIconEvent)>(None);
     let state = STATE.with(|s| s.borrow_mut().take());
     drop(state);
     // Stop the HUD helper and window cleanly before a staged update replaces executables.

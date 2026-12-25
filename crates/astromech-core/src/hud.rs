@@ -334,9 +334,11 @@ impl Inner {
         let should_notify = {
             let mut st = self.state.lock().recover();
             st.live = None;
-            st.status = HudStatus::Unavailable { reason: reason.clone() };
             let first = !st.notified_unavailable;
-            st.notified_unavailable = true;
+            if first {
+                st.status = HudStatus::Unavailable { reason: reason.clone() };
+                st.notified_unavailable = true;
+            }
             first
         };
         if should_notify {
