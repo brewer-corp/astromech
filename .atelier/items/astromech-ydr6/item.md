@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-ydr6
 title: "Walking skeleton: serve astromech-api, SSE pushes, and app/dist over localhost HTTP"
-status: in_review
+status: approved
 mission: astromech-p6lu
 labels:
 - feature
