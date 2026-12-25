@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-b49e
 title: 'Glance test: Now with Elite not running reads its title as what needs the commander'
-status: draft
+status: done
 mission: astromech-xajc
 labels:
 - bug
@@ -32,3 +32,7 @@ Now with Elite not running, in `app/src/modules/now/`, and DESIGN.md if a rule c
 ## Context
 
 astromech-crxa's answer sheet, both readers' answers and the analysis are in `docs/design/final/glance-test.md` (row 3, and "What failed and why"). The capture: `docs/design/final/glance/now-not-running-2560x1440.png`. This item blocks astromech-crxa: its criterion is met only when every page passes or Sumeet takes the page out of scope.
+
+## Report
+
+Accepted in astromech-crxa: the 'Elite isn't running' title is what needs the commander.
