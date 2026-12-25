@@ -43,7 +43,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     WS_EX_TRANSPARENT,
 };
 
-const SAIRA_FAMILY: &str = "Saira SemiCondensed";
+const SAIRA_FAMILY: &str = "Saira Semi Condensed";
 const SAIRA_REGULAR: &[u8] = include_bytes!("../assets/fonts/SairaSemiCondensed-Regular.ttf");
 const SAIRA_MEDIUM: &[u8] = include_bytes!("../assets/fonts/SairaSemiCondensed-Medium.ttf");
 const SAIRA_SEMIBOLD: &[u8] = include_bytes!("../assets/fonts/SairaSemiCondensed-SemiBold.ttf");
@@ -773,13 +773,19 @@ fn run_ci(mockgame: &Path) -> Result<(), String> {
         failures.push("QuitMode::Explicit did not stay alive after closing popup");
     }
     if !g.saira_loaded {
-        failures.push("Saira SemiCondensed font was not registered in DirectWrite");
+        failures.push("Saira Semi Condensed font was not registered in DirectWrite");
     }
     if !g.saira_resolved_distinct_from_fallback {
-        failures.push("Saira SemiCondensed fell back to .SystemUIFont instead of resolving bundled TTF");
+        failures.push("Saira Semi Condensed fell back to .SystemUIFont instead of resolving bundled TTF");
+    }
+    if !g.saira_weights_distinct {
+        failures.push("Saira Semi Condensed Regular/Medium/SemiBold did not resolve to distinct FontIds");
     }
     if !g.tnum_equal_width {
         failures.push("OpenType tnum did not produce equal digit widths for 11111 vs 88888");
+    }
+    if (g.prop_88888_px - g.prop_11111_px).abs() < 5.0 {
+        failures.push("proportional Saira digits (tnum=0) did not differ from tabular (possible fallback font)");
     }
     if !g.popup_visible {
         failures.push("GPUI WindowKind::PopUp was not visible");
