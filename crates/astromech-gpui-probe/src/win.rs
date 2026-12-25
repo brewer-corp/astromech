@@ -1122,10 +1122,24 @@ fn run_worker_gpui_checks(mock_hwnd_raw: isize, mock_log: &Path, click_x: i32, c
                         && click_y >= popup_rect.top
                         && click_y < popup_rect.bottom;
 
+                    // GPUI paints into the popup's client rect (GetWindowRect includes any invisible
+                    // DWM border offset on Windows), so convert GetClientRect(popup_hwnd) to screen
+                    // coordinates to sample the exact 1 px Seam border, 2 px Orange #ff7100 accent
+                    // bar, and Void card body pixels.
+                    let popup_client_screen = unsafe {
+                        let mut cr: RECT = std::mem::zeroed();
+                        GetClientRect(popup_hwnd, &mut cr);
+                        let mut tl = POINT { x: cr.left, y: cr.top };
+                        let mut br = POINT { x: cr.right, y: cr.bottom };
+                        ClientToScreen(popup_hwnd, &mut tl);
+                        ClientToScreen(popup_hwnd, &mut br);
+                        RECT { left: tl.x, top: tl.y, right: br.x, bottom: br.y }
+                    };
+
                     // Capture composited desktop pixels over mockgame's client area (which
-                    // encloses popup_rect) to prove the click-through popup actually paints:
+                    // encloses popup_client_screen) to prove the click-through popup actually paints:
                     //   - mock_bg_rgb: mockgame client pixel outside popup_rect
-                    //   - accent_bar_scan_rgb: x = popup_rect.left .. +8 at mid-height (2px #ff7100 bar)
+                    //   - accent_bar_scan_rgb: x = popup_client_screen.left .. +8 at mid-height (2px #ff7100 bar)
                     //   - card_body_rgb: solid Void region inside the card away from text
                     let mock_client_screen = unsafe {
                         let mut cr: RECT = std::mem::zeroed();
@@ -1145,15 +1159,15 @@ fn run_worker_gpui_checks(mock_hwnd_raw: isize, mock_log: &Path, click_x: i32, c
                     if let Ok(cap) = capture_screen_rgb(mock_client_screen) {
                         screen_capture_ok = true;
                         mock_bg_rgb = cap.pixel(mock_client_screen.left + 12, mock_client_screen.top + 12);
-                        let mid_y = (popup_rect.top + popup_rect.bottom) / 2;
+                        let mid_y = (popup_client_screen.top + popup_client_screen.bottom) / 2;
                         for dx in 0..8 {
-                            if let Some(px_rgb) = cap.pixel(popup_rect.left + dx, mid_y) {
+                            if let Some(px_rgb) = cap.pixel(popup_client_screen.left + dx, mid_y) {
                                 accent_bar_scan_rgb.push(px_rgb);
                             }
                         }
                         accent_bar_is_orange =
                             accent_bar_scan_rgb.windows(2).any(|w| is_elite_orange(w[0]) && is_elite_orange(w[1]));
-                        card_body_rgb = cap.pixel(popup_rect.right - 20, popup_rect.bottom - 10);
+                        card_body_rgb = cap.pixel(popup_client_screen.right - 20, popup_client_screen.bottom - 10);
                         if let (Some(bg), Some(body)) = (mock_bg_rgb, card_body_rgb) {
                             card_body_differs_from_mock_bg = max_channel_diff(bg, body) >= 15;
                         }
