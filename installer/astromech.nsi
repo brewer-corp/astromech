@@ -132,9 +132,12 @@ VIAddVersionKey "LegalCopyright" "MIT; the speech worker is GPL-3.0 (see NOTICE.
   ; 4. Fallback if the app didn't answer (hung).
   nsExec::Exec 'taskkill /F /T /IM astromech-core.exe'
   Pop $0
+  nsExec::Exec 'taskkill /F /T /IM astromech-hud.exe'
+  Pop $0
   nsExec::Exec 'taskkill /F /T /IM astromech-voice-worker.exe'
   Pop $0
   !insertmacro WaitUnlocked "$INSTDIR\astromech-core.exe"
+  !insertmacro WaitUnlocked "$INSTDIR\astromech-hud.exe"
   !insertmacro WaitUnlocked "$INSTDIR\astromech-voice-worker.exe"
   !insertmacro WaitUnlocked "$INSTDIR\astromech-shell.exe"
   !insertmacro WaitUnlocked "$INSTDIR\shell\astromech-window.exe"
@@ -220,6 +223,7 @@ Section "un.astromech" UnMain
   ${EndIf}
 
   Delete "$INSTDIR\astromech-core.exe"
+  Delete "$INSTDIR\astromech-hud.exe"
   Delete "$INSTDIR\astromech-voice-worker.exe"
   Delete "$INSTDIR\astromech-shell.exe"
   Delete "$INSTDIR\starmap.db"

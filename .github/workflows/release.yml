@@ -115,11 +115,13 @@ jobs:
       - name: the page carries no browser preview
         run: python scripts/check-dist.py app/dist
       # The app itself (astromech-core.exe): the core, the tray icon and the window's supervisor
-      # (feature window), with the page (feature embed-assets). Its own invocation, like the voice
-      # worker's below: built together, Cargo would unify astromech-voice's features and link the
-      # GPL sherpa build into the app too.
+      # (feature window), with the page (feature embed-assets). Its own invocation, like the HUD
+      # helper and voice worker below: built separately so Cargo never unifies GPUI or GPL sherpa
+      # features into astromech-core.exe.
       - name: the app (release, with its tray, window and page)
         run: cargo build --release --locked -p astromech-app --features window,embed-assets
+      - name: GPUI HUD helper (release, isolated process)
+        run: cargo build --release --locked -p astromech-hud --features gpui --bin astromech-hud
       # The mock game is for the onboarding smoke test and sign-update signs latest.json; neither
       # ships. astromech-shell.exe is the forwarder old shortcuts and pins start (decision
       # astromech-nade).
@@ -205,7 +207,7 @@ jobs:
           $inst = "$env:LOCALAPPDATA\astromech"
           if (-not (Test-Path "$inst\astromech-core.exe")) { Get-ChildItem $env:LOCALAPPDATA -Recurse -Filter astromech-core.exe -ErrorAction SilentlyContinue | Select-Object FullName; throw "astromech-core.exe not installed" }
           Write-Host "installed to $inst"
-          foreach ($f in "astromech-core.exe","astromech-shell.exe","astromech-voice-worker.exe","starmap.db","uninstall.exe",
+          foreach ($f in "astromech-core.exe","astromech-hud.exe","astromech-shell.exe","astromech-voice-worker.exe","starmap.db","uninstall.exe",
                          "NOTICE.md","THIRD_PARTY.md","LICENSE.txt","COPYING-GPL-3.0.txt",
                          "shell\astromech-window.exe","shell\version","shell\LICENSE","shell\LICENSES.chromium.html",
                          "shell\resources\app\package.json") {
@@ -246,6 +248,7 @@ jobs:
           & "$inst\astromech-core.exe" --quit
           Start-Sleep -Seconds 2
           if (Get-Process astromech-core -ErrorAction SilentlyContinue) { throw "core didn't quit" }
+          if (Get-Process astromech-hud -ErrorAction SilentlyContinue) { throw "hud helper didn't quit" }
           Get-Content "$inst\data\logs\astromech-core.log"
           if (-not (Select-String -Path "$inst\data\logs\astromech-core.log" -SimpleMatch "quitting" -Quiet)) { throw "--quit didn't log 'quitting'" }
           # The uninstaller hands over to a copy of itself and returns at once.

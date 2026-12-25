@@ -65,8 +65,8 @@ jobs:
           tool: cargo-deny
       - name: cargo-deny
         run: cargo deny check
-      - name: cargo-deny (Windows, with the app's tray and the GPUI probe)
-        run: cargo deny --features astromech-gpui-probe/gpui,astromech-app/window --target x86_64-pc-windows-msvc check
+      - name: cargo-deny (Windows, with the app's tray, GPUI HUD helper, and probe)
+        run: cargo deny --features astromech-hud/gpui,astromech-gpui-probe/gpui,astromech-app/window --target x86_64-pc-windows-msvc check
       - uses: pnpm/action-setup@v4
         with:
           package_json_file: app/package.json
@@ -193,6 +193,21 @@ jobs:
         run: cargo build -p astromech-app --features window --locked
       - name: the app with its tray and window, clippy
         run: cargo clippy -p astromech-app --features window --all-targets --locked -- -D warnings
+      # The GPU-isolated GPUI 0.3 HUD helper (`astromech-hud.exe`), built separately with its
+      # opt-in `gpui` feature so `astromech-core.exe` remains 100% GPU-free.
+      - name: GPUI HUD helper (build, clippy, tests)
+        run: |
+          cargo clippy -p astromech-hud --features gpui --all-targets --locked -- -D warnings
+          cargo build -p astromech-hud --features gpui --bin astromech-hud --locked
+          cargo test -p astromech-hud --features gpui --locked
+      - name: GPUI HUD tray popover WARP self-test and device-loss containment proof
+        shell: pwsh
+        run: |
+          target\debug\astromech-hud.exe --ci-self-test
+          if ($LASTEXITCODE -ne 0) { throw "astromech-hud --ci-self-test failed" }
+          $env:ASTROMECH_HUD_EXE = (Resolve-Path target\debug\astromech-hud.exe).Path
+          cargo test -p astromech-core --test hud --locked -- --ignored
+          if ($LASTEXITCODE -ne 0) { throw "real GPUI HUD containment test failed" }
       # The window's Electron shell (shell/), staged beside that app as an install has it.
       - name: window shell, staged beside the app
         working-directory: shell

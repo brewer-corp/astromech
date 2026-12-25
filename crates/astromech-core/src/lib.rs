@@ -59,6 +59,7 @@ pub mod health;
 pub mod history;
 pub mod http;
 pub mod hub;
+pub mod hud;
 pub mod instance;
 pub mod known_bodies;
 pub mod learned;

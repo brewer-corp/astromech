@@ -62,7 +62,8 @@ def windows_run():
         "cycles": [cycle(i) for i in range(1, 6)],
         "crash": {"killed": 25, "press_before": PRESS, "press_after": PRESS, **closed(0.8), "reopen": opened("settings", 31),
                   "new_window": True},
-        "quit": {"window_before": "open", "shell_before": 3, "exit_code": 0, "quit_exit_code": 0, "shell_left": []},
+        "quit": {"window_before": "open", "shell_before": 3, "exit_code": 0, "quit_exit_code": 0, "shell_left": [],
+                 "hud_left": []},
     }
 
 
@@ -215,8 +216,8 @@ class Judge(unittest.TestCase):
         self.assertEqual(w.tray_verdict(["fallback", "fallback"]), w.DEGRADED)
 
     def test_quit(self):
-        for key, bad in (("exit_code", 1), ("exit_code", None), ("shell_left", [3]), ("window_before", "closed"),
-                         ("window_before", None), ("shell_before", 0)):
+        for key, bad in (("exit_code", 1), ("exit_code", None), ("shell_left", [3]), ("hud_left", [44]),
+                         ("window_before", "closed"), ("window_before", None), ("shell_before", 0)):
             r = windows_run()
             r["quit"][key] = bad
             self.assertEqual(verdicts(r)["quit"], w.FAIL, key)

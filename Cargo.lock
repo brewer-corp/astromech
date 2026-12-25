@@ -338,6 +338,7 @@ version = "0.0.0-dev"
 dependencies = [
  "astromech-api",
  "astromech-core",
+ "astromech-hud",
  "astromech-voice",
  "embed-resource",
  "rust-embed",
@@ -376,6 +377,7 @@ dependencies = [
  "astromech-galaxy",
  "astromech-gamestate",
  "astromech-history",
+ "astromech-hud",
  "astromech-input",
  "astromech-intent",
  "astromech-journal",
@@ -548,6 +550,18 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "ts-rs",
+]
+
+[[package]]
+name = "astromech-hud"
+version = "0.0.0-dev"
+dependencies = [
+ "gpui",
+ "gpui_platform",
+ "raw-window-handle",
+ "serde",
+ "serde_json",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

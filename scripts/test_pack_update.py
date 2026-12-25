@@ -21,6 +21,7 @@ spec.loader.exec_module(pack_update)
 # two in each file.
 TREE = {
     "astromech-core.exe": b"core",
+    "astromech-hud.exe": b"hud",
     "astromech-shell.exe": b"forwarder",
     "astromech-voice-worker.exe": b"worker",
     "starmap.db": b"db",
@@ -83,7 +84,7 @@ class Pack(unittest.TestCase):
             self.packed({**TREE, "data/settings.toml": b"x"})
 
     def test_a_tree_without_its_uninstaller_or_its_shell_is_refused(self):
-        for missing in ("uninstall.exe", "shell/astromech-window.exe", "shell/version"):
+        for missing in ("astromech-hud.exe", "uninstall.exe", "shell/astromech-window.exe", "shell/version"):
             with self.subTest(missing), self.assertRaises(SystemExit):
                 self.root = Path(self.tmp.name) / missing.replace("/", "-")
                 self.packed({n: d for n, d in TREE.items() if n != missing})

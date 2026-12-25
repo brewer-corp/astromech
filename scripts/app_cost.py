@@ -215,11 +215,12 @@ def judge(r: dict) -> list[dict]:
          and raw_ok and open_ok(reopen, fg) and crash.get("new_window") is True)
 
     q = r.get("quit") or {}
-    gate("quit", "quit with the window open: exit code 0, no process of the shell's left",
+    gate("quit", "quit with the window open: exit code 0, no process of the shell's or HUD helper left",
          f"window {q.get('window_before')} with {q.get('shell_before')} shell processes before; "
-         f"exit code {q.get('exit_code')}, shell processes left {q.get('shell_left')}",
+         f"exit code {q.get('exit_code')}, shell processes left {q.get('shell_left')}, "
+         f"HUD processes left {q.get('hud_left', [])}",
          q.get("window_before") == "open" and (q.get("shell_before") or 0) > 0
-         and q.get("exit_code") == 0 and q.get("shell_left") == [])
+         and q.get("exit_code") == 0 and q.get("shell_left") == [] and q.get("hud_left", []) == [])
 
     opens = r.get("opens_s") or []
     med = statistics.median(opens) if opens else None
@@ -530,6 +531,7 @@ class App:
         data = root / "astromech" / "data"
         self.endpoint_file, self.log = data / "core.json", data / "logs" / "astromech-core.log"
         self.window_log = data / "logs" / "astromech-window.log"
+        self.hud_log = data / "logs" / "astromech-hud.log"
         self.proc: subprocess.Popen | None = None
 
     def launch(self, args, timeout: float) -> float:
@@ -574,6 +576,22 @@ class App:
             except self.ps.Error:
                 pass
         return out
+
+    def hud(self) -> list:
+        """The GPUI HUD helper process(es) in this profile (never another astromech on the machine)."""
+        out = []
+        for p in self.ps.process_iter(["name"]):
+            try:
+                if (p.info["name"] or "").lower().startswith("astromech-hud"):
+                    env = p.environ()
+                    if str(self.root) in (env.get("LOCALAPPDATA"), env.get("XDG_DATA_HOME")):
+                        out.append(p)
+            except self.ps.Error:
+                pass
+        return out
+
+    def hud_pids(self) -> list[int]:
+        return sorted(p.pid for p in self.hud())
 
     def shell(self) -> list:
         """Every running process whose executable is in the shell folder beside the app."""
@@ -643,12 +661,12 @@ class App:
         self.kill_all()
 
     def kill_all(self) -> None:
-        for p in self.apps() + self.shell():
+        for p in self.apps() + self.hud() + self.shell():
             try:
                 p.kill()
             except self.ps.Error:
                 pass
-        wait(lambda: not self.apps() and not self.shell(), 5.0)
+        wait(lambda: not self.apps() and not self.hud() and not self.shell(), 5.0)
 
 
 class Front:
@@ -693,7 +711,7 @@ def sample(app: App, seconds: float, action=None) -> dict:
         i += 1
         shell = app.shell_pids()
         seen |= set(shell)
-        pids = ([app.proc.pid] if app.alive() else []) + shell
+        pids = ([app.proc.pid] if app.alive() else []) + app.hud_pids() + shell
         total = 0
         for pid in pids:
             try:
@@ -784,7 +802,7 @@ def measure(a, psutil) -> dict:
         skipped.update(cycles="Windows only (WM_CLOSE)", window_size="Windows only", raw_input="Windows only",
                        foreground="Windows only", tray="Windows only (the build elsewhere has no tray icon)")
     r: dict = {"checks_only": a.checks_only, "skipped": skipped, "opens_s": [], "shell_ms": [], "log": str(app.log),
-               "window_log": str(app.window_log)}
+               "window_log": str(app.window_log), "hud_log": str(app.hud_log)}
     front = None
     try:
         # 1. Windowless.
@@ -901,8 +919,8 @@ def measure(a, psutil) -> dict:
             q["exit_code"] = app.proc.wait(timeout=30)
         except subprocess.TimeoutExpired:
             q["exit_code"] = None
-        wait(lambda: not app.shell(), CLOSE_MAX_S)
-        r["quit"] = {**q, "quit_exit_code": code, "shell_left": app.shell_pids()}
+        wait(lambda: not app.shell() and not app.hud(), CLOSE_MAX_S)
+        r["quit"] = {**q, "quit_exit_code": code, "shell_left": app.shell_pids(), "hud_left": app.hud_pids()}
         app.kill_all()
 
         # 6. The app not running: a start with no arguments opens its window.
@@ -1027,7 +1045,9 @@ def main(argv=None) -> int:
         "results": results,
     }
     (a.out / "report.json").write_text(json.dumps(rep, indent=1, default=str), encoding="utf-8")
-    for log in (results["log"], results["window_log"]):
+    for log in (results["log"], results["window_log"], results.get("hud_log")):
+        if not log:
+            continue
         try:
             shutil.copyfile(log, a.out / Path(log).name)
         except OSError:

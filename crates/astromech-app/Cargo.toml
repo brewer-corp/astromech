@@ -21,7 +21,7 @@ path = "src/main.rs"
 # The tray icon and its menu, on Windows (src/host.rs), and the executable's icon, version and
 # manifest (build.rs). Off by default, and nothing off Windows: the workspace's checks build the
 # app headless, with no display or GUI library. The release build turns it on.
-window = ["dep:tray-icon", "dep:windows-sys", "dep:embed-resource"]
+window = ["dep:astromech-hud", "dep:tray-icon", "dep:windows-sys", "dep:embed-resource"]
 # Build the window's page (app/dist, from `pnpm build`) into the executable, for the core's HTTP
 # server to serve. Off by default: the workspace's checks build without a page, and a dev or
 # world run serves one with `--assets-dir`.
@@ -32,6 +32,8 @@ rust-embed = { version = "8.14", optional = true }
 astromech-core.workspace = true
 
 [target.'cfg(windows)'.dependencies]
+# Protocol types only (default features = zero GPU deps); astromech-core.exe stays 100% GPU-free.
+astromech-hud = { workspace = true, optional = true }
 # No default features: they are the Linux tray's (libappindicator, GTK).
 tray-icon = { version = "0.29", default-features = false, optional = true }
 windows-sys = { workspace = true, features = [

@@ -44,6 +44,7 @@ astromech-station = { path = "crates/astromech-station" }
 astromech-exploration = { path = "crates/astromech-exploration" }
 astromech-log = { path = "crates/astromech-log" }
 astromech-api = { path = "crates/astromech-api" }
+astromech-hud = { path = "crates/astromech-hud" }
 astromech-core = { path = "crates/astromech-core" }
 anyhow = "1.0.104"
 serde = { version = "1", features = ["derive"] }

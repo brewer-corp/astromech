@@ -22,10 +22,19 @@ path = "tests/support/fake_window.rs"
 test = false
 doc = false
 
+# A stand-in for the GPUI HUD helper (`astromech-hud.exe`), which tests/hud.rs starts in its
+# place to exercise supervisor handshake, popover actions, timeout, and GPU-abort fallback.
+[[bin]]
+name = "fake-hud"
+path = "tests/support/fake_hud.rs"
+test = false
+doc = false
+
 [dependencies]
 astromech-log.workspace = true
 astromech-proto.workspace = true
 astromech-api.workspace = true
+astromech-hud.workspace = true
 astromech-journal.workspace = true
 astromech-status.workspace = true
 astromech-gamestate.workspace = true

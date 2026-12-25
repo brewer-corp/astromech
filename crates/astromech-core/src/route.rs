@@ -735,6 +735,17 @@ impl Desk {
         self.state.lock().recover().0.route.is_some()
     }
 
+    /// Compact summary of the active route's next stop for the tray popover (`design.md §1`).
+    /// O(1): reads only the route state without computing timelines or Spansh details.
+    pub fn popover_summary(&self) -> Option<astromech_hud::RouteSummary> {
+        let st = self.state.lock().recover();
+        let route = st.0.route.as_ref()?;
+        let next = route.next_stop()?;
+        let total_stops = route.waypoints.len();
+        let stop_number = (route.next + 1).min(total_stops);
+        Some(astromech_hud::RouteSummary { next_system: next.system.clone(), stop_number, total_stops })
+    }
+
     /// Start following `route`. An unfinished route of our own that it replaces is parked (in
     /// place of an older parked one), for Resume; otherwise a parked route stays parked. If we
     /// are already in its first system it starts after it. The next waypoint is copied straight
