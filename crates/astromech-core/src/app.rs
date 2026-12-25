@@ -32,7 +32,8 @@ pub struct Opts {
     pub route: Option<String>,
     pub config: Option<PathBuf>,
     pub session: session::Opts,
-    /// `--webview-debug-port`: the window's WebView2 DevTools port (CI's onboarding smoke).
+    /// `--webview-debug-port`: the window's DevTools port (CI's onboarding smoke): WebView2's in
+    /// the Tauri host, Chromium's in the Electron shell.
     pub webview_debug_port: Option<u16>,
     /// The window's built page, which the HTTP server serves: `--assets-dir`, else the page
     /// built into the executable, if it has one.
@@ -40,8 +41,8 @@ pub struct Opts {
 }
 
 /// The app's user interface, which the core asks for: the tray and the window in the Tauri host
-/// (app/src-tauri), or [`Headless`]. The core calls it from any thread, holding none of its
-/// locks.
+/// (app/src-tauri), or [`Headless`], whose window is the Electron shell when one is installed.
+/// The core calls it from any thread, holding none of its locks.
 pub trait Ui: Send + Sync {
     /// What the tray shows changed: update it soon, without waiting.
     fn refresh(&self);
@@ -73,6 +74,10 @@ pub struct UiState {
     /// `about:blank` until the first navigation commits: wait for the `window: page loaded` log
     /// line before reading it). The upgrade smoke checks an update's `--route settings`.
     pub page: Option<String>,
+    /// The process that owns the window, while it is open: the Electron shell's main process
+    /// (this app's own in the Tauri host). The smoke and cost scripts find the window by it, to
+    /// close it as a click on X would and to check it has the foreground.
+    pub window_pid: Option<u32>,
 }
 
 /// [`UiState::page`] from the window's URL (WebView2's `Source`: `http://tauri.localhost/…` on
@@ -92,15 +97,22 @@ pub enum WindowState {
     Closed,
 }
 
-/// No tray and no window: the binary built without the `window` feature. `quit` ends
-/// [`Headless::wait`].
+/// No tray: the binary built without the `window` feature. Its window is the Electron shell
+/// ([`crate::window`]) when it has one ([`Headless::with_window`]), and otherwise it has none.
+/// `quit` ends [`Headless::wait`].
 #[derive(Default)]
 pub struct Headless {
     quit: Mutex<bool>,
     asked: Condvar,
+    window: Option<crate::window::Supervisor>,
 }
 
 impl Headless {
+    /// With the window `shell` starts.
+    pub fn with_window(shell: crate::window::Shell) -> Self {
+        Headless { window: Some(crate::window::Supervisor::new(shell)), ..Headless::default() }
+    }
+
     /// Until something asks to quit.
     pub fn wait(&self) {
         let mut q = self.quit.lock().recover();
@@ -108,21 +120,37 @@ impl Headless {
             q = self.asked.wait(q).recover();
         }
     }
+
+    /// Close the window, if one is open, and wait for its shell to exit.
+    pub fn close_window(&self) {
+        if let Some(w) = &self.window {
+            w.close();
+        }
+    }
 }
 
 impl Ui for Headless {
     fn refresh(&self) {}
 
-    fn open_window(&self, _: Option<&str>) -> Result<(), String> {
-        Err("this build of astromech has no window (built without the `window` feature)".into())
+    fn open_window(&self, route: Option<&str>) -> Result<(), String> {
+        match &self.window {
+            Some(w) => w.open(route),
+            None => Err("this run of astromech has no window".into()),
+        }
     }
 
     fn window_open(&self) -> bool {
-        false
+        self.window.as_ref().is_some_and(|w| w.window().is_some())
     }
 
     fn state(&self) -> UiState {
-        UiState { window: WindowState::Closed, tray: false, page: None }
+        let w = self.window.as_ref().and_then(crate::window::Supervisor::window);
+        UiState {
+            window: if w.is_some() { WindowState::Open } else { WindowState::Closed },
+            tray: false,
+            window_pid: w.as_ref().map(|w| w.pid),
+            page: w.and_then(|w| w.page),
+        }
     }
 
     fn quit(&self) {
@@ -2169,6 +2197,12 @@ pub fn begin(opts: &Opts) -> Option<Begun> {
     // Single instance: a second start opens the window of the first, then exits.
     let Some(guard) = crate::instance::acquire(&app_dir) else {
         if !opts.background {
+            // This start has the commander's attention (a click on the Start menu's entry), so
+            // it may put a window in front, and passes that on to the running app, whose window
+            // it is; Windows otherwise only flashes the taskbar button (`window::allow_foreground`).
+            if let Some(running) = control::read_endpoint(&app_dir) {
+                crate::window::allow_foreground(running.pid);
+            }
             match control::call_short(&app_dir, "open_window", opts.route.as_deref()) {
                 Ok(_) => log("already running: asked it to open the window"),
                 Err(e) => log(&format!("already running, but it didn't answer: {e:#}")),
@@ -2239,15 +2273,18 @@ pub fn shutdown(core: &Core) {
     core.apply_on_quit();
 }
 
-/// Run the core headless (no tray, no window) until `quit`. Returns the exit code. What the
-/// binary built without the `window` feature does: Linux, CI and the scripts.
+/// Run the core with no tray until `quit`. Returns the exit code. What the binary built without
+/// the `window` feature does: Linux, CI and the scripts. Its window is the Electron shell staged
+/// beside it (`shell/`, [`crate::window`]); without one an open is refused, as before.
 pub fn run(opts: Opts) -> i32 {
     let Some(begun) = begin(&opts) else { return 0 };
-    let ui = Arc::new(Headless::default());
+    let ui = Arc::new(Headless::with_window(crate::window::Shell::installed(&begun.paths, opts.webview_debug_port)));
     let booted = boot(&opts, &begun, ui.clone());
     open_at_start(&opts, &booted.core);
     log("no tray in this build; running headless (quit via the control API or Ctrl+C)");
     ui.wait();
+    // Before a staged update is applied: it replaces the shell's files.
+    ui.close_window();
     shutdown(&booted.core);
     0
 }

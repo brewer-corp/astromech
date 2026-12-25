@@ -405,7 +405,7 @@ impl app::Ui for WorldUi {
     }
 
     fn state(&self) -> app::UiState {
-        app::UiState { window: app::WindowState::Closed, tray: false, page: None }
+        app::UiState { window: app::WindowState::Closed, tray: false, page: None, window_pid: None }
     }
 
     fn quit(&self) {

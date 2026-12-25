@@ -14,6 +14,14 @@ workspace = true
 # The `astromech-core` executable is built by app/src-tauri (decision astromech-nade); its
 # command line is the `cli` module here. src/bin/sign-update.rs is this package's own binary.
 
+# A stand-in for the window's Electron shell, which tests/window.rs starts in its place. Not
+# shipped: a release builds the packages' binaries it names.
+[[bin]]
+name = "fake-window"
+path = "tests/support/fake_window.rs"
+test = false
+doc = false
+
 [dependencies]
 astromech-log.workspace = true
 astromech-proto.workspace = true
@@ -59,7 +67,7 @@ futures-core = "0.3"
 subtle = "2"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_Console", "Win32_System_DataExchange", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Memory", "Win32_System_Registry", "Win32_System_Threading", "Win32_Security"] }
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_Console", "Win32_System_DataExchange", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Memory", "Win32_System_Registry", "Win32_System_Threading", "Win32_Security", "Win32_UI_WindowsAndMessaging"] }
 
 [dev-dependencies]
 chrono-tz.workspace = true

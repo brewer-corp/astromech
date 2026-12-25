@@ -113,6 +113,15 @@ shell sets `window.__ASTROMECH_SHELL__` (`app/src/lib/http.ts`); the journeys ru
   `cargo build -p astromech-app` has built the core, and `pnpm build` the page they run).
   `pnpm test` runs the UI tests in headless Chromium: install it once with
   `pnpm exec playwright install --only-shell chromium` (see [Tests](#tests)).
+- After a change to the window's Electron shell (`shell/`), run in `shell/`:
+  `pnpm lint && pnpm check && pnpm test`, then `pnpm e2e`, which stages the shell as it ships
+  (`scripts/stage.js`: the pinned Electron with its licence files, renamed `astromech-window`)
+  and runs it against a stand-in for the core. `pnpm e2e` needs a display; on a machine without
+  one, `ASTROMECH_SHELL_ARGS="--ozone-platform=headless --no-sandbox" pnpm e2e`. To see the
+  window with the real core, stage the shell beside it and start the headless build:
+  `node shell/scripts/stage.js target/debug/shell`, then
+  `target/debug/astromech-core --assets-dir app/dist`. `scripts/window_smoke.py` runs that pair
+  through open, focus, close, a killed shell and quit; CI's Windows job runs it.
 - Tracker records: the **Atelier** workflow (`.github/workflows/atelier.yml`) runs
   `atelier doctor` on every PR and every push to `main`, record-only commits included. It
   checks every done claim and the whole review history as they will stand on `main`, with

@@ -15,4 +15,10 @@ tray: boolean,
  * `about:blank` until the first navigation commits: wait for the `window: page loaded` log
  * line before reading it). The upgrade smoke checks an update's `--route settings`.
  */
-page: string | null, };
+page: string | null, 
+/**
+ * The process that owns the window, while it is open: the Electron shell's main process
+ * (this app's own in the Tauri host). The smoke and cost scripts find the window by it, to
+ * close it as a click on X would and to check it has the foreground.
+ */
+window_pid: number | null, };

@@ -94,9 +94,9 @@ struct Args {
     /// Start astromech-core again after copying (with --route: open the window at that page)
     #[arg(long)]
     relaunch: bool,
-    /// Open WebView2's DevTools port (127.0.0.1) on the window, for CI's onboarding smoke test
-    /// (scripts/onboarding_smoke.py). A flag, not an environment variable, so it can't linger
-    /// in a user's environment
+    /// Open the window's DevTools port (127.0.0.1), WebView2's or the Electron shell's
+    /// Chromium's, for CI's smoke tests (scripts/onboarding_smoke.py, scripts/window_smoke.py).
+    /// A flag, not an environment variable, so it can't linger in a user's environment
     #[arg(long, value_name = "PORT")]
     webview_debug_port: Option<u16>,
     /// Serve the window's built page from this folder (app/dist) over the local HTTP server,

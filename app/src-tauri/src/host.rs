@@ -400,7 +400,13 @@ impl Ui for TauriUi {
         let tray = self.0.tray.get().is_some_and(|t| matches!(t.icon.rect(), Ok(Some(_))));
         let w = self.0.app.get_webview_window(LABEL);
         let page = w.as_ref().and_then(|w| w.url().ok()).and_then(|u| app::page_of(u.as_str()));
-        UiState { window: if w.is_some() { WindowState::Open } else { WindowState::Closed }, tray, page }
+        UiState {
+            window: if w.is_some() { WindowState::Open } else { WindowState::Closed },
+            tray,
+            page,
+            // The window is this process's own.
+            window_pid: w.is_some().then(std::process::id),
+        }
     }
 
     fn quit(&self) {

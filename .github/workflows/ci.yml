@@ -68,7 +68,9 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: app/pnpm-lock.yaml
+          cache-dependency-path: |
+            app/pnpm-lock.yaml
+            shell/pnpm-lock.yaml
       - name: frontend install
         working-directory: app
         run: pnpm install --frozen-lockfile
@@ -119,6 +121,22 @@ jobs:
           name: journeys
           path: app/journeys/results/
           if-no-files-found: ignore
+      # The window's Electron shell (shell/): its own lint, typecheck and unit tests, then the
+      # shell staged as it ships and run against a stand-in for the core (shell/e2e), on a
+      # virtual display. Chromium's sandbox can't start on this runner (Ubuntu forbids the user
+      # namespaces it needs), so the test adds --no-sandbox; the Windows job runs it sandboxed.
+      - name: window shell install
+        working-directory: shell
+        run: pnpm install --frozen-lockfile
+      - name: window shell lint, typecheck and unit tests
+        working-directory: shell
+        run: pnpm lint && pnpm check && pnpm test
+      - name: window shell, staged, end to end
+        working-directory: shell
+        timeout-minutes: 5
+        env:
+          ASTROMECH_SHELL_ARGS: --no-sandbox
+        run: xvfb-run -a pnpm e2e
 
   windows:
     name: Windows (MSVC build + tests, the app with its window)
@@ -154,12 +172,37 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: app/pnpm-lock.yaml
+          cache-dependency-path: |
+            app/pnpm-lock.yaml
+            shell/pnpm-lock.yaml
       - name: frontend build (for the window)
         working-directory: app
         run: |
           pnpm install --frozen-lockfile
           pnpm build
+      # The window's Electron shell (shell/), staged beside the app the workspace build made
+      # (headless: its window is the shell). Before the Tauri build below replaces that exe.
+      - name: window shell, staged beside the app
+        working-directory: shell
+        run: |
+          pnpm install --frozen-lockfile
+          node scripts/stage.js ../target/debug/shell
+      - name: window shell, staged, end to end
+        working-directory: shell
+        timeout-minutes: 5
+        env:
+          ASTROMECH_SHELL: ${{ github.workspace }}/target/debug/shell
+        run: pnpm e2e
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # The real core, the staged shell and the built page: open, the foreground along the three
+      # processes, minimum size, WM_CLOSE, a killed shell, quit (scripts/window_smoke.py).
+      - name: window smoke (the core with its Electron window)
+        timeout-minutes: 10
+        run: |
+          python -m pip install --quiet "psutil>=5.9,<8"
+          python scripts/window_smoke.py --app target/debug/astromech-core.exe --page app/dist
       - name: voice worker placeholder and the forwarder (externalBin)
         shell: bash
         env:
