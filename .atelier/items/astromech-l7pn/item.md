@@ -108,3 +108,12 @@ All checks ran cleanly on branch `astromech-l7pn` (with `TMPDIR="$PWD/target/tmp
 - `python3 scripts/check-deps.py` — passed (`dependency rules OK (34 workspace crates)`).
 - `python3 scripts/check-guide.py` — passed (`checked 23 guide pages: 0 problem(s)`).
 - `cd app && pnpm install --frozen-lockfile && pnpm lint && pnpm check && pnpm build && python3 ../scripts/check-dist.py dist && pnpm test && pnpm exec tsc -p journeys && node --test 'journeys/*.journey.ts'` — passed (`eslint` 0 errors, `svelte-check` 0 errors / 0 warnings, `vite build` + `check-dist.py` clean, `pnpm test` 102/102 files / 929/929 tests passed, `tsc -p journeys` 0 errors, `journeys/*.journey.ts` 9/9 passed including `window-state.journey.ts`).
+
+### Lead merge note
+
+- Fixed conditional finding `1-upew.1`: added a Ready for review line on `astromech-0enr` via
+  backlog branch `backlog/0enr-release-note-line` requiring the cutover release notes to announce
+  the one-time reset of Tauri `localStorage` state (`decisions.md` Fork 7).
+- Fixed conditional finding `1-upew.2`: updated `docs/ARCHITECTURE.md` (lines 857 and 1816) and
+  `docs/V1-DESIGN.md` (line 192) to document `ui-state.json`, `window_state`/`set_window_state`,
+  and `--world-dir`/`--assets-dir`. Verified `scripts/check-guide.py` passes (0 problems).
