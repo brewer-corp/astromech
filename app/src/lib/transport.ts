@@ -14,15 +14,15 @@
  *    gave it the run's token as `window.__ASTROMECH_SHELL__`: the Electron shell's preload, and
  *    the journeys' init script (app/journeys/harness.ts). Calls are `POST /api/call`, and the
  *    core's pushes a Server-Sent Events stream;
- * 4. the browser preview's fake answers (app/src/preview/), outside Tauri in `pnpm dev`, the tests
- *    and a preview build (scripts/preview-publish sets VITE_PREVIEW): main.ts and the tests' setup
+ * 4. the browser preview's fake answers (app/src/preview/), in `pnpm dev`, the tests and a
+ *    preview build (scripts/preview-publish sets VITE_PREVIEW): main.ts and the tests' setup
  *    files load it, and it registers itself here (`usePreview`). This module never imports it:
  *    the preview imports the app's lib modules, so that would be an import cycle, and a module
  *    imported while the cycle loaded could be handed this one half-loaded. A plain `pnpm build`
- *    loads no preview, so the fake is dropped;
- * 5. Tauri, until the Tauri host is removed (astromech-0enr): every command goes through the
- *    window's one Tauri command, `call`, into the core's command registry in the same process,
- *    and pushes are Tauri events.
+ *    loads no preview, so the fake is dropped.
+ *
+ * A built page that nothing gave a token (the core's address typed into a browser) has no
+ * backend: its calls fail saying so (`none`).
  */
 import type { Commands } from "./api/commands";
 import { httpTransport } from "./http";
@@ -30,7 +30,7 @@ import { httpTransport } from "./http";
 /** The commands the window may send (exposure `window`); a `local` one (`quit`) doesn't typecheck. */
 export type WindowCommand = { [K in keyof Commands]: Commands[K]["exposure"] extends "window" ? K : never }[keyof Commands];
 /** Command `K`'s arguments (`null`: none). A string is the request's text (the voice tester's
- * phrase), which the shell's proxy sends as such. */
+ * phrase), which the core takes as such. */
 export type Args<K extends keyof Commands> = Commands[K]["args"];
 /** Command `K`'s reply (the envelope's `value`). */
 export type Reply<K extends keyof Commands> = Commands[K]["reply"];
@@ -67,37 +67,16 @@ const listen = (topic: string, handler: (payload: unknown) => void) => {
   return () => void set.delete(handler);
 };
 
-// Tauri's API loads on the first call or subscription, not with this module: the tests' setup
-// loads this module before a test that fakes Tauri replaces that API (vi.mock).
-const tauri: Transport = {
-  async call(cmd, args) {
-    const { Channel, invoke } = await import("@tauri-apps/api/core");
-    const progress = new Channel<unknown>((p) => publish(cmd, p));
-    return invoke("call", { cmd, args: args ?? null, progress });
-  },
-  subscribe(topic, handler) {
-    // A command's progress (published above) or one of the shell's events.
-    const unlisten = listen(topic, handler);
-    let un: (() => void) | undefined;
-    let dead = false;
-    void import("@tauri-apps/api/event")
-      .then((tauri) => tauri.listen(topic, (e) => handler(e.payload)))
-      .then((u) => (dead ? u() : (un = u)));
-    return () => {
-      dead = true;
-      unlisten();
-      un?.();
-    };
-  },
+/** No backend: every call fails, as a string like the core's own errors, and nothing is pushed. */
+const none: Transport = {
+  call: (cmd) => Promise.reject(`this page was not opened by astromech, so ${cmd} has no core to go to`),
+  subscribe: listen,
   option: () => null,
 };
 
-/** The window runs in the app (Tauri), not the browser preview. */
-export const inTauri = (): boolean => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
-
 /** The dev bridge, when the dev server has it on (the plugin defines the call's path). */
 const bridge: Transport | null =
-  import.meta.env.DEV && import.meta.env.VITE_ASTROMECH_BRIDGE && !inTauri()
+  import.meta.env.DEV && import.meta.env.VITE_ASTROMECH_BRIDGE
     ? {
         call(cmd, args) {
           const path = import.meta.env.VITE_ASTROMECH_BRIDGE!;
@@ -126,9 +105,9 @@ export const shelled = (): boolean => shell() !== null;
 
 let current: Transport | null = null;
 let preview: Transport | null = null;
-const transport = () => current ?? bridge ?? shell() ?? (!inTauri() && preview ? preview : tauri);
+const transport = () => current ?? bridge ?? shell() ?? preview ?? none;
 
-/** The browser preview's fake answers outside Tauri (app/src/preview/transport.ts, when it loads). */
+/** The browser preview's fake answers (app/src/preview/transport.ts, when it loads). */
 export function usePreview(t: Transport): void {
   preview = t;
 }

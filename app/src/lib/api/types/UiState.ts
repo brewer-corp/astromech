@@ -6,19 +6,19 @@ import type { WindowState } from "./WindowState";
  */
 export type UiState = { window: WindowState, 
 /**
- * The tray icon is in the notification area (Tauri's `TrayIcon::rect` has a rectangle).
+ * The tray icon is in the notification area (Windows has a rectangle for it).
  */
 tray: boolean, 
 /**
  * The page the window shows (its URL's `#/` route, such as `settings`); none when it is
- * closed, on the start page, or before its first page has loaded (WebView2 reports
- * `about:blank` until the first navigation commits: wait for the `window: page loaded` log
- * line before reading it). The upgrade smoke checks an update's `--route settings`.
+ * closed, on the start page, or before its first page has loaded (wait for the `window:
+ * page loaded` log line before reading it). The upgrade smoke checks an update's `--route
+ * settings`.
  */
 page: string | null, 
 /**
- * The process that owns the window, while it is open: the Electron shell's main process
- * (this app's own in the Tauri host). The smoke and cost scripts find the window by it, to
- * close it as a click on X would and to check it has the foreground.
+ * The process that owns the window, while it is open: the Electron shell's main process.
+ * The smoke and cost scripts find the window by it, to close it as a click on X would and
+ * to check it has the foreground.
  */
 window_pid: number | null, };

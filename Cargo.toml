@@ -1,9 +1,10 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "app/src-tauri"]
-# The app (app/src-tauri, the `astromech-core` executable) builds headless unless its `window`
-# feature is on, so the workspace's checks need no webkit2gtk on Linux. tauri build turns it on
-# (tauri.conf.json).
+members = ["crates/*"]
+# The app (crates/astromech-app, the `astromech-core` executable) builds headless unless its
+# `window` feature is on (the tray icon, on Windows), and without the window's page unless
+# `embed-assets` is, so the workspace's checks need neither a display library nor `pnpm build`.
+# The release build turns both on (.github/workflows/release.yml).
 exclude = ["spikes"]
 
 [workspace.package]
@@ -24,7 +25,6 @@ astromech-input = { path = "crates/astromech-input" }
 astromech-voice = { path = "crates/astromech-voice" }
 astromech-policy = { path = "crates/astromech-policy" }
 astromech-tools = { path = "crates/astromech-tools" }
-astromech-overlay = { path = "crates/astromech-overlay" }
 astromech-store = { path = "crates/astromech-store" }
 astromech-colonisation = { path = "crates/astromech-colonisation" }
 astromech-intent = { path = "crates/astromech-intent" }

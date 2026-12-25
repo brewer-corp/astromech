@@ -2,9 +2,12 @@ name: Release build
 
 # docs/V1-DESIGN.md §7.8. Builds the per-user NSIS installer (unsigned, §7.4) on Windows,
 # installs it silently on the runner and smoke-tests it. PRs that touch packaging (the paths
-# below) and manual runs upload the
-# installer as a workflow artifact; a `v*` tag also publishes a GitHub Release (body: docs/releases/<tag>.md; SHA-256s as
-# an asset) and a signed zip (`latest.json` + `.sig`) for in-app updates (§7.3).
+# below) and manual runs upload the installer as a workflow artifact; a `v*` tag also publishes
+# a GitHub Release (body: docs/releases/<tag>.md; SHA-256s as an asset) with the signed feed for
+# in-app updates (§7.3): `latest.json` + `.sig`, the full zip every install can take, and the
+# small one for installs that already have this release's Electron (scripts/pack-update.py).
+# What ships is one folder, the install tree (scripts/stage-install.py): the installer
+# (installer/astromech.nsi, scripts/build-installer.py) and both zips are made from it.
 # The version comes from the tag: the repository says 0.0.0-dev, and scripts/set-version.py
 # stamps the tag's version before anything builds (PR and manual builds stay 0.0.0-dev).
 # Signing key: repo secret ASTROMECH_UPDATE_KEY (32-byte ed25519 seed hex). Public key is
@@ -32,8 +35,10 @@ on:
       - "!crates/**/tests/**"
       - "!crates/**/examples/**"
       - data/catalog/**
-      # The app (app/src-tauri) and the frontend build configuration (app/src/** is built by CI)
-      - app/src-tauri/**
+      # The window's shell (Electron) and the installer
+      - shell/**
+      - installer/**
+      # The frontend build configuration (app/src/** is built by CI)
       - app/package.json
       - app/pnpm-lock.yaml
       - app/vite.config.ts
@@ -46,12 +51,13 @@ on:
       - THIRD_PARTY.md
       - LICENSE
       - COPYING-GPL-3.0.txt
-      - scripts/stage-sidecars.sh
       - scripts/set-version.py
+      - scripts/stage-install.py
+      - scripts/build-installer.py
       - scripts/pack-update.py
       - scripts/gen-starmap.py
       - scripts/onboarding_smoke.py
-      - scripts/webview_cost.py
+      - scripts/app_cost.py
       - scripts/upgrade_smoke.py
       # What the onboarding smoke test drives: the wizard, the voice tester and the window's half
       # of its one command, `call`, which every page it opens calls through (the mock game,
@@ -97,14 +103,26 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: app/pnpm-lock.yaml
-      # One invocation, so Cargo builds them in parallel and shares their dependencies. The mock
-      # game is for the onboarding smoke test and sign-update signs latest.json; neither ships.
-      # astromech-shell.exe is the forwarder old shortcuts and pins start (decision
-      # astromech-nade); it ships through externalBin. The app itself (astromech-core.exe: the
-      # core, the tray and the window) is built by tauri build below. The voice worker stays
-      # separate: built together, Cargo would unify astromech-voice's features and link the GPL
-      # sherpa build into the app too.
+          cache-dependency-path: |
+            app/pnpm-lock.yaml
+            shell/pnpm-lock.yaml
+      # First: the app below carries the built page inside its exe (feature embed-assets).
+      - name: the window's page
+        working-directory: app
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: the page carries no browser preview
+        run: python scripts/check-dist.py app/dist
+      # The app itself (astromech-core.exe): the core, the tray icon and the window's supervisor
+      # (feature window), with the page (feature embed-assets). Its own invocation, like the voice
+      # worker's below: built together, Cargo would unify astromech-voice's features and link the
+      # GPL sherpa build into the app too.
+      - name: the app (release, with its tray, window and page)
+        run: cargo build --release --locked -p astromech-app --features window,embed-assets
+      # The mock game is for the onboarding smoke test and sign-update signs latest.json; neither
+      # ships. astromech-shell.exe is the forwarder old shortcuts and pins start (decision
+      # astromech-nade).
       - name: mock game, sign-update and the astromech-shell.exe forwarder (release)
         run: cargo build --release --locked -p astromech-core --bin sign-update -p astromech-mockgame --bin mockgame -p astromech-shell --bin astromech-shell
       - name: drop a sherpa-onnx prebuilt cache that lost its libraries
@@ -119,65 +137,53 @@ jobs:
           fi
       - name: voice worker (release, sherpa-onnx; GPL-3.0 binary, see NOTICE.md)
         run: cargo build -p astromech-voice --features sherpa --bin astromech-voice-worker --release --locked
-      - name: stage the voice worker and the forwarder (externalBin)
-        shell: bash
-        run: scripts/stage-sidecars.sh target/release
       - name: star map preload (published separately by starmap.yml; placeholder on PRs)
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          out=app/src-tauri/resources/starmap.db
-          mkdir -p "$(dirname "$out")"
-          if [[ "$GITHUB_REF" == refs/tags/* ]] && gh release download starmap --repo "$GITHUB_REPOSITORY" --pattern starmap.db.gz --dir "$RUNNER_TEMP"; then
-            gzip -dc "$RUNNER_TEMP/starmap.db.gz" > "$out"
+          mkdir -p release-in
+          out=release-in/starmap.db
+          if [[ "$GITHUB_REF" == refs/tags/* ]] && gh release download starmap --repo "$GITHUB_REPOSITORY" --pattern starmap.db.gz --dir release-in; then
+            gzip -dc release-in/starmap.db.gz > "$out"
             echo "star map preload: $(du -h "$out" | cut -f1)"
           else
             [[ "$GITHUB_REF" == refs/tags/* ]] && echo "::warning::No starmap release found; shipping without a star map preload (the app fills in from EDSM)."
             python scripts/gen-starmap.py --empty --out "$out"
           fi
-      - name: frontend install
-        working-directory: app
+      - name: the window's shell packages (Electron)
+        working-directory: shell
         run: pnpm install --frozen-lockfile
-      - name: tauri build (NSIS, per-user)
-        working-directory: app
-        run: pnpm tauri build --ci -- --locked
+      # The folder a player has after installing: the three executables, the star map, the
+      # notices and shell/ (Electron as shell/scripts/stage.js stages it, with its licences).
+      - name: install tree
+        run: python scripts/stage-install.py --bin target/release --starmap release-in/starmap.db --out release-tree
+      # Also writes release-tree/uninstall.exe, which the update zips below carry.
+      - name: NSIS installer (per-user, unsigned)
+        run: python scripts/build-installer.py --tree release-tree --out dist-release
       - name: collect installer + SHA-256
         id: collect
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p dist-release
-          cp target/release/bundle/nsis/*-setup.exe dist-release/
           cp NOTICE.md LICENSE COPYING-GPL-3.0.txt dist-release/
           cd dist-release
           sha256sum *-setup.exe > SHA256SUMS.txt
           cat SHA256SUMS.txt
           echo "installer=$(ls *-setup.exe)" >> "$GITHUB_OUTPUT"
-      - name: pack update zip + latest.json
+      - name: pack the update zips + latest.json
         env:
           ASTROMECH_UPDATE_KEY: ${{ secrets.ASTROMECH_UPDATE_KEY }}
         shell: bash
         run: |
           set -euo pipefail
-          # One workspace: the app, the forwarder and the voice worker are all in target/release.
-          REL=target/release
-          files=()
-          # astromech-shell.exe: the forwarder. The updater never deletes, so an updated two-process
-          # install keeps its old astromech-shell.exe (the old window) unless the zip replaces it.
-          for f in astromech-core.exe astromech-voice-worker.exe astromech-shell.exe; do
-            [ -f "$REL/$f" ] || { echo "missing $REL/$f" >&2; exit 1; }
-          done
-          for f in astromech-core.exe astromech-voice-worker.exe astromech-shell.exe \
-                   NOTICE.md COPYING-GPL-3.0.txt THIRD_PARTY.md LICENSE.txt LICENSE; do
-            if [ -f "$REL/$f" ]; then files+=("$REL/$f"); fi
-          done
-          # The installer ships it as a Tauri resource; updates must carry it too.
-          files+=(app/src-tauri/resources/starmap.db)
-          python3 scripts/pack-update.py --out dist-release --notes "See the GitHub release notes." "${files[@]}"
+          python scripts/pack-update.py --tree release-tree --out dist-release --notes "See the GitHub release notes."
+          cat dist-release/latest.json
           if [ -n "${ASTROMECH_UPDATE_KEY:-}" ]; then
             target/release/sign-update.exe dist-release/latest.json
+            # What it signed, checked as an install checks it: against the key built into every one.
+            target/release/sign-update.exe --verify dist-release/latest.json
           elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             echo "ASTROMECH_UPDATE_KEY is required to publish a signed update on a tag" >&2
             exit 1
@@ -190,20 +196,23 @@ jobs:
           $ErrorActionPreference = "Stop"
           $setup = Get-ChildItem dist-release/*-setup.exe | Select-Object -First 1
           Start-Process $setup.FullName -ArgumentList "/S" -Wait
-          $dirs = @("$env:LOCALAPPDATA\astromech", "$env:LOCALAPPDATA\Programs\astromech")
-          $inst = $dirs | Where-Object { Test-Path "$_\astromech-core.exe" } | Select-Object -First 1
-          if (-not $inst) { Get-ChildItem $env:LOCALAPPDATA -Recurse -Filter astromech-core.exe -ErrorAction SilentlyContinue | Select-Object FullName; throw "astromech-core.exe not installed" }
+          $inst = "$env:LOCALAPPDATA\astromech"
+          if (-not (Test-Path "$inst\astromech-core.exe")) { Get-ChildItem $env:LOCALAPPDATA -Recurse -Filter astromech-core.exe -ErrorAction SilentlyContinue | Select-Object FullName; throw "astromech-core.exe not installed" }
           Write-Host "installed to $inst"
-          foreach ($f in "astromech-core.exe","astromech-shell.exe","astromech-voice-worker.exe","NOTICE.md","COPYING-GPL-3.0.txt") {
+          foreach ($f in "astromech-core.exe","astromech-shell.exe","astromech-voice-worker.exe","starmap.db","uninstall.exe",
+                         "NOTICE.md","THIRD_PARTY.md","LICENSE.txt","COPYING-GPL-3.0.txt",
+                         "shell\astromech-window.exe","shell\version","shell\LICENSE","shell\LICENSES.chromium.html",
+                         "shell\resources\app\package.json") {
             if (-not (Test-Path "$inst\$f")) { throw "missing $f" }
           }
+          Write-Host "Electron $(Get-Content "$inst\shell\version"); install size $([math]::Round((Get-ChildItem $inst -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)) MB"
           $v = (& "$inst\astromech-core.exe" --version | Out-String).Trim()
           Write-Host "core: $v"
           if ($v -notmatch "^astromech-core \d+\.\d+\.\d+") { throw "no version from the core" }
           Start-Process "$inst\astromech-core.exe" -ArgumentList "--background"
-          $ep = "$env:LOCALAPPDATA\astromech\data\core.json"
+          $ep = "$inst\data\core.json"
           for ($i = 0; $i -lt 40 -and -not (Test-Path $ep); $i++) { Start-Sleep -Milliseconds 250 }
-          if (-not (Test-Path $ep)) { Get-Content "$env:LOCALAPPDATA\astromech\data\logs\*.log" -ErrorAction SilentlyContinue; throw "core didn't publish its control endpoint" }
+          if (-not (Test-Path $ep)) { Get-Content "$inst\data\logs\*.log" -ErrorAction SilentlyContinue; throw "core didn't publish its control endpoint" }
           $e = Get-Content $ep | ConvertFrom-Json
           $c = [System.Net.Sockets.TcpClient]::new("127.0.0.1", $e.port)
           $s = $c.GetStream(); $w = [IO.StreamWriter]::new($s); $r = [IO.StreamReader]::new($s)
@@ -212,24 +221,15 @@ jobs:
           if (-not $status.ok) { throw "status not ok: $($status.error)" }
           Write-Host "status: $($status.value.status_line)"
           if (-not $status.value.status_line) { throw "status has no status_line" }
-          # --background (the Run value) is the one app with no window: one astromech-core
-          # process, no astromech-shell, and no WebView2 process of the app's, matched by descent
-          # and by command line (its --webview-exe-name, or its EBWebView folder) as
-          # scripts/webview_cost.py does.
+          # --background (the Run value) is the app with no window: one astromech-core process,
+          # and no process of the window's shell (Electron: every one is astromech-window.exe).
           Start-Sleep -Seconds 3
           $cores = @(Get-Process astromech-core -ErrorAction SilentlyContinue)
           if ($cores.Count -ne 1) { throw "expected one astromech-core process, found $($cores.Count)" }
           if (Get-Process astromech-shell -ErrorAction SilentlyContinue) { throw "an astromech-shell process is running" }
-          $all = @(Get-CimInstance Win32_Process)
-          $tree = @{}; $todo = [System.Collections.Generic.Queue[uint32]]::new(); $todo.Enqueue([uint32]$cores[0].Id)
-          while ($todo.Count) {
-            $p = $todo.Dequeue()
-            foreach ($c in $all) { if ($c.ParentProcessId -eq $p -and -not $tree.ContainsKey($c.ProcessId)) { $tree[$c.ProcessId] = $true; $todo.Enqueue($c.ProcessId) } }
-          }
-          $ebw = "$env:LOCALAPPDATA\io.github.spadaval.astromech\EBWebView".ToLower()
-          $wv = @($all | Where-Object { $_.Name -eq "msedgewebview2.exe" -and ($tree.ContainsKey($_.ProcessId) -or "$($_.CommandLine)".ToLower().Contains("--webview-exe-name=astromech-core.exe") -or "$($_.CommandLine)".ToLower().Contains($ebw)) })
-          if ($wv.Count) { $wv | Format-List ProcessId, ParentProcessId, CommandLine | Out-String -Width 400 | Write-Host; throw "$($wv.Count) WebView2 process(es) belong to the app started --background" }
-          Write-Host "--background: one astromech-core ($($cores[0].Id)), no astromech-shell, no WebView2 of the app's ($($all.Count) processes looked at)"
+          $wins = @(Get-Process astromech-window -ErrorAction SilentlyContinue)
+          if ($wins.Count) { throw "$($wins.Count) astromech-window (Electron) process(es) run with no window open" }
+          Write-Host "--background: one astromech-core ($($cores[0].Id)), no astromech-shell, no astromech-window"
           # A second start must not run a second core.
           Start-Process "$inst\astromech-core.exe" -ArgumentList "--background" -Wait
           if ((Get-Process astromech-core -ErrorAction SilentlyContinue).Count -ne 1) { throw "single instance failed" }
@@ -240,11 +240,16 @@ jobs:
           & "$inst\astromech-core.exe" --quit
           Start-Sleep -Seconds 2
           if (Get-Process astromech-core -ErrorAction SilentlyContinue) { throw "core didn't quit" }
-          Get-Content "$env:LOCALAPPDATA\astromech\data\logs\astromech-core.log"
-          if (-not (Select-String -Path "$env:LOCALAPPDATA\astromech\data\logs\astromech-core.log" -SimpleMatch "quitting" -Quiet)) { throw "--quit didn't log 'quitting'" }
+          Get-Content "$inst\data\logs\astromech-core.log"
+          if (-not (Select-String -Path "$inst\data\logs\astromech-core.log" -SimpleMatch "quitting" -Quiet)) { throw "--quit didn't log 'quitting'" }
+          # The uninstaller hands over to a copy of itself and returns at once.
           Start-Process "$inst\uninstall.exe" -ArgumentList "/S" -Wait
-          Start-Sleep -Seconds 3
+          for ($i = 0; $i -lt 240 -and ((Test-Path "$inst\astromech-core.exe") -or (Test-Path "$inst\shell") -or (Test-Path "$inst\uninstall.exe")); $i++) { Start-Sleep -Milliseconds 250 }
+          $left = @(Get-ChildItem $inst -ErrorAction SilentlyContinue | Where-Object Name -ne "data")
+          if ($left.Count) { throw "uninstall left $($left.Name -join ', ')" }
+          if (-not (Test-Path "$inst\data\logs\astromech-core.log")) { throw "uninstall removed the data folder" }
           if (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name astromech -ErrorAction SilentlyContinue) { throw "uninstall left the Run value" }
+          Remove-Item $inst -Recurse -Force
           Write-Host "smoke test OK"
       - uses: actions/upload-artifact@v4
         with:
@@ -270,45 +275,44 @@ jobs:
           name: onboarding-smoke-report
           path: onboarding-report/
           if-no-files-found: warn
-      # The one-process checks against the installed app (scripts/webview_cost.py --checks-only, in a
-      # scratch profile): windowless with no WebView2, a second start opening the window, five
-      # closes that must each free WebView2 within 15 s, the window's renderer and browser process
-      # killed (it must recover in place, and its close free WebView2), and quit. Raw Input is the
-      # onboarding smoke's kill-switch runs; memory, CPU and cold start are App window cost's
-      # (webview-cost.yml). A start may take 60 s to its page load: the first WebView2 start on a
-      # runner has taken 13 s.
-      - name: one-process checks (installed app)
+      # The window's lifecycle against the installed app (scripts/app_cost.py --checks-only, in a
+      # scratch profile): no Electron process with no window, the window opened by a second
+      # start in front of another program's, five closes that must each leave no Electron
+      # process within 15 s, the shell killed (the app, its tray icon and its key listener stay,
+      # and the window reopens), and quit with the window open. Memory, CPU and the start time
+      # are App window cost's (app-cost.yml).
+      - name: window lifecycle checks (installed app)
         shell: pwsh
         run: |
           python -m pip install --quiet "psutil>=5.9,<8"
           $setup = Get-ChildItem dist-release/*-setup.exe | Select-Object -First 1
           Start-Process $setup.FullName -ArgumentList "/S" -Wait
-          $inst = @("$env:LOCALAPPDATA\astromech", "$env:LOCALAPPDATA\Programs\astromech") | Where-Object { Test-Path "$_\astromech-core.exe" } | Select-Object -First 1
-          if (-not $inst) { throw "astromech-core.exe not installed" }
-          python scripts/webview_cost.py --app "$inst\astromech-core.exe" --checks-only --out one-process-report
+          $inst = "$env:LOCALAPPDATA\astromech"
+          if (-not (Test-Path "$inst\astromech-core.exe")) { throw "astromech-core.exe not installed" }
+          python scripts/app_cost.py --app "$inst\astromech-core.exe" --checks-only --out app-checks-report
           $code = $LASTEXITCODE
           Start-Process "$inst\uninstall.exe" -ArgumentList "/S" -Wait
-          if ($code -ne 0) { throw "one-process checks failed" }
-      - name: one-process report
+          if ($code -ne 0) { throw "window lifecycle checks failed" }
+      - name: window lifecycle report
         if: always()
         shell: bash
-        run: if [ -f one-process-report/report.md ]; then cat one-process-report/report.md >> "$GITHUB_STEP_SUMMARY"; fi
+        run: if [ -f app-checks-report/report.md ]; then cat app-checks-report/report.md >> "$GITHUB_STEP_SUMMARY"; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: one-process-app-checks
-          path: one-process-report/
+          name: installed-app-lifecycle-checks
+          path: app-checks-report/
           if-no-files-found: warn
 
-  # An existing two-process install upgraded to this build by both routes a player has: the old
-  # release's own update helper overlaying this build's zip, and this build's setup.exe /S over
-  # the running install (astromech-9lh3; scripts/upgrade_smoke.py). The old release is pinned to
-  # v1.0.0-alpha.4, the last two-process release: the script starts the old core and the old
-  # window (astromech-shell.exe), which a one-process release doesn't have, so "the newest v*"
-  # would break every release after the first one-process one. Upgrades between one-process
-  # releases are another test (astromech-7pl5).
+  # An install of the last release built with Tauri upgraded to this build by both routes a
+  # player has: the old release's own update helper applying this build's full zip, and this
+  # build's setup.exe /S over the running install (scripts/upgrade_smoke.py, which also applies
+  # the small zip to the upgraded install and uninstalls it). The old release is pinned to
+  # v1.0.0-alpha.6, the last one with a WebView2 window in the core's process: every install in
+  # the field has to get its Electron shell from this route, so it stays tested until none of
+  # them is left (mission astromech-p6lu, decisions Fork 5).
   upgrade:
-    name: Upgrade from the last two-process release (updater and installer)
+    name: Upgrade from the last Tauri release (updater and installer)
     needs: installer
     runs-on: windows-latest
     timeout-minutes: 30
@@ -320,19 +324,20 @@ jobs:
         with:
           name: astromech-installer-windows-x64
           path: dist-release
-      - name: the last two-process release's installer (v1.0.0-alpha.4)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: the last Tauri release's installer (v1.0.0-alpha.6)
         id: old
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=v1.0.0-alpha.4
+          tag=v1.0.0-alpha.6
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*-setup.exe' --dir old-release
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "setup=$(ls old-release/*-setup.exe | head -n 1)" >> "$GITHUB_OUTPUT"
-          echo "version=$(python -c "import json; print(json.load(open('dist-release/latest.json'))['version'])")" >> "$GITHUB_OUTPUT"
-          echo "zip=$(ls dist-release/*-windows-x64.zip | head -n 1)" >> "$GITHUB_OUTPUT"
           echo "setup_new=$(ls dist-release/*-setup.exe | head -n 1)" >> "$GITHUB_OUTPUT"
           echo "upgrading from $tag to $(cat dist-release/latest.json)"
       - name: upgrade smoke test (updater route, then installer route)
@@ -340,8 +345,7 @@ jobs:
         run: |
           python -m pip install --quiet "psutil>=5.9,<8"
           python scripts/upgrade_smoke.py --old-setup "${{ steps.old.outputs.setup }}" --old "${{ steps.old.outputs.tag }}" `
-            --setup "${{ steps.old.outputs.setup_new }}" --zip "${{ steps.old.outputs.zip }}" `
-            --version "${{ steps.old.outputs.version }}" --out upgrade-report
+            --setup "${{ steps.old.outputs.setup_new }}" --manifest dist-release/latest.json --out upgrade-report
           if ($LASTEXITCODE -ne 0) { throw "upgrade smoke test failed" }
       - name: upgrade report
         if: always()
@@ -358,8 +362,8 @@ jobs:
   publish:
     name: GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')
-    # Not before the upgrade test: a release that two-process installs can't upgrade to stays
-    # unpublished.
+    # Not before the upgrade test: a release that installs of the last Tauri release can't
+    # upgrade to stays unpublished.
     needs: [installer, upgrade]
     runs-on: ubuntu-latest
     permissions:

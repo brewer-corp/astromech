@@ -16,6 +16,35 @@ docs/ARCHITECTURE.md §17). Consequences:
 - Builds without the feature (the default, and everything CI builds) contain no GPL code.
 - This caveat is expected to go away with sherpa-onnx 2.0 or a lexicon-only TTS build.
 
+## The window: Electron and Chromium (with an LGPL FFmpeg)
+
+The app's window is a thin shell (`shell/`, MIT like the rest) run by **Electron**, which
+installs and updates ship unchanged in the `shell\` folder as `astromech-window.exe` and the
+files beside it. Electron is under the MIT licence, Copyright (c) Electron contributors and
+Copyright (c) 2013-2020 GitHub Inc.; its text is `shell\LICENSE`. Electron contains **Chromium**
+(BSD-3-Clause, The Chromium Authors), **Node.js** and **V8**, and the many components those
+contain, each under its own licence; all of their notices are in
+`shell\LICENSES.chromium.html`, which ships with every install. The Electron version is in
+`shell\version`, and its source is at github.com/electron/electron under that version's tag.
+
+Some of those components are under weak-copyleft licences, not permissive ones. Chromium is
+distributed as a whole under its BSD-style licence with them inside, and astromech passes
+Electron's files on unchanged, with those notices:
+
+- `shell\ffmpeg.dll` is Chromium's build of **FFmpeg**, under the **LGPL-2.1-or-later**.
+  Electron loads it as a separate library, so it can be replaced by another build of the same
+  FFmpeg: Electron publishes one for every release (`ffmpeg-v<version>-win32-x64.zip` at
+  github.com/electron/electron/releases). Its source is Chromium's FFmpeg
+  (chromium.googlesource.com/chromium/third_party/ffmpeg) at the revision that Electron
+  version builds.
+- Inside `astromech-window.exe`, parts of Chromium's rendering engine come from **WebKit**
+  (LGPL-2.1 and BSD), and a few other components are LGPL or MPL (hunspell, Symphonia, NSPR
+  and Mozilla's certificate code among them). `LICENSES.chromium.html` names each with its
+  licence. Their source is Chromium's, at the same revision.
+
+No Electron, Chromium or FFmpeg code is linked into astromech's own executables, which stay
+MIT (or GPL-3.0 for the voice worker, above).
+
 ## Not in this repository
 
 - No Frontier assets (art, audio, fonts), copies of game files such as Frontier's default `.binds`,
@@ -26,7 +55,8 @@ docs/ARCHITECTURE.md §17). Consequences:
 - No speech models. They are downloaded at first run, each under its own licence:
   Parakeet TDT 0.6B (NVIDIA, CC-BY-4.0), Kokoro-82M (Apache-2.0; its `espeak-ng-data` is GPL-3.0).
 
-Third-party Rust and npm dependency licences: see `THIRD_PARTY.md`.
+Third-party Rust and npm dependency licences: see `THIRD_PARTY.md`. No Electron binaries are
+in the repository either: `shell/` installs the pinned version from npm when it is built.
 
 ## Cartoon ship icons and engineer access mark
 The ship silhouettes on **Engineering, Ships** are CMDR Qohen Leth's cartoon ship vectors, from

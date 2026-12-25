@@ -8,8 +8,9 @@ before building, so the installer, latest.json and every binary's --version say 
     python3 scripts/set-version.py 1.0.0-alpha.5     (or v1.0.0-alpha.5)
 
 It edits [workspace.package] in Cargo.toml, the workspace members' entries in Cargo.lock (so
-`--locked` still passes), app/package.json and app/src-tauri/tauri.conf.json. Exits 1 on a
-version that isn't MAJOR.MINOR.PATCH[-PRERELEASE] or on a file it can't find its place in.
+`--locked` still passes), app/package.json and shell/package.json (the window's shell, whose
+version Electron reports as the app's). Exits 1 on a version that isn't
+MAJOR.MINOR.PATCH[-PRERELEASE] or on a file it can't find its place in.
 """
 import json
 import re
@@ -63,14 +64,14 @@ def main() -> None:
     if members == 0:
         raise SystemExit("Cargo.lock: no workspace members found")
 
-    for rel in ("app/package.json", "app/src-tauri/tauri.conf.json"):
+    for rel in ("app/package.json", "shell/package.json"):
         p = ROOT / rel
         # Rewrite only the top-level "version" value, keeping the file's own formatting.
         if json.loads(p.read_text(encoding="utf-8")).get("version") is None:
             raise SystemExit(f"{rel}: no top-level version")
         sub_once(p, r'^(  "version": )"[^"]*"', rf'\g<1>"{version}"', re.M)
 
-    print(f"version {version}: Cargo.toml, Cargo.lock ({members} workspace crates), app/package.json, tauri.conf.json")
+    print(f"version {version}: Cargo.toml, Cargo.lock ({members} workspace crates), app/package.json, shell/package.json")
 
 
 if __name__ == "__main__":

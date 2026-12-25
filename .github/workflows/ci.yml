@@ -56,13 +56,17 @@ jobs:
         run: python3 scripts/test_gen_eddn_outfitting.py
       - name: release notes checker
         run: python3 scripts/test_check_release_notes.py
+      - name: app window cost judging
+        run: python3 scripts/test_app_cost.py
+      - name: update zips and latest.json
+        run: python3 scripts/test_pack_update.py
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-deny
       - name: cargo-deny
         run: cargo deny check
-      - name: cargo-deny (Windows GPUI 0.3 + tray-icon feature)
-        run: cargo deny --features astromech-gpui-probe/gpui --target x86_64-pc-windows-msvc check
+      - name: cargo-deny (Windows, with the app's tray and the GPUI probe)
+        run: cargo deny --features astromech-gpui-probe/gpui,astromech-app/window --target x86_64-pc-windows-msvc check
       - uses: pnpm/action-setup@v4
         with:
           package_json_file: app/package.json
@@ -177,13 +181,19 @@ jobs:
           cache-dependency-path: |
             app/pnpm-lock.yaml
             shell/pnpm-lock.yaml
-      - name: frontend build (for the window)
+      - name: frontend build (the window's page)
         working-directory: app
         run: |
           pnpm install --frozen-lockfile
           pnpm build
-      # The window's Electron shell (shell/), staged beside the app the workspace build made
-      # (headless: its window is the shell). Before the Tauri build below replaces that exe.
+      # The workspace steps above build the app headless; this is the app as it ships, with its
+      # tray icon and the window's supervisor (crates/astromech-app, feature `window`). It
+      # replaces target/debug/astromech-core.exe.
+      - name: the app with its tray and window
+        run: cargo build -p astromech-app --features window --locked
+      - name: the app with its tray and window, clippy
+        run: cargo clippy -p astromech-app --features window --all-targets --locked -- -D warnings
+      # The window's Electron shell (shell/), staged beside that app as an install has it.
       - name: window shell, staged beside the app
         working-directory: shell
         run: |
@@ -198,23 +208,23 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      # The real core, the staged shell and the built page: open, the foreground along the three
-      # processes, minimum size, WM_CLOSE, a killed shell, quit (scripts/window_smoke.py).
-      - name: window smoke (the core with its Electron window)
-        timeout-minutes: 10
+      # The real app, the staged shell and the built page (scripts/app_cost.py --checks-only):
+      # no Electron process without a window, the window in front of another program's, its
+      # minimum size, five closes that each leave no Electron process, a killed shell (the app,
+      # its tray icon and its key listener stay), and quit with the window open. Memory, CPU and
+      # the start time are App window cost's (app-cost.yml), on a release build.
+      - name: the app and its window (lifecycle checks)
+        timeout-minutes: 15
         run: |
           python -m pip install --quiet "psutil>=5.9,<8"
-          python scripts/window_smoke.py --app target/debug/astromech-core.exe --page app/dist
-      - name: voice worker placeholder and the forwarder (externalBin)
+          python scripts/app_cost.py --app target/debug/astromech-core.exe --page app/dist --checks-only --out app-checks-report
+      - name: lifecycle report
+        if: always()
         shell: bash
-        env:
-          PLACEHOLDER: "1"
-        run: scripts/stage-sidecars.sh target/debug
-      - name: star map placeholder (releases download the published preload)
-        shell: bash
-        run: python scripts/gen-starmap.py --empty --out app/src-tauri/resources/starmap.db
-      # The workspace steps above build the app headless; this builds it with the tray and the window.
-      - name: the app with its window (Tauri) build
-        run: cargo build -p astromech-app --features window --locked
-      - name: the app with its window clippy
-        run: cargo clippy -p astromech-app --features window --all-targets --locked -- -D warnings
+        run: if [ -f app-checks-report/report.md ]; then cat app-checks-report/report.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: app-lifecycle-checks
+          path: app-checks-report/
+          if-no-files-found: warn

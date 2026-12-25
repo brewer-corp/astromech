@@ -202,7 +202,7 @@
 //!   itself wakes the wait; if none arrives within [`WAIT_GUARD`], the call fails.
 //!
 //! And two that read the registry, for the every-window-command test
-//! (app/src-tauri/tests/every_window_command.rs): `world_commands`, `{window, local}`, the
+//! (crates/astromech-app/tests/every_window_command.rs): `world_commands`, `{window, local}`, the
 //! command names by who may call them; and `world_args {cmd, args}`, `args` parsed as `cmd`'s args
 //! type and written back ([`astromech_api::Registry::round_trip_args`]), so a field the type
 //! doesn't have drops out.

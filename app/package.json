@@ -11,15 +11,13 @@
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "lint": "eslint .",
     "test": "vitest run",
-    "bridge-check": "node dev/bridge-check.ts",
-    "tauri": "tauri"
+    "bridge-check": "node dev/bridge-check.ts"
   },
   "devDependencies": {
     "@eslint/css": "2.0.1",
     "@eslint/js": "^9.39.0",
     "@fontsource-variable/saira": "^5.3.0",
     "@sveltejs/vite-plugin-svelte": "^6.2.0",
-    "@tauri-apps/cli": "^2.12.2",
     "@testing-library/svelte": "^5.4.2",
     "@tsconfig/svelte": "^5.0.8",
     "@types/node": "^26.6.5",
@@ -40,8 +38,5 @@
     "onlyBuiltDependencies": [
       "esbuild"
     ]
-  },
-  "dependencies": {
-    "@tauri-apps/api": "^2.12.3"
   }
 }

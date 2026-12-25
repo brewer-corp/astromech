@@ -78,7 +78,7 @@ VKB Gladiator reference sheets are used as VKB drew them, with credit.
 - v1 product decisions: `docs/V1-DESIGN.md`.
 - Competitive landscape (planning only): `docs/COMPETITORS.md`.
 - Architecture: `docs/ARCHITECTURE.md`.
-- Shipped and in-progress UI: `app/src/` (Tauri v2 + Svelte 5 window; Rust core in the tray).
+- Shipped and in-progress UI: `app/src/` (Svelte 5 page in an Electron window, `shell/`; Rust core in the tray).
 - Guide screenshots and design evidence: `docs/guide/`, `docs/design/`, `docs/evidence/`.
 - Ship cartoons: `app/public/ships/`. Engineer access mark: `app/public/engineers/`. Credits: `NOTICE.md`.
 - VKB sheets: `data/devices/vkb/`.

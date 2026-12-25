@@ -4,8 +4,8 @@
 //! unfinished setup, an update ready to install). Everything else lives in the window.
 //!
 //! This is the menu as data: [`read`] takes it from the core, and [`items`] turns it into the
-//! list of items in order. The Tauri host (app/src-tauri) shows that list with Tauri's tray and
-//! runs the item a click picks; left-clicking the icon opens the window.
+//! list of items in order. The Windows host (crates/astromech-app) shows that list as the tray
+//! icon's native menu and runs the item a click picks; left-clicking the icon opens the window.
 
 use crate::app::Core;
 use crate::session::VOICE_PAUSED;
@@ -36,7 +36,7 @@ pub struct Menu {
     pub paused: bool,
 }
 
-/// A menu item's identity, which is also its Tauri menu id.
+/// A menu item's identity, which is also its id in the host's native menu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Id {
     Status,

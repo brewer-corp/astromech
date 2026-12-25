@@ -9,9 +9,10 @@ time each part took.
 What it does, in the order a new player would:
 1. Elite has run once on this account: its Bindings folder (a custom preset with a keyboard
    key for the landing gear) and journal folder exist in their default places.
-2. Silent install (`setup.exe /S`), then the app (`astromech-core.exe`, the core, tray and
-   window in one process) is started from the install folder, with WebView2's remote debugging
-   on (`--webview-debug-port`) so the page can be driven over the Chrome DevTools Protocol.
+2. Silent install (`setup.exe /S`), then the app (`astromech-core.exe`: the core and the tray,
+   which starts the window, `shell\astromech-window.exe`, Electron) is started from the install
+   folder, with Chromium's remote debugging on (`--webview-debug-port`, which the core passes
+   to the window's shell) so the page can be driven over the Chrome DevTools Protocol.
 3. The wizard: Find Elite must show both folders found; push-to-talk and the kill switch are
    bound by pressing keys (SendInput; the window's press listener sees them) and saved;
    the mic and calibration steps are skipped (the runner has no mic); Finish.
@@ -22,7 +23,8 @@ What it does, in the order a new player would:
    command); the mock is brought to the front, and the page must show the game confirmed it.
 6. Every top-level page (each module in app/src/modules) is opened, and none may show that a
    call didn't reach its command: "not allowed", "unknown command", an internal error, "the
-   core is not running", or args the command or the window's `call` refused. Then the star map
+   core is not running", args the command refused, or a call the core's HTTP server refused or
+   never answered. Then the star map
    is opened (`galaxy_systems`), and the app's log must name the installed `starmap.db` as its
    preload.
 7. The kill switch, with the window open and the session running: a tap of F8 (SendInput) must
@@ -32,10 +34,9 @@ What it does, in the order a new player would:
    step 4, then again after the app is quit with `--quit` (config kept), the mock game started
    first and the app started again in the background, so the session's listener starts at app
    start, before any window (as after an update relaunch while Elite runs);
-   a second start with `--route settings` opens the window before the presses. The app's one
-   input source must register after Tauri builds its event loop, which registers Raw Input for
-   its own window, and this second run is the one where the session's listener could start
-   before that.
+   a second start with `--route settings` opens the window before the presses. The core hears
+   the presses through its own Raw Input source, whichever process has the foreground: the
+   window's Electron, the mock game, or nothing of the app's.
 Then the app is quit and uninstalled. The report lists each step's time
 and the total from the start of the install to the verified gear-down, against the 5 minute
 onboarding budget (docs/V1-DESIGN.md: install to working gear-down in under 5 minutes; the
@@ -62,10 +63,11 @@ MODULES = ROOT / "app" / "src" / "modules"
 BUDGET_S = 5 * 60
 GEAR_DOWN = "gear down verified"
 # What a page shows when a call didn't reach its command, lower case: the registry's refusals and
-# a caught panic (crates/astromech-api/src/lib.rs), the control client with no core, and Tauri
-# refusing the proxy's own arguments.
+# a caught panic (crates/astromech-api/src/lib.rs), the control client with no core, and the
+# window's HTTP transport when the core's server refuses a call or doesn't answer it
+# (app/src/lib/http.ts, app/src/lib/transport.ts).
 BROKEN = ("not allowed", "unknown command", "internal error", "the core is not running", "bad args for",
-          "invalid args")
+          "the core refused", "the core didn't answer", "before the core answered", "not opened by astromech")
 CDP_PORT = 9223
 ELITE_TITLE = "Elite - Dangerous (CLIENT)"
 # Set-1 scan codes: the binds press Key_L for the gear; the wizard binds F7 and F8.
@@ -112,7 +114,8 @@ if os.name == "nt":
     _ENUM = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
 
 APP = "astromech-core.exe"
-# The window's title (app/src-tauri/src/host.rs).
+WINDOW = "astromech-window.exe"
+# The window's title (shell/src/main.js).
 TITLE = "astromech"
 
 
@@ -147,18 +150,24 @@ def bring_to_front(title: str, timeout: float = 4.0) -> bool:
     return False
 
 
-def webview_diagnostics() -> str:
-    """The WebView2 processes' command lines and the listening ports, for a failed connect."""
-    ps = ("Get-CimInstance Win32_Process -Filter \"name='msedgewebview2.exe'\" | "
+def window_diagnostics() -> str:
+    """The window's processes' command lines, the listening ports and the window's own log, for a
+    failed connect."""
+    ps = ("Get-CimInstance Win32_Process -Filter \"name='astromech-window.exe'\" | "
           "ForEach-Object { $_.CommandLine.Substring(0, [Math]::Min(400, $_.CommandLine.Length)) }")
     procs = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True).stdout
     ports = subprocess.run(["netstat", "-ano", "-p", "TCP"], capture_output=True, text=True).stdout
     listening = [l.split()[1] for l in ports.splitlines() if "LISTENING" in l]
-    return f"webview2 processes: {procs.strip()[:2000]!r}; listening: {listening}"
+    try:
+        log = (endpoint().parent / "logs" / "astromech-window.log").read_text(encoding="utf-8", errors="replace")[-1500:]
+    except OSError as e:
+        log = f"no window log: {e}"
+    return f"window processes: {procs.strip()[:2000]!r}; listening: {listening}; astromech-window.log: {log!r}"
 
 
 class Page:
-    """The app window's page over the Chrome DevTools Protocol (WebView2 remote debugging)."""
+    """The app window's page over the Chrome DevTools Protocol (Chromium's remote debugging in
+    the window's Electron shell)."""
 
     def __init__(self, port: int, timeout: float):
         import websocket  # websocket-client
@@ -174,7 +183,7 @@ class Page:
             if target is None:
                 time.sleep(0.2)
         if target is None:
-            raise RuntimeError(f"no WebView2 page on the debugging port {port}; {webview_diagnostics()}")
+            raise RuntimeError(f"no page on the window's debugging port {port}; {window_diagnostics()}")
         self.ws = websocket.create_connection(target["webSocketDebuggerUrl"], timeout=30, suppress_origin=True)
         self.n = 0
 
@@ -255,7 +264,8 @@ def install_dir() -> Path:
 
 
 def app_window(pid: int) -> int | None:
-    """The app's window, found by its title among `pid`'s top-level windows."""
+    """The app's window, found by its title among the top-level windows of `pid`, the window's
+    process (`ui_state`'s `window_pid`: the Electron shell's main process)."""
     found = []
 
     def cb(h, _):
@@ -281,19 +291,28 @@ def window_state() -> str | None:
         return None
 
 
+def window_processes() -> list[str]:
+    """The pids of the window's processes (`astromech-window.exe`: Electron's, every one)."""
+    out = subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {WINDOW}", "/FO", "CSV", "/NH"], capture_output=True,
+                         text=True).stdout
+    return [line.split('","')[1] for line in out.splitlines() if line.lower().startswith(f'"{WINDOW}"')]
+
+
 def close_window(run: Run, when: str) -> None:
-    """WM_CLOSE to the window, as a click on X: it is destroyed and the app stays."""
-    pid = json.loads(endpoint().read_text())["pid"]
-    hwnd = app_window(pid)
+    """WM_CLOSE to the window, as a click on X: it is destroyed, its processes go, and the app
+    stays."""
+    pid = core_call("ui_state").get("window_pid")
+    hwnd = app_window(pid) if pid else None
     if not hwnd:
-        raise RuntimeError(f"no window titled {TITLE!r} in the app's process ({when})")
+        raise RuntimeError(f"no window titled {TITLE!r} in the window's process {pid} ({when})")
     user32.PostMessageW(hwnd, 0x0010, 0, 0)
-    end = time.time() + 10
-    while window_state() != "closed":
+    end = time.time() + 15
+    while window_state() != "closed" or window_processes():
         if time.time() > end:
-            raise RuntimeError(f"the window didn't close within 10 s of WM_CLOSE ({when})")
+            raise RuntimeError(f"15 s after WM_CLOSE the window is {window_state()} and its processes are "
+                               f"{window_processes()} ({when})")
         time.sleep(0.25)
-    run.step(f"window closed with WM_CLOSE, the app still running ({when})")
+    run.step(f"window closed with WM_CLOSE: none of its processes left, the app still running ({when})")
 
 
 class Run:
@@ -317,7 +336,7 @@ def kill(name: str) -> None:
 def smoke(a, run: Run) -> None:
     la, home = Path(os.environ["LOCALAPPDATA"]), Path(os.environ["USERPROFILE"])
     # A fresh install: no astromech data from an earlier step on this runner.
-    for p in ("astromech-shell.exe", APP):  # astromech-shell.exe: an older two-process install
+    for p in (WINDOW, "astromech-shell.exe", APP):  # astromech-shell.exe: an older two-process install
         kill(p)
     shutil.rmtree(la / "astromech" / "data", ignore_errors=True)
     # Elite has run once on this account.

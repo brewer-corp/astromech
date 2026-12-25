@@ -1,14 +1,14 @@
 //! `astromech-core.exe`'s command line: the app (the default, with `--background` from the Run
 //! key), the console preview (`--console`, and the one-shot options such as `--listen` and
 //! `--health`), world mode (`--world`, headless against a scripted world), `--quit` and the
-//! update helper (`--apply-update`). The binary is built by app/src-tauri, whose `main` is
-//! [`main`] with the app it runs: the Tauri host with the tray and the window, or
-//! [`crate::app::run`] headless without its `window` feature (decision astromech-nade). Console
+//! update helper (`--apply-update`). The binary is built by crates/astromech-app, whose `main`
+//! is [`main`] with the app it runs: the Windows host with the tray icon and the Electron
+//! window, or [`crate::app::run`] headless without its `window` feature (decision astromech-nade). Console
 //! mode, world mode and `--apply-update` run before any of the app's setup.
 //!
 //! The app and world mode serve the window's built page over the core's HTTP server
 //! ([`crate::http`]): from `--assets-dir <app/dist>`, else from the page the binary was built
-//! with (app/src-tauri's `embed-assets` feature), which [`main`] is given.
+//! with (crates/astromech-app's `embed-assets` feature), which [`main`] is given.
 
 use crate as astromech_core;
 use anyhow::{bail, Context, Result};
@@ -94,8 +94,8 @@ struct Args {
     /// Start astromech-core again after copying (with --route: open the window at that page)
     #[arg(long)]
     relaunch: bool,
-    /// Open the window's DevTools port (127.0.0.1), WebView2's or the Electron shell's
-    /// Chromium's, for CI's smoke tests (scripts/onboarding_smoke.py, scripts/window_smoke.py).
+    /// Open the window's DevTools port (127.0.0.1) in the Electron shell, for CI's smoke tests
+    /// (scripts/onboarding_smoke.py, scripts/app_cost.py).
     /// A flag, not an environment variable, so it can't linger in a user's environment
     #[arg(long, value_name = "PORT")]
     webview_debug_port: Option<u16>,

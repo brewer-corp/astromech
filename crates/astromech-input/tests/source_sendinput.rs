@@ -1,6 +1,6 @@
 //! The process's one input source on a real desktop: a key sent with SendInput reaches two
 //! subscribers, is lost to both once another registration in the process takes the keyboard
-//! (as tao's does when Tauri builds its event loop), and reaches both again after `restart()`.
+//! (as a windowing library's event loop does), and reaches both again after `restart()`.
 //!
 //! SendInput needs an interactive desktop session, so this is `#[ignore]`d:
 //! `cargo test -p astromech-input --test source_sendinput -- --ignored`. Windows CI runs it

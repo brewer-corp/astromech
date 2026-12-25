@@ -1,6 +1,6 @@
 /**
- * The core's status and commands, over the transport (transport.ts): in the app, the shell's one
- * proxy to the core's local control API. In the browser preview everything
+ * The core's status and commands, over the transport (transport.ts): in the app, the core's own
+ * HTTP server. In the browser preview everything
  * reports "not connected", unless `?core=new` or `?core=ready` picks a recorded core
  * (app/src/preview/fakecore.ts).
  */

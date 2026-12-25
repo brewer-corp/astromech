@@ -1,7 +1,7 @@
 /**
- * The browser preview's transport (lib/transport.ts picks it outside Tauri in `pnpm dev`, the
- * tests and a preview build): every command the window sends and every topic it subscribes to,
- * answered without Tauri, a core or the network. The fake core is fakecore.ts, the command
+ * The browser preview's transport (lib/transport.ts picks it in `pnpm dev`, the tests and a
+ * preview build): every command the window sends and every topic it subscribes to, answered
+ * without a core or the network. The fake core is fakecore.ts, the command
  * layer's own commands (astromech-api's) are shell.ts and binds.ts, and the URL's options are
  * query.ts. The handlers are typed against the generated command map (recorded.ts).
  */

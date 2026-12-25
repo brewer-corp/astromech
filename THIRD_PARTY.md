@@ -9,8 +9,18 @@ astromech depends on open-source Rust crates and npm packages, each under its ow
   generated with `cargo-about`.
 - **GPL-3.0 caveat:** the optional `sherpa` feature links sherpa-onnx 1.x prebuilt libraries,
   which contain espeak-ng (GPL-3.0). See `NOTICE.md`.
-- **Frontend (app/):** Svelte (MIT), Vite (MIT), Tauri (MIT OR Apache-2.0) and their
-  dependencies; see `app/pnpm-lock.yaml`.
+- **The window's page (app/):** Svelte (MIT), Vite (MIT) and their dependencies; see
+  `app/pnpm-lock.yaml`.
+- **The window (shell/):** Electron (MIT), pinned in `shell/package.json`, shipped unchanged in
+  the install's `shell\` folder. It contains Chromium (BSD-3-Clause), Node.js (MIT), V8
+  (BSD-3-Clause) and their components; every notice is in `shell\LICENSES.chromium.html`, and
+  Electron's own licence in `shell\LICENSE`. The shell's own code has no other runtime
+  dependency (`shell/package.json` has development dependencies only).
+- **LGPL caveat:** Electron's `ffmpeg.dll` (Chromium's FFmpeg) is LGPL-2.1-or-later, a separate
+  library that can be replaced, and Chromium itself contains LGPL and MPL parts (WebKit's
+  among them). See `NOTICE.md`.
+- **The tray icon:** tray-icon and muda (MIT OR Apache-2.0), checked by `cargo-deny` with the
+  rest of the Rust dependencies.
 - **UI checks (scripts/browser):** puppeteer-core (Apache-2.0); talks to a local Google Chrome
   / Chromium, not shipped in the product.
 - **Speech models** (downloaded at runtime, not distributed here): Parakeet TDT 0.6B v2

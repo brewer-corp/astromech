@@ -4,6 +4,10 @@
 //! install tree and verifies SHA-256. Apply quits this process (drops keys and the
 //! session), a helper in `%TEMP%` overlays the files, then optionally relaunches. That
 //! works mid-session: the new process attaches to Elite the same way a cold start does.
+//!
+//! A release has two zips ([`pick`]): the whole install tree, which every release before the
+//! Electron window also understands, and a small one without Electron's runtime, taken when
+//! the installed runtime is already the release's.
 //! Default policy is check + download; apply waits for a click (or `apply = "on_quit"`
 //! when astromech itself quits).
 
@@ -53,10 +57,62 @@ pub struct Manifest {
     pub version: String,
     #[serde(default)]
     pub notes: String,
+    /// The whole install tree. The only zip a release before the Electron window knows, so it
+    /// stays complete: such an install gets its `shell\` folder from it.
     pub zip: String,
     pub sha256: String,
     #[serde(default)]
     pub url: String,
+    /// The install tree without Electron's runtime (the same files, less everything in
+    /// `shell\` outside `shell\resources\app\`). Absent from older manifests.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub core_zip: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub core_sha256: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub core_url: Option<String>,
+    /// The Electron version `core_zip` runs on: what `shell\version` holds in the full zip.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shell_version: Option<String>,
+}
+
+/// The one zip of a release that an install downloads.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Pick {
+    pub zip: String,
+    pub sha256: String,
+    pub url: String,
+    /// The small zip, which leaves the installed Electron runtime in place.
+    pub core_only: bool,
+}
+
+/// The installed window shell's Electron version, from `shell\version` beside its
+/// executable. None when either is missing, so a broken or absent shell gets the full zip.
+pub fn installed_shell_version(install_dir: &Path) -> Option<String> {
+    let shell = install_dir.join("shell");
+    let exe = shell.join(if cfg!(windows) { "astromech-window.exe" } else { "astromech-window" });
+    if !exe.is_file() {
+        return None;
+    }
+    let v = fs::read_to_string(shell.join("version")).ok()?;
+    let v = v.trim().trim_start_matches('v');
+    (!v.is_empty()).then(|| v.to_string())
+}
+
+/// Which zip of `m` to install over `install_dir`: the small one when the manifest has it and
+/// the installed Electron runtime is the release's, else the whole tree.
+pub fn pick(m: &Manifest, install_dir: &Path) -> Pick {
+    let full =
+        Pick { zip: m.zip.clone(), sha256: m.sha256.clone(), url: release_url(m, &m.url, &m.zip), core_only: false };
+    let (Some(zip), Some(sha256), Some(wants)) = (&m.core_zip, &m.core_sha256, &m.shell_version) else {
+        return full;
+    };
+    let wants = wants.trim().trim_start_matches('v');
+    if zip.trim().is_empty() || installed_shell_version(install_dir).as_deref() != Some(wants) {
+        return full;
+    }
+    let url = release_url(m, m.core_url.as_deref().unwrap_or(""), zip);
+    Pick { zip: zip.clone(), sha256: sha256.clone(), url, core_only: true }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, ts_rs::TS)]
@@ -221,15 +277,12 @@ pub fn parse_manifest(json: &[u8]) -> Result<Manifest> {
     serde_json::from_slice(json).context("latest.json")
 }
 
-pub fn zip_url(m: &Manifest) -> String {
-    if !m.url.trim().is_empty() {
-        return m.url.clone();
+/// Where a release's `file` is: `url` when the manifest gives one, else its GitHub Release.
+fn release_url(m: &Manifest, url: &str, file: &str) -> String {
+    if !url.trim().is_empty() {
+        return url.to_string();
     }
-    format!(
-        "https://github.com/brewer-corp/astromech/releases/download/v{}/{}",
-        m.version.trim_start_matches('v'),
-        m.zip
-    )
+    format!("https://github.com/brewer-corp/astromech/releases/download/v{}/{file}", m.version.trim_start_matches('v'))
 }
 
 pub fn sha256_file(path: &Path) -> Result<String> {
@@ -487,13 +540,16 @@ pub fn spawn_apply(payload: &Path, install_dir: &Path, after: After) -> Result<(
     Ok(())
 }
 
-/// The payload's executables, which the helper ends before copying so none is locked: the app,
-/// its voice worker, and the `astromech-shell.exe` forwarder (decision astromech-nade; it exits
-/// as soon as it has started the app). By name, with `/T`, so the app's WebView2 and worker go
-/// too. The helper runs as `astromech-apply-<pid>.exe` ([`spawn_apply`]), so no name here
-/// matches it, but it is the core's child: if the core is still running when `wait_pid`'s 45 s
-/// run out, `/T` on `astromech-core.exe` ends the helper too (astromech-mqqa).
-pub const LOCKED_EXES: [&str; 3] = ["astromech-shell.exe", "astromech-voice-worker.exe", "astromech-core.exe"];
+/// The payload's executables, which the helper ends before copying so none is locked: the
+/// Electron window (`shell\astromech-window.exe`, every process of it), the app, its voice
+/// worker, and the `astromech-shell.exe` forwarder (decision astromech-nade; it exits as soon
+/// as it has started the app). By name, with `/T`, so their children go too: over an install
+/// from before the Electron window, that is the old app's WebView2. The helper runs as
+/// `astromech-apply-<pid>.exe` ([`spawn_apply`]), so no name here matches it, but it is the
+/// core's child: if the core is still running when `wait_pid`'s 45 s run out, `/T` on
+/// `astromech-core.exe` ends the helper too (astromech-mqqa).
+pub const LOCKED_EXES: [&str; 4] =
+    ["astromech-window.exe", "astromech-shell.exe", "astromech-voice-worker.exe", "astromech-core.exe"];
 
 fn stop_locked_exes() {
     #[cfg(windows)]
@@ -575,37 +631,47 @@ pub fn fetch_and_verify(settings: &Settings, pk: &VerifyingKey, proxy_from_env: 
     Ok((m, json))
 }
 
-/// Download `m`'s zip from `zip` (its [`zip_url`], or where the core's downloads send it), and
-/// extract it. Returns the payload directory.
+/// The payload already extracted in a version's staging folder from `pick`'s zip, if any.
+fn staged(dir: &Path, pick: &Pick) -> Option<PathBuf> {
+    let payload = dir.join("payload");
+    let from = fs::read_to_string(dir.join("ok")).ok()?;
+    (payload.is_dir() && from.trim().eq_ignore_ascii_case(pick.sha256.trim())).then_some(payload)
+}
+
+/// Download the picked zip of `version` from `url` (the pick's, or where the core's downloads
+/// send it), and extract it. Returns the payload directory. A payload staged earlier is kept
+/// only when it came from the same zip: the pick changes when the installed shell does.
 pub fn stage(
-    m: &Manifest,
+    version: &str,
+    pick: &Pick,
     work: &Path,
-    zip: &str,
+    url: &str,
     proxy_from_env: bool,
     mut progress: impl FnMut(&str),
 ) -> Result<PathBuf> {
-    let dir = work.join(&m.version);
-    let payload = dir.join("payload");
-    let marker = dir.join("ok");
-    if marker.is_file() && payload.is_dir() {
+    let dir = work.join(version);
+    if let Some(payload) = staged(&dir, pick) {
         return Ok(payload);
     }
+    let (payload, marker) = (dir.join("payload"), dir.join("ok"));
+    let want = pick.sha256.to_ascii_lowercase();
+    fs::remove_file(&marker).ok();
     fs::create_dir_all(&dir)?;
-    let zip_path = dir.join(&m.zip);
+    let zip_path = dir.join(&pick.zip);
     progress("downloading");
-    http_download(zip, &zip_path, proxy_from_env, |_, _| {})?;
+    http_download(url, &zip_path, proxy_from_env, |_, _| {})?;
     progress("verifying");
     let sum = sha256_file(&zip_path)?;
-    if sum != m.sha256.to_ascii_lowercase() {
+    if sum != want {
         fs::remove_file(&zip_path).ok();
-        bail!("zip sha256 {sum} != {}", m.sha256);
+        bail!("zip sha256 {sum} != {}", pick.sha256);
     }
     if payload.exists() {
         fs::remove_dir_all(&payload).ok();
     }
     progress("extracting");
     extract_zip(&zip_path, &payload)?;
-    fs::write(&marker, &m.sha256)?;
+    fs::write(&marker, &want)?;
     Ok(payload)
 }
 
@@ -676,25 +742,77 @@ mod tests {
         assert!(verify_manifest_bytes(&pk, json, &hex(&[0u8; 64])).is_err());
         let m = parse_manifest(json).unwrap();
         assert_eq!(m.version, "0.1.2");
-        assert!(zip_url(&m).ends_with("/a.zip"));
+        assert!(pick(&m, Path::new("nowhere")).url.ends_with("/v0.1.2/a.zip"));
+    }
+
+    /// A release's manifest as `scripts/pack-update.py` writes it, and an install folder whose
+    /// shell is Electron `shell` (None: an install from before the Electron window).
+    fn split_release(shell: Option<&str>) -> (Manifest, tempfile::TempDir) {
+        let m = parse_manifest(
+            br#"{"version":"1.0.0","zip":"full.zip","sha256":"AA","core_zip":"core.zip","core_sha256":"BB",
+                "shell_version":"45.8.2"}"#,
+        )
+        .unwrap();
+        let d = tempfile::tempdir().unwrap();
+        if let Some(v) = shell {
+            let dir = d.path().join("shell");
+            fs::create_dir_all(&dir).unwrap();
+            fs::write(dir.join(if cfg!(windows) { "astromech-window.exe" } else { "astromech-window" }), b"").unwrap();
+            fs::write(dir.join("version"), v).unwrap();
+        }
+        (m, d)
     }
 
     #[test]
-    fn copy_skips_data_dir() {
+    fn an_install_with_the_releases_electron_takes_the_small_zip() {
+        // Electron's own `version` file has no newline and no "v"; stage.js copies it as is.
+        for installed in ["45.8.2", "v45.8.2\n"] {
+            let (m, d) = split_release(Some(installed));
+            let p = pick(&m, d.path());
+            assert_eq!((p.zip.as_str(), p.sha256.as_str(), p.core_only), ("core.zip", "BB", true), "{installed:?}");
+            assert!(p.url.ends_with("/v1.0.0/core.zip"), "{}", p.url);
+        }
+    }
+
+    #[test]
+    fn an_install_without_the_releases_electron_takes_the_whole_tree() {
+        // No shell at all (an install from before the Electron window), and another Electron.
+        for installed in [None, Some("44.0.0")] {
+            let (m, d) = split_release(installed);
+            let p = pick(&m, d.path());
+            assert_eq!((p.zip.as_str(), p.sha256.as_str(), p.core_only), ("full.zip", "AA", false), "{installed:?}");
+        }
+        // A version file whose executable is gone is no shell.
+        let (m, d) = split_release(Some("45.8.2"));
+        fs::remove_file(d.path().join("shell").join(if cfg!(windows) {
+            "astromech-window.exe"
+        } else {
+            "astromech-window"
+        }))
+        .unwrap();
+        assert!(!pick(&m, d.path()).core_only);
+        // A manifest from before the split has only the whole tree, whatever is installed.
+        let (_, d) = split_release(Some("45.8.2"));
+        let old = parse_manifest(br#"{"version":"1.0.0","zip":"full.zip","sha256":"AA"}"#).unwrap();
+        assert!(!pick(&old, d.path()).core_only);
+        assert_eq!(
+            serde_json::to_string(&old).unwrap(),
+            r#"{"version":"1.0.0","notes":"","zip":"full.zip","sha256":"AA","url":""}"#
+        );
+    }
+
+    #[test]
+    fn a_payload_staged_from_one_zip_is_not_reused_for_the_other() {
         let d = tempfile::tempdir().unwrap();
-        let from = d.path().join("from");
-        let to = d.path().join("to");
-        fs::create_dir_all(from.join("data")).unwrap();
-        fs::write(from.join("astromech-core.exe"), b"new").unwrap();
-        fs::write(from.join("data").join("keep.txt"), b"nope").unwrap();
-        fs::create_dir_all(to.join("data")).unwrap();
-        fs::write(to.join("data").join("user.toml"), b"mine").unwrap();
-        fs::write(to.join("uninstall.exe"), b"nsis").unwrap();
-        copy_payload(&from, &to).unwrap();
-        assert_eq!(fs::read(to.join("astromech-core.exe")).unwrap(), b"new");
-        assert_eq!(fs::read(to.join("data").join("user.toml")).unwrap(), b"mine");
-        assert!(!to.join("data").join("keep.txt").exists());
-        assert_eq!(fs::read(to.join("uninstall.exe")).unwrap(), b"nsis");
+        let payload = d.path().join("payload");
+        fs::create_dir_all(&payload).unwrap();
+        let pick =
+            |sha256: &str| Pick { zip: "x.zip".into(), sha256: sha256.into(), url: String::new(), core_only: true };
+        assert_eq!(staged(d.path(), &pick("BB")), None, "no marker: the download never finished");
+        // The marker names the zip the payload came from; the manifest's case is its own.
+        fs::write(d.path().join("ok"), "bb").unwrap();
+        assert_eq!(staged(d.path(), &pick("BB")), Some(payload));
+        assert_eq!(staged(d.path(), &pick("AA")), None);
     }
 
     /// An update over a two-process install (up to v1.0.0-alpha.4): the zip's forwarder replaces
@@ -715,30 +833,53 @@ mod tests {
         copy_payload(&from, &to).unwrap();
         assert_eq!(fs::read_to_string(to.join("astromech-core.exe")).unwrap(), "app");
         assert_eq!(fs::read_to_string(to.join("astromech-shell.exe")).unwrap(), "fwd");
-        for name in ["astromech-shell.exe", "astromech-voice-worker.exe", "astromech-core.exe"] {
+        for name in ["astromech-window.exe", "astromech-shell.exe", "astromech-voice-worker.exe", "astromech-core.exe"]
+        {
             assert!(LOCKED_EXES.contains(&name), "{name}");
         }
         assert!(LOCKED_EXES.iter().all(|n| !n.starts_with("astromech-apply-")));
     }
 
+    /// The install tree has folders (`shell\` and what Electron keeps under it): a zip's
+    /// extract and the helper's copy both keep them, the copy replaces what is there file by
+    /// file and leaves the rest of the folder alone, and `data\` is skipped at the top only.
     #[test]
-    fn zip_roundtrip_and_hash() {
+    fn an_update_extracts_and_copies_the_shell_folder() {
         let d = tempfile::tempdir().unwrap();
-        let payload = d.path().join("in");
-        fs::create_dir_all(&payload).unwrap();
-        fs::write(payload.join("astromech-core.exe"), b"app").unwrap();
         let zip_path = d.path().join("u.zip");
         {
             let f = File::create(&zip_path).unwrap();
             let mut z = zip::ZipWriter::new(f);
-            z.start_file("astromech-core.exe", zip::write::SimpleFileOptions::default()).unwrap();
-            z.write_all(b"app").unwrap();
+            let o = zip::write::SimpleFileOptions::default();
+            for (name, body) in [
+                ("astromech-core.exe", "app"),
+                ("shell/astromech-window.exe", "window"),
+                ("shell/resources/app/src/main.js", "new main"),
+                ("shell/data/kept.pak", "electron's own data folder"),
+                ("data/astromech.toml", "never"),
+            ] {
+                z.start_file(name, o).unwrap();
+                z.write_all(body.as_bytes()).unwrap();
+            }
+            z.add_directory("shell/locales/", o).unwrap();
             z.finish().unwrap();
         }
         let out = d.path().join("out");
         extract_zip(&zip_path, &out).unwrap();
         assert_eq!(fs::read(out.join("astromech-core.exe")).unwrap(), b"app");
+        assert!(out.join("shell").join("locales").is_dir() && !out.join("data").exists());
         assert_eq!(sha256_file(&zip_path).unwrap().len(), 64);
+
+        let to = d.path().join("install");
+        fs::create_dir_all(to.join("shell").join("resources").join("app").join("src")).unwrap();
+        fs::write(to.join("shell").join("resources").join("app").join("src").join("main.js"), "old main").unwrap();
+        fs::write(to.join("shell").join("version"), "45.8.2").unwrap();
+        copy_payload(&out, &to).unwrap();
+        let read = |p: &str| fs::read_to_string(to.join(p)).unwrap();
+        assert_eq!(read("shell/astromech-window.exe"), "window");
+        assert_eq!(read("shell/resources/app/src/main.js"), "new main");
+        assert_eq!(read("shell/data/kept.pak"), "electron's own data folder");
+        assert_eq!(read("shell/version"), "45.8.2");
     }
 
     #[test]

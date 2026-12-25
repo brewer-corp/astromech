@@ -239,7 +239,7 @@ pub fn call_short(app_dir: &Path, cmd: &str, route: Option<&str>) -> Result<Valu
 /// The window's request for `cmd`: stamped `origin: "app_window"`, so the registry refuses the
 /// `local` commands. A string `args` is the request's `text` (the voice tester's phrase or
 /// command id, a JSON change such as `prospector_set`'s), the commands whose args type is
-/// `string` in the generated map. The window's `call` (app/src-tauri) dispatches it in process.
+/// `string` in the generated map. The core's HTTP server (`POST /api/call`) dispatches it in process.
 pub fn window_request(cmd: &str, args: Option<Value>) -> Request {
     let (text, args) = match args {
         Some(Value::String(s)) => (Some(s), None),
@@ -489,7 +489,7 @@ mod tests {
 
     #[test]
     fn the_windows_request_dispatched_in_process_is_the_same() {
-        // What the window's `call` (app/src-tauri) does: no socket, the registry directly.
+        // What the window's `POST /api/call` does: no control socket, the registry directly.
         let mut reg = Registry::new();
         reg.add("echo", Exposure::Window, |r, call| {
             call.progress(json!(1));

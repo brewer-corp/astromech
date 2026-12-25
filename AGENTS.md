@@ -1,7 +1,7 @@
 # Agent guide
 
-astromech is a voice-first copilot for Elite Dangerous on Windows: a Rust core plus a Tauri v2
-and Svelte 5 app window. Start with [README.md](README.md).
+astromech is a voice-first copilot for Elite Dangerous on Windows: a Rust core in the tray plus
+a Svelte 5 app window in a thin Electron shell. Start with [README.md](README.md).
 
 ## Work Tracking
 

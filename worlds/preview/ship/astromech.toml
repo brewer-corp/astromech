@@ -1,4 +1,4 @@
-# The browser preview's status bar sample (app/src-tauri/tests/preview_fixtures.rs): in game in
+# The browser preview's status bar sample (crates/astromech-app/tests/preview_fixtures.rs): in game in
 # the engineering world's current ship, the Anaconda Heavy Lifter (its `Loadout` is that world's,
 # re-dated: 32 t main tank, 256 t hold), in supercruise in Sol with 24.6 t of fuel and 120 t aboard.
 # Then the same ship's next `Loadout` (mark "refitted") has an unladen maximum of 21.4 ly, as a

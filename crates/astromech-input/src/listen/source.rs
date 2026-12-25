@@ -174,8 +174,9 @@ mod windows {
         source().subscribe()
     }
 
-    /// Register Raw Input again, after something else in the process registered (tao does when
-    /// Tauri builds its event loop). Does nothing before the first [`subscribe`].
+    /// Register Raw Input again, after something else in the process registered for the same
+    /// devices (Windows keeps one registration per process and device class; nothing in the
+    /// app does so today). Does nothing before the first [`subscribe`].
     pub fn restart() -> Result<(), String> {
         source().restart()
     }

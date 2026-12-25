@@ -3,8 +3,7 @@
  * every page is designed and checked at, and the size a new window opens at. A display whose
  * work area leaves less room than either gets the window at the room it has instead, and the
  * page scrolls: a minimum larger than the display would hold the window partly off screen
- * (astromech-7o1g). The same rule as the Tauri host's (app/src-tauri/src/window_size.rs), with
- * its cases in test/window-size.test.js.
+ * (astromech-7o1g). Its cases are in test/window-size.test.js.
  */
 
 /** @typedef {[width: number, height: number]} Size */

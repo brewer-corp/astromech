@@ -67,7 +67,7 @@ const WM_REGISTER_AGAIN: u32 = WM_APP + 1;
 
 impl Sink {
     /// Register again, taking keyboards, mice and the rest back from a later registration in
-    /// this process (tao registers keyboard and mouse when Tauri builds its event loop).
+    /// this process (a windowing library's event loop, for one, registers keyboard and mouse).
     pub fn register(&self) -> Result<(), String> {
         let r = unsafe { SendMessageW(self.hwnd as HWND, WM_REGISTER_AGAIN, 0, 0) };
         if r == 0 {

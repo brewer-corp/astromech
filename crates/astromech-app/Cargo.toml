@@ -1,6 +1,6 @@
 [package]
 name = "astromech-app"
-description = "astromech, the one app (decision astromech-6i8s): the core, its tray and the window in one Tauri v2 process"
+description = "astromech, the app: the core, with its tray icon on Windows, starting its Electron window when asked"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -17,34 +17,37 @@ workspace = true
 name = "astromech-core"
 path = "src/main.rs"
 
-# Tauri is optional so the root workspace's checks build this as the headless app, without
-# webkit2gtk on Linux. tauri.conf.json's build.features turns `window` on for tauri build/dev.
 [features]
-window = ["dep:tauri", "dep:tauri-build", "dep:webview2-com", "dep:windows-sys"]
+# The tray icon and its menu, on Windows (src/host.rs), and the executable's icon, version and
+# manifest (build.rs). Off by default, and nothing off Windows: the workspace's checks build the
+# app headless, with no display or GUI library. The release build turns it on.
+window = ["dep:tray-icon", "dep:windows-sys", "dep:embed-resource"]
 # Build the window's page (app/dist, from `pnpm build`) into the executable, for the core's HTTP
 # server to serve. Off by default: the workspace's checks build without a page, and a dev or
 # world run serves one with `--assets-dir`.
 embed-assets = ["dep:rust-embed"]
 
-[build-dependencies]
-tauri-build = { version = "2", features = [], optional = true }
-
 [dependencies]
-tauri = { version = "2", features = ["tray-icon", "image-png"], optional = true }
-serde_json.workspace = true
 rust-embed = { version = "8.14", optional = true }
 astromech-core.workspace = true
-astromech-api.workspace = true
-astromech-input.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+# No default features: they are the Linux tray's (libappindicator, GTK).
+tray-icon = { version = "0.29", default-features = false, optional = true }
+windows-sys = { workspace = true, features = [
+  "Win32_Foundation",
+  "Win32_System_LibraryLoader",
+  "Win32_UI_WindowsAndMessaging",
+], optional = true }
+
+[target.'cfg(windows)'.build-dependencies]
+embed-resource = { version = "3", optional = true }
 
 # The tests that run this binary headless in a world (tests/world_*.rs, every_window_command.rs,
 # preview_fixtures.rs): only this package's tests get its path (`CARGO_BIN_EXE_astromech-core`).
 [dev-dependencies]
 serde.workspace = true
+serde_json.workspace = true
 tempfile.workspace = true
+astromech-api.workspace = true
 astromech-voice.workspace = true
-
-[target.'cfg(windows)'.dependencies]
-# wry's version, to handle WebView2's ProcessFailed event.
-webview2-com = { version = "0.39", optional = true }
-windows-sys = { workspace = true, features = ["Win32_System_LibraryLoader"], optional = true }

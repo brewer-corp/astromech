@@ -18,8 +18,8 @@ on:
       - crates/**
       - "!crates/**/tests/**"
       # The executable's package (its headless build is what this measures).
-      - app/src-tauri/Cargo.toml
-      - app/src-tauri/src/main.rs
+      - crates/astromech-app/Cargo.toml
+      - crates/astromech-app/src/main.rs
   workflow_dispatch:
     inputs:
       soak_minutes:
