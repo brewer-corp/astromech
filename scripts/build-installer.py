@@ -5,8 +5,8 @@
 
 Runs NSIS's `makensis` on installer/astromech.nsi with the tree (scripts/stage-install.py) and
 writes `<out>/astromech_<version>_x64-setup.exe`: per-user, unsigned (docs/V1-DESIGN.md §7.4).
-`makensis` is taken from PATH, else from NSIS's own folder under Program Files (GitHub's Windows
-runners have it there).
+`makensis` is taken from PATH, else from NSIS's own folder under Program Files (where its
+installer and `choco install nsis` put it).
 
 It first writes `<tree>/uninstall.exe`, so run it before scripts/pack-update.py: the uninstaller
 is a file of the release, which an install that updates itself gets with the rest (the script

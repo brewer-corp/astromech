@@ -159,6 +159,12 @@ jobs:
       # notices and shell/ (Electron as shell/scripts/stage.js stages it, with its licences).
       - name: install tree
         run: python scripts/stage-install.py --bin target/release --starmap release-in/starmap.db --out release-tree
+      # GitHub's Windows Server 2025 image has no NSIS (the 2022 one had).
+      - name: NSIS
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis --no-progress -y }
+          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" /VERSION
       # Also writes release-tree/uninstall.exe, which the update zips below carry.
       - name: NSIS installer (per-user, unsigned)
         run: python scripts/build-installer.py --tree release-tree --out dist-release

@@ -763,6 +763,39 @@ mod tests {
         (m, d)
     }
 
+    /// `Manifest` as v1.0.0-alpha.6 has it, the last release built with Tauri: every install of
+    /// it reads each later release's latest.json with this, and gets its Electron from what it
+    /// finds there.
+    #[derive(serde::Deserialize)]
+    struct Alpha6Manifest {
+        version: String,
+        #[serde(default)]
+        notes: String,
+        zip: String,
+        sha256: String,
+        #[serde(default)]
+        url: String,
+    }
+
+    #[test]
+    fn the_last_tauri_release_reads_a_manifest_with_the_small_zip_as_the_full_one() {
+        // As scripts/pack-update.py writes it.
+        let json = br#"{"version":"1.0.1","notes":"n","zip":"full.zip","sha256":"AA","url":"https://x/v1.0.1/full.zip",
+            "core_zip":"core.zip","core_sha256":"BB","core_url":"https://x/v1.0.1/core.zip","shell_version":"45.8.2"}"#;
+        let old: Alpha6Manifest = serde_json::from_slice(json).unwrap();
+        assert_eq!(
+            (old.version.as_str(), old.notes.as_str(), old.zip.as_str(), old.sha256.as_str(), old.url.as_str()),
+            ("1.0.1", "n", "full.zip", "AA", "https://x/v1.0.1/full.zip")
+        );
+        // And as this build writes one back: the old fields keep their names and meanings.
+        let again: Alpha6Manifest =
+            serde_json::from_slice(&serde_json::to_vec(&parse_manifest(json).unwrap()).unwrap()).unwrap();
+        assert_eq!(
+            (again.zip.as_str(), again.sha256.as_str(), again.url.as_str()),
+            ("full.zip", "AA", "https://x/v1.0.1/full.zip")
+        );
+    }
+
     #[test]
     fn an_install_with_the_releases_electron_takes_the_small_zip() {
         // Electron's own `version` file has no newline and no "v"; stage.js copies it as is.
