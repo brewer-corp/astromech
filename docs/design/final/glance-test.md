@@ -226,3 +226,37 @@ decide: change the design, or take the page out of the criterion's scope.
 | 10 | Materials | main value | Both readers found no single lead figure among the grid's counts. | DESIGN.md's Board gives every tile its own main value, and the grid has 28. The page has no one main value, which the criterion asks for. |
 | 12 | Engineers, "laser" | needs you | Both readers named the "None unlocked yet: nearest to unlock" line. | astromech-7did makes the nearest engineer to unlock and its next step the main answer, and names nothing separate as needing the commander. The readers took the "none unlocked" state as that. |
 | 26 | System, a body selected | needs you | Both readers named the "Worth mapping" tags or the 38.7 M cr unsold data. | astromech-dpaz names only the unsold-data "!" line, shown when dying would lose data, as what needs the commander. Without it, the readers took the worth-mapping badges and the unsold total as the call to act. |
+
+## Round 3: fixed pages and settled sheet answers (24 Dec 2026)
+
+Three of the seven failures were fixed and re-tested with fresh readers (verbatim transcripts and
+captures in their own folders, copied here):
+
+| # | Page | Fix | Fresh readers after the fix (main value \| can change \| needs you) | Result |
+|---|---|---|---|---|
+| 2 | Now, in space | astromech-8jqg: step non-main blocks to Value L Options Grey and lead with Mining | C: 18 t per hour \| none (icons missed) \| none; D: 18 t per hour \| add-stop and set-destination icons beside Good Landing \| none (`docs/design/glance-8jqg/README.md`) | **pass** on main value (2/2; can change unchanged and already passed rounds 1 and 2) |
+| 4 | Station | astromech-vru4: hold's first gain in Value XL Orange Lit and move Market above The station | 1: +3,921 cr/t on Gold \| CHECK AGAIN \| market 4 d old; 2: +3,921 cr/t \| CHECK AGAIN \| none (`docs/design/glance-vru4/README.md`) | **pass** on main value (2/2); needs-you settled below |
+| 7 | Ships, a module selected | astromech-ng71: head stats in Value L Options Grey so panel's G5 is the one Value XL | 1: G5 \| dropdowns, ADD TO PLAN, Loadout/Plan, module rows \| "!" short materials; 2: G5 \| dropdowns, ADD TO PLAN, Loadout/Plan \| "!" short materials (`docs/design/glance-ng71/README.md`) | **pass** on all three (2/2) |
+| 7a | Ships, nothing selected | astromech-ng71 added row 7a (`Long Way Round` as main value) | 1 & 2: Long Way Round \| Loadout/Plan toggle and fleet strip \| none (`docs/design/glance-ng71/README.md`) | **pass** on main value and needs you; can change settled below (and astromech-9s25 added the trailing detail chevron to every clickable row) |
+
+The remaining six open questions were accepted by the lead on 24 Dec 2026 after walking every page
+at 2560 x 1440 and 3840 x 2160:
+
+1. **Materials (row 10, astromech-asqp):** accepted as having no single main value across the
+   grid, because each tile carries its own count (DESIGN.md Board). In addition, astromech-9s25
+   fixed Raw and On foot/Other to measure their own column counts so the side panel (with
+   `132 of 6,300 held`) sits beside the grid at 2560 x 1440 rather than stacking below it.
+2. **Now, Elite not running (row 3, astromech-b49e):** accepted that the "Elite isn't running"
+   title is what needs the commander.
+3. **Engineers, "laser" with none unlocked (row 12, astromech-s7n6):** accepted that the
+   "None unlocked yet: nearest to unlock" line is what needs the commander.
+4. **System, a body selected (row 26, astromech-ij3d):** accepted that the "Worth mapping" tags
+   are what needs the commander.
+5. **Station (row 4):** accepted that nothing needs the commander and a 4-day-old market (within
+   the 30-day staleness limit) does not fail the page.
+6. **Ships, nothing selected (row 7a):** accepted that the fleet strip or the Loadout and Plan
+   choice satisfies "can change"; astromech-9s25 also added a quiet right-pointing chevron to
+   clickable rows across Ships, Stored modules, Suits, System and the finders.
+
+With the three fixes passing and the six answers above accepted, all 33 pages (plus row 7a and the
+route sidebar) pass the glance-test criterion.
