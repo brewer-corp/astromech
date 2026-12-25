@@ -121,14 +121,24 @@ if os.name == "nt":
     class _INPUT(ctypes.Structure):
         _fields_ = [("type", wintypes.DWORD), ("u", _U)]
 
-    def pump() -> None:
-        """Run this process's waiting window messages (the decoy's). The Alt taps `to_front`
-        sends are dropped: given to a window, a tap of Alt starts its menu loop, which ends
-        only with more input."""
+    def pump() -> list[tuple[int, int]]:
+        """Run this process's waiting window messages (the decoy's), and return each as its
+        message and wParam. The Alt taps `to_front` sends are dropped: given to a window, a tap
+        of Alt starts its menu loop, which ends only with more input."""
+        seen = []
         msg = wintypes.MSG()
         while user32.PeekMessageW(ctypes.byref(msg), None, 0, 0, 1):
+            seen.append((msg.message, msg.wParam))
             if msg.message not in (0x0104, 0x0105):  # WM_SYSKEYDOWN, WM_SYSKEYUP
                 user32.DispatchMessageW(ctypes.byref(msg))
+        return seen
+
+    def tap(vk: int) -> None:
+        """A key pressed and let go, as from the keyboard: it goes to the window in front."""
+        for up in (False, True):
+            i = _INPUT(type=1)
+            i.u.ki = _KEYBDINPUT(vk, 0, 0x2 if up else 0, 0, 0)
+            user32.SendInput(1, ctypes.byref(i), ctypes.sizeof(_INPUT))
 
     def window_of(pid: int) -> int | None:
         """`pid`'s top-level window titled as the app's."""
@@ -163,25 +173,35 @@ if os.name == "nt":
         return h
 
     def to_front(h: int) -> bool:
-        """Make this process's window `h` the foreground window. Windows lets a process do that
-        only in some cases; input from it (a tap of Alt) is the usual way to be let."""
+        """Make this process's window `h` the foreground window, with the last input its own.
+        Windows lets a process take the foreground only in some cases; input from it (a tap of
+        Alt) is the usual way to be let. That tap goes to whatever window is in front, which may
+        be the app's, and Windows lets the process that took the last input come forward by
+        itself. So once `h` is in front it is sent a key of its own (F15, which does nothing)
+        and this waits until it has it: from then on the app's window comes forward only by a
+        right passed to it."""
+        VK_MENU, VK_F15, KEYUP, SYSKEYUP = 0x12, 0x7E, 0x0101, 0x0105
         for _ in range(20):
-            for up in (False, True):
-                i = _INPUT(type=1)
-                i.u.ki = _KEYBDINPUT(0x12, 0, 0x2 if up else 0, 0, 0)
-                user32.SendInput(1, ctypes.byref(i), ctypes.sizeof(_INPUT))
+            tap(VK_MENU)
             user32.ShowWindow(h, 9)
             user32.SetForegroundWindow(h)
             pump()
             if user32.GetForegroundWindow() == h:
-                return True
+                tap(VK_F15)
+                end = time.monotonic() + 5
+                while time.monotonic() < end:
+                    if any(m in (KEYUP, SYSKEYUP) and w == VK_F15 for m, w in pump()):
+                        return user32.GetForegroundWindow() == h
+                    time.sleep(0.02)
+                print("  NOTE the decoy window came to the front but got no key sent to it", flush=True)
+                return False
             time.sleep(0.2)
         return False
 
 else:
 
-    def pump() -> None:
-        pass
+    def pump() -> list[tuple[int, int]]:
+        return []
 
 
 # --- the app ------------------------------------------------------------------------------------
