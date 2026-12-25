@@ -59,7 +59,7 @@ def main() -> int:
     if TOP not in members:
         errors.append(f"{TOP} (crates/astromech-app) is not a workspace member")
     # The whole graph: every platform, every feature.
-    graph = json.loads(subprocess.check_output(["cargo", "metadata", "--format-version", "1", "--locked"], text=True))
+    graph = json.loads(subprocess.check_output(["cargo", "metadata", "--format-version", "1", "--locked", "--all-features"], text=True))
     for bad in gone(p["name"] for p in graph["packages"]):
         errors.append(f"{bad} is in the dependency graph (Cargo.lock): Tauri and its webviews were removed")
     page = json.loads((ROOT / "app" / "package.json").read_text(encoding="utf-8"))
