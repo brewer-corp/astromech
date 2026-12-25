@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-a41k
 title: Update developer docs, architecture docs, and user guide
-status: open
+status: building
 mission: astromech-p6lu
 labels:
 - docs
@@ -11,7 +11,8 @@ priority: medium
 blocked_by:
 - astromech-swgv
 - astromech-4kli
-implementers: []
+implementers:
+- thread:delegated-task:command%3Amcp%3A4b575564-8b29-434e-a213-fbda5639c603%3Adelegate-task%3Aimpl-astromech-a41k-r1
 ready: null
 trivial: null
 caused_by: null
