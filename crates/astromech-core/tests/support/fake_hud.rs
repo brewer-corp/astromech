@@ -3,7 +3,7 @@
 //!
 //! Modes (selected via argv):
 //! - default: normal handshake (`Ready`), answers `ShowPopover` / `UpdatePopover` / `HidePopover` /
-//!   `Quit`. Special `check_label` values on `ShowPopover` trigger deterministic scenarios:
+//!   `ShowCallout` / `HideCallout` / `Quit`. Special `check_label` values on `ShowPopover` trigger deterministic scenarios:
 //!   - `"trigger:<id>"` emits `Action { id }` and `PopoverHidden { reason: Action }`
 //!   - `"blur"` emits `PopoverHidden { reason: Blur }`
 //!   - `"esc"` emits `PopoverHidden { reason: Escape }`
@@ -86,6 +86,8 @@ fn main() {
             }
             HudCmd::UpdatePopover { .. } => {}
             HudCmd::HidePopover => emit(&HudEvent::PopoverHidden { reason: DismissReason::Requested }),
+            HudCmd::ShowCallout { .. } => emit(&HudEvent::CalloutShown { x: 1556, y: 24, width: 340, height: 86 }),
+            HudCmd::HideCallout => emit(&HudEvent::CalloutHidden),
             HudCmd::Quit => {
                 if hang_on_quit {
                     loop {

@@ -208,6 +208,16 @@ jobs:
           $env:ASTROMECH_HUD_EXE = (Resolve-Path target\debug\astromech-hud.exe).Path
           cargo test -p astromech-core --test hud --locked -- --ignored
           if ($LASTEXITCODE -ne 0) { throw "real GPUI HUD containment test failed" }
+      # The in-flight corner callout card, drawn by the real helper over mockgame.exe (built
+      # above) and driven over its pipe as the core drives it. Fails unless mockgame keeps the
+      # foreground when the card shows, is replaced, is clicked and hides; a click on the card
+      # lands in mockgame at the same point; a screen capture (BitBlt) shows the Orange accent
+      # bar and the card's body; and the helper is idle once the card has gone.
+      - name: GPUI HUD corner callout card over mockgame (focus, click-through, pixels)
+        shell: pwsh
+        run: |
+          target\debug\astromech-hud.exe --ci-callout-test target\debug\mockgame.exe
+          if ($LASTEXITCODE -ne 0) { throw "astromech-hud --ci-callout-test failed" }
       # The window's Electron shell (shell/), staged beside that app as an install has it.
       - name: window shell, staged beside the app
         working-directory: shell

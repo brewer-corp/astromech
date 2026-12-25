@@ -67,6 +67,7 @@ pub mod logging;
 pub mod lookups;
 pub mod mic;
 pub mod pipeline;
+pub mod popups;
 pub mod route;
 pub mod session;
 pub mod setup;

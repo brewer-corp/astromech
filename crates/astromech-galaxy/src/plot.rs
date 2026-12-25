@@ -211,6 +211,11 @@ pub struct Stop {
 pub const NEUTRON: &str = "neutron boost";
 pub const FUEL: &str = "fuel";
 
+/// Whether a stop's label says to refuel there: [`FUEL`], alone or after [`NEUTRON`].
+pub fn is_fuel_stop(label: &str) -> bool {
+    label == FUEL || label.strip_prefix(NEUTRON).and_then(|rest| rest.strip_prefix(" and ")) == Some(FUEL)
+}
+
 fn stop(system: &str, jumps: u32, ly: f64, neutron: bool, refuel: bool) -> Stop {
     let label = match (neutron, refuel) {
         (true, true) => Some(format!("{NEUTRON} and {FUEL}")),

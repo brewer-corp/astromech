@@ -204,6 +204,7 @@
           "title": "Session summary"
         }
       ],
+      "corner_popups": true,
       "ok": true
     },
     "text": null

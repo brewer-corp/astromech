@@ -4,4 +4,8 @@ import type { CalloutSetting } from "./CalloutSetting";
 /**
  * Settings → Callouts (`callouts`).
  */
-export type CalloutList = { callouts: Array<CalloutSetting>, };
+export type CalloutList = { callouts: Array<CalloutSetting>, 
+/**
+ * The in-flight corner popups are on (`[popups] corner`, `set_popups`).
+ */
+corner_popups: boolean, };

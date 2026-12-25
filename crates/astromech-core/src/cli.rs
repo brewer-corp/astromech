@@ -412,7 +412,9 @@ fn run_console(args: Args) -> Result<()> {
         &opts,
         route,
         &api,
-        astromech_core::callouts::platform_notifier(),
+        std::sync::Arc::new(astromech_core::callouts::LogNotifier),
+        // The terminal session has no corner popup.
+        std::sync::Arc::new(|_| false),
         std::sync::Arc::new(SystemClock),
         None,
         &astromech_core::app::Http::real(),

@@ -2,6 +2,9 @@
  * Callout switches and cooldowns (Settings → Callouts). The core writes them to
  * `[callouts.<id>]` in astromech.toml; see `crates/astromech-core/src/callouts.rs` (`callouts`)
  * and `setup.rs` (`set_callout`). A change applies from the next session.
+ *
+ * The same page has the switch for the in-flight corner popups (`[popups] corner`, `set_popups`;
+ * `crates/astromech-core/src/popups.rs`), which applies at once.
  */
 import type { CalloutSetting } from "./api/types/CalloutSetting";
 import { coreCall } from "./core";
@@ -16,11 +19,24 @@ export function parseCooldown(input: string): number | "invalid" {
   return Number.isFinite(n) && n >= 0 && n <= 86400 ? n : "invalid";
 }
 
-export async function loadCallouts(): Promise<CalloutSetting[]> {
+/** What Settings → Callouts shows. */
+export interface CalloutSettings {
+  callouts: CalloutSetting[];
+  /** The in-flight corner popups are on. */
+  cornerPopups: boolean;
+}
+
+export async function loadCallouts(): Promise<CalloutSettings> {
   const r = await coreCall("callouts");
   if (!r.ok) throw new Error(r.error ?? "the core didn't answer");
   if (!Array.isArray(r.callouts)) throw new Error("the core's reply has no callouts (is it an older version?)");
-  return r.callouts;
+  return { callouts: r.callouts, cornerPopups: r.corner_popups };
+}
+
+/** Turn the in-flight corner popups on or off. It applies at once. */
+export async function setCornerPopups(on: boolean): Promise<void> {
+  const r = await coreCall("set_popups", { corner: on });
+  if (!r.ok) throw new Error(r.error ?? "the core didn't answer");
 }
 
 /** Turn a callout on or off, or set its cooldown (null: the callout's own). */

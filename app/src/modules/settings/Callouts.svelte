@@ -1,14 +1,17 @@
 <script lang="ts">
   // Each callout's switch and cooldown, written to [callouts.<id>] in astromech.toml by the core.
   // A change applies from the next session. The cooldown is how long a callout stays quiet after
-  // it speaks, so a burst of the same event gives one line.
+  // it speaks, so a burst of the same event gives one line. Above them, the switch for the
+  // in-flight corner popups ([popups] corner), which applies at once.
   import Button from "../../lib/ui/Button.svelte";
   import Choice from "../../lib/ui/Choice.svelte";
   import Input from "../../lib/ui/Input.svelte";
-  import { changeCallout, loadCallouts, parseCooldown, type CalloutSetting } from "../../lib/callouts";
+  import { changeCallout, loadCallouts, parseCooldown, setCornerPopups, type CalloutSetting } from "../../lib/callouts";
   import { announcer } from "../../lib/ui/announce";
 
   let list = $state<CalloutSetting[]>([]);
+  /** Null until the core has answered. */
+  let cornerPopups = $state<boolean | null>(null);
   /** The last save's "Saved" or error, for the live region below. */
   let status = $state("");
   let warn = $state(false);
@@ -20,7 +23,9 @@
   }
 
   async function reload() {
-    list = await loadCallouts();
+    const settings = await loadCallouts();
+    list = settings.callouts;
+    cornerPopups = settings.cornerPopups;
   }
   $effect(() => {
     reload().catch((e: unknown) => say(String(e), true));
@@ -38,6 +43,16 @@
     }
   }
 
+  async function changeCornerPopups(on: boolean) {
+    try {
+      await setCornerPopups(on);
+      await reload();
+      await say("Saved.", false);
+    } catch (e) {
+      await say(`In-flight corner popups: ${String(e)}`, true);
+    }
+  }
+
   function setCooldown(c: CalloutSetting, box: HTMLInputElement) {
     const s = parseCooldown(box.value);
     if (s === "invalid") {
@@ -50,6 +65,20 @@
 </script>
 
 <dl>
+  {#if cornerPopups !== null}
+    <dt class="type-name">In-flight corner popups</dt>
+    <dd>
+      <Choice
+        label="In-flight corner popups on or off"
+        value={cornerPopups ? "on" : "off"}
+        options={[{ value: "on", label: "On" }, { value: "off", label: "Off" }]}
+        onchange={(v) => {
+          if ((v === "on") !== cornerPopups) void changeCornerPopups(v === "on");
+        }}
+      />
+      <span class="type-label">A small card over the game, top right, for six seconds</span>
+    </dd>
+  {/if}
   {#each list as c (c.id)}
     <dt class="type-name">{c.title}</dt>
     <dd>

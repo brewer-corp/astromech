@@ -6,7 +6,7 @@
 
 use astromech_core::hud::{HudConfig, HudStatus, HudSupervisor};
 use astromech_core::tray::Id;
-use astromech_hud::{PopoverAnchor, PopoverState, StatusIndicator};
+use astromech_hud::{CalloutCard, CalloutCategory, PopoverAnchor, PopoverState, StatusIndicator};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex};
@@ -32,6 +32,10 @@ fn sample_state(check_label: &str) -> PopoverState {
     }
 }
 
+fn notice() -> CalloutCard {
+    CalloutCard::Notice { category: CalloutCategory::Docking, text: "Pad at seven, middle.".into() }
+}
+
 struct Harness {
     sup: HudSupervisor,
     actions: Receiver<Id>,
@@ -46,6 +50,7 @@ fn harness(dir: &Path, program: PathBuf, args: &[&str], handshake_timeout: Durat
         program,
         args: args.iter().map(|s| s.to_string()).collect(),
         log: dir.join("logs").join("astromech-hud.log"),
+        game_window: Some("Elite - Dangerous (CLIENT)".into()),
         handshake_timeout,
         quit_grace,
         on_action: Arc::new(move |id| {
@@ -70,12 +75,20 @@ fn wait_status(sup: &HudSupervisor, what: &str, pred: impl Fn(&HudStatus) -> boo
 fn handshake_show_update_action_and_clean_quit() {
     let dir = tempfile::tempdir().unwrap();
     let h = harness(dir.path(), fake_hud_exe(), &[], LIMIT, LIMIT);
+    assert!(!h.sup.show_callout(&notice()), "no card before the helper is up");
 
     let pid = h.sup.start().unwrap();
     assert!(pid > 0);
     assert!(h.sup.is_ready());
     assert!(!h.sup.popover_open());
     assert!(h.unavailable.lock().unwrap().is_empty());
+
+    // The corner card: shown, replaced in place, hidden.
+    assert!(h.sup.show_callout(&notice()));
+    wait_status(&h.sup, "callout shown", |s| matches!(s, HudStatus::Ready { callout_open: true, .. }));
+    assert!(h.sup.show_callout(&notice()));
+    h.sup.hide_callout();
+    wait_status(&h.sup, "callout hidden", |s| matches!(s, HudStatus::Ready { callout_open: false, .. }));
 
     // Show popover, update in place, then hide.
     h.sup.show_popover(PopoverAnchor { x: 1850, y: 1060 }, sample_state("Check for updates")).unwrap();
@@ -95,8 +108,12 @@ fn handshake_show_update_action_and_clean_quit() {
     assert!(h.unavailable.lock().unwrap().is_empty());
 
     let log = std::fs::read_to_string(dir.path().join("logs").join("astromech-hud.log")).unwrap();
-    let expected_init = format!(r#""cmd":"init","core_pid":{}"#, std::process::id());
+    let expected_init =
+        format!(r#""cmd":"init","core_pid":{},"game_window":"Elite - Dangerous (CLIENT)""#, std::process::id());
     assert!(log.contains(&expected_init), "{log}");
+    let card = r#""cmd":"show_callout","card":{"card":"notice","category":"docking","text":"Pad at seven, middle."}"#;
+    assert_eq!(log.matches(card).count(), 2, "{log}");
+    assert!(log.contains(r#""cmd":"hide_callout""#), "{log}");
     assert!(log.contains(r#""cmd":"show_popover""#), "{log}");
     assert!(log.contains(r#""cmd":"update_popover""#), "{log}");
     assert!(log.contains(r#""cmd":"hide_popover""#), "{log}");
@@ -196,6 +213,12 @@ fn real_gpui_hud_lifecycle_and_device_loss_abort_containment() {
     h.sup.update_popover(sample_state("Checking…"));
     h.sup.hide_popover();
     wait_status(&h.sup, "real GPUI popover hidden", |s| matches!(s, HudStatus::Ready { popover_open: false, .. }));
+    // The corner card, drawn by the real helper: shown, replaced in place, hidden.
+    assert!(h.sup.show_callout(&notice()));
+    wait_status(&h.sup, "real GPUI callout shown", |s| matches!(s, HudStatus::Ready { callout_open: true, .. }));
+    assert!(h.sup.show_callout(&notice()));
+    h.sup.hide_callout();
+    wait_status(&h.sup, "real GPUI callout hidden", |s| matches!(s, HudStatus::Ready { callout_open: false, .. }));
     h.sup.close();
     assert_eq!(h.sup.status(), HudStatus::Stopped);
     assert!(h.unavailable.lock().unwrap().is_empty());

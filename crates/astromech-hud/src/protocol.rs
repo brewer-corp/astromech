@@ -1,8 +1,8 @@
 //! Stdin/stdout JSON-line wire protocol and pure layout geometry shared between
 //! `astromech-core` (supervisor) and `astromech-hud.exe` (GPUI 0.3 helper).
 //!
-//! Designed to mirror `crates/astromech-core/src/window.rs` and extend cleanly to
-//! in-flight corner callout popups (`astromech-4kli`).
+//! Mirrors `crates/astromech-core/src/window.rs`. Two surfaces share it: the tray popover
+//! ([`PopoverState`]) and the in-flight corner callout card ([`CalloutCard`]).
 
 use serde::{Deserialize, Serialize};
 
@@ -14,6 +14,77 @@ pub const POPOVER_WIDTH: f32 = 300.0;
 
 /// Minimum logical inset from the display work area edges when anchoring the popover.
 pub const WORK_AREA_MARGIN: f32 = 8.0;
+
+/// In-flight corner callout card logical width in px (`design.md §2`).
+pub const CALLOUT_WIDTH: f32 = 340.0;
+
+/// Logical inset of the corner card from the top and right edges of the game's monitor work
+/// area (`design.md §2`).
+pub const CALLOUT_INSET: f32 = 24.0;
+
+/// The top line of a [`CalloutCard::Notice`]: what kind of callout it is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CalloutCategory {
+    Arrival,
+    Exploration,
+    Mining,
+    Docking,
+    Materials,
+}
+
+impl CalloutCategory {
+    /// The category as the card prints it.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Arrival => "ARRIVAL",
+            Self::Exploration => "EXPLORATION",
+            Self::Mining => "MINING",
+            Self::Docking => "DOCKING",
+            Self::Materials => "MATERIALS",
+        }
+    }
+}
+
+/// What the in-flight corner callout card shows (`design.md §2`). The core decides which cards
+/// exist and when (`astromech_core::popups`); the helper only draws them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "card", rename_all = "snake_case")]
+pub enum CalloutCard {
+    /// An arrival while following a route that was not plotted in the galaxy map.
+    RouteArrival {
+        /// 1-based place of the next stop among the route's stops.
+        stop_index: usize,
+        total_stops: usize,
+        /// Jumps to the end of the route, where every leg still to fly knows its jumps.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        remaining_jumps: Option<u32>,
+        next_system: String,
+        /// Whether the next stop's star can be fuel-scooped, where the route says.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        scoopable: Option<bool>,
+        /// The next stop is a neutron star.
+        neutron: bool,
+        /// The plotter marked the next stop as a fuel stop.
+        refuel: bool,
+        /// The system arrived in is not on the leg being flown.
+        off_route: bool,
+        /// This arrival copied the next stop to the clipboard.
+        copied: bool,
+        /// Light years from the stop before to the next stop, where the route says.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        leg_ly: Option<f64>,
+    },
+    /// A callout the game's HUD does not show.
+    Notice { category: CalloutCategory, text: String },
+}
+
+impl CalloutCard {
+    /// Whether the card has its third line (the copied note and the leg distance).
+    pub fn has_secondary_line(&self) -> bool {
+        matches!(self, Self::RouteArrival { copied, leg_ly, .. } if *copied || leg_ly.is_some())
+    }
+}
 
 /// Compact status badge shown on the right of the popover's header strip (`design.md §1`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -110,9 +181,12 @@ pub enum HudCmd {
     /// Handshake on startup; HUD replies with [`HudEvent::Ready`].
     /// `core_pid` is `astromech-core.exe`'s PID so the helper can call
     /// `AllowSetForegroundWindow(core_pid)` before emitting an action.
+    /// `game_window` is the title of the game's window, whose monitor the corner card goes on.
     Init {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         core_pid: Option<u32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        game_window: Option<String>,
     },
     /// Open (or reposition & refresh) the branded tray popover at `anchor`.
     ShowPopover { anchor: PopoverAnchor, state: PopoverState },
@@ -120,6 +194,11 @@ pub enum HudCmd {
     UpdatePopover { state: PopoverState },
     /// Hide/close the tray popover if open.
     HidePopover,
+    /// Show `card` in the corner callout popup, replacing the card it shows if it is open. The
+    /// popup never takes the foreground and passes every click to the window under it.
+    ShowCallout { card: CalloutCard },
+    /// Hide the corner callout popup if open.
+    HideCallout,
     /// Cleanly close all surfaces and exit 0.
     Quit,
 }
@@ -144,6 +223,11 @@ pub enum HudEvent {
     PopoverShown { x: f32, y: f32, width: f32, height: f32 },
     /// Popover closed.
     PopoverHidden { reason: DismissReason },
+    /// The corner callout popup is showing a card at this client rectangle, in physical screen
+    /// pixels.
+    CalloutShown { x: i32, y: i32, width: i32, height: i32 },
+    /// The corner callout popup closed.
+    CalloutHidden,
     /// An interactive row or button was clicked; `id` matches `astromech_core::tray::Id::as_str()`.
     Action { id: String },
     /// Non-fatal GPU/windowing failure (e.g. D3D11 init failed); core must fall back to native menu.
@@ -199,6 +283,46 @@ pub fn popover_height(state: &PopoverState) -> f32 {
     h += DIVIDER + SECTION_PAD_Y + 2.0 * ROW_H;
 
     h
+}
+
+/// Layout constants of the corner callout card, shared between [`callout_height`] and the GPUI
+/// rendering so the popup's bounds match its content.
+pub mod callout_layout {
+    pub const BORDER: f32 = 1.0;
+    /// The Orange bar down the card's left edge.
+    pub const ACCENT: f32 = 2.0;
+    pub const PAD_X: f32 = 12.0;
+    pub const PAD_Y: f32 = 10.0;
+    pub const GAP: f32 = 4.0;
+    /// The caps line: `ROUTE · STOP 3 OF 12`, or a notice's category.
+    pub const TOP_H: f32 = 14.0;
+    /// The next stop's system.
+    pub const MAIN_H: f32 = 24.0;
+    /// The copied note and leg distance, and each line of a notice's text.
+    pub const LINE_H: f32 = 18.0;
+    /// A notice's text is at most this many lines; the card keeps room for them.
+    pub const NOTICE_LINES: usize = 2;
+}
+
+/// Exact logical height of the corner callout card for `card`, in px.
+pub fn callout_height(card: &CalloutCard) -> f32 {
+    use callout_layout::*;
+    let frame = BORDER * 2.0 + PAD_Y * 2.0 + TOP_H + GAP;
+    match card {
+        CalloutCard::RouteArrival { .. } => frame + MAIN_H + if card.has_secondary_line() { GAP + LINE_H } else { 0.0 },
+        CalloutCard::Notice { .. } => frame + NOTICE_LINES as f32 * LINE_H,
+    }
+}
+
+/// The logical-pixel `(x, y)` origin of the corner callout card: [`CALLOUT_INSET`] in from the
+/// top and right edges of a monitor's physical work area `(work_left, work_top, work_right)` at
+/// DPI scale factor `scale = dpi / 96.0`. Logical, as [`popover_logical_origin`] explains, so a
+/// scaled display never falls back to GPUI's centred `1536x1095` window.
+pub fn callout_logical_origin(work_left: i32, work_top: i32, work_right: i32, scale: f32) -> (f32, f32) {
+    let s = if scale.is_finite() && scale > 0.0 { scale } else { 1.0 };
+    let left = work_left as f32 / s;
+    let x = (work_right as f32 / s - CALLOUT_WIDTH - CALLOUT_INSET).max(left);
+    (x, work_top as f32 / s + CALLOUT_INSET)
 }
 
 /// Computes the logical-pixel `(x, y)` origin for a GPUI `WindowKind::PopUp` tray popover of
@@ -267,6 +391,21 @@ mod tests {
         }
     }
 
+    fn route_card() -> CalloutCard {
+        CalloutCard::RouteArrival {
+            stop_index: 3,
+            total_stops: 12,
+            remaining_jumps: Some(17),
+            next_system: "Wregoe OI-C b54-6".into(),
+            scoopable: Some(true),
+            neutron: false,
+            refuel: true,
+            off_route: false,
+            copied: true,
+            leg_ly: Some(48.21),
+        }
+    }
+
     #[test]
     fn protocol_commands_and_events_round_trip() {
         let mut st = idle_state();
@@ -281,11 +420,16 @@ mod tests {
         st.active = true;
 
         let cmds = [
-            HudCmd::Init { core_pid: Some(9876) },
-            HudCmd::Init { core_pid: None },
+            HudCmd::Init { core_pid: Some(9876), game_window: Some("Elite - Dangerous (CLIENT)".into()) },
+            HudCmd::Init { core_pid: None, game_window: None },
             HudCmd::ShowPopover { anchor: PopoverAnchor { x: 1850, y: 1060 }, state: st.clone() },
             HudCmd::UpdatePopover { state: st },
             HudCmd::HidePopover,
+            HudCmd::ShowCallout { card: route_card() },
+            HudCmd::ShowCallout {
+                card: CalloutCard::Notice { category: CalloutCategory::Mining, text: "Platinum 34%.".into() },
+            },
+            HudCmd::HideCallout,
             HudCmd::Quit,
         ];
         for cmd in cmds {
@@ -293,12 +437,17 @@ mod tests {
             let parsed: HudCmd = serde_json::from_str(&json).unwrap();
             assert_eq!(parsed, cmd);
         }
-        assert_eq!(serde_json::from_str::<HudCmd>(r#"{"cmd":"init"}"#).unwrap(), HudCmd::Init { core_pid: None });
+        assert_eq!(
+            serde_json::from_str::<HudCmd>(r#"{"cmd":"init"}"#).unwrap(),
+            HudCmd::Init { core_pid: None, game_window: None }
+        );
 
         let events = [
             HudEvent::Ready { pid: 4242 },
             HudEvent::PopoverShown { x: 1612.0, y: 690.0, width: 300.0, height: 340.0 },
             HudEvent::PopoverHidden { reason: DismissReason::Escape },
+            HudEvent::CalloutShown { x: 1556, y: 24, width: 340, height: 86 },
+            HudEvent::CalloutHidden,
             HudEvent::Action { id: "open".into() },
             HudEvent::Unavailable { reason: "D3D11 init failed".into() },
         ];
@@ -375,5 +524,48 @@ mod tests {
         let (x, y) = popover_logical_origin(1850, 1060, 0, 0, 1920, 1040, 0.0, POPOVER_WIDTH, h);
         assert_eq!(x, 1920.0 - POPOVER_WIDTH - WORK_AREA_MARGIN);
         assert_eq!(y, 1040.0 - h - WORK_AREA_MARGIN);
+    }
+
+    #[test]
+    fn the_callout_card_is_as_tall_as_its_lines() {
+        // Border 2 + padding 20 + caps line 14 + gap 4 = 40, then the lines of each card.
+        assert_eq!(callout_height(&route_card()), 40.0 + 24.0 + 4.0 + 18.0);
+        let CalloutCard::RouteArrival { stop_index, total_stops, next_system, .. } = route_card() else {
+            unreachable!()
+        };
+        let bare = CalloutCard::RouteArrival {
+            stop_index,
+            total_stops,
+            remaining_jumps: None,
+            next_system,
+            scoopable: None,
+            neutron: false,
+            refuel: false,
+            off_route: false,
+            copied: false,
+            leg_ly: None,
+        };
+        assert_eq!(callout_height(&bare), 40.0 + 24.0, "no copied note and no distance: no third line");
+        let notice = CalloutCard::Notice { category: CalloutCategory::Docking, text: "Pad at seven, middle.".into() };
+        assert_eq!(callout_height(&notice), 40.0 + 2.0 * 18.0);
+    }
+
+    #[test]
+    fn the_callout_card_sits_inset_from_the_top_right_of_the_work_area() {
+        // 100%: 1920x1080 with a bottom taskbar.
+        assert_eq!(callout_logical_origin(0, 0, 1920, 1.0), (1920.0 - 340.0 - 24.0, 24.0));
+        // 150% on 2560x1440: logical bounds whose physical centre stays on the monitor, so GPUI
+        // never falls back to its centred 1536x1095 window.
+        let (x, y) = callout_logical_origin(0, 0, 2560, 1.5);
+        assert!((x - (2560.0 / 1.5 - 364.0)).abs() < 0.01 && y == 24.0, "{x} {y}");
+        assert!((0.0..2560.0).contains(&((x + CALLOUT_WIDTH / 2.0) * 1.5)));
+        // A second monitor to the left at 125%, with a top taskbar 40 px high.
+        let (x, y) = callout_logical_origin(-2560, 40, 0, 1.25);
+        assert_eq!((x, y), (-364.0, 40.0 / 1.25 + 24.0));
+        assert!((-2560.0..0.0).contains(&((x + CALLOUT_WIDTH / 2.0) * 1.25)));
+        // A work area narrower than the card keeps the card's left edge on it.
+        assert_eq!(callout_logical_origin(100, 0, 400, 1.0).0, 100.0);
+        // A scale that isn't one counts as 100%.
+        assert_eq!(callout_logical_origin(0, 0, 1920, 0.0), (1556.0, 24.0));
     }
 }

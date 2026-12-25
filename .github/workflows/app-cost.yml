@@ -29,6 +29,7 @@ on:
       - crates/astromech-hud/**
       - crates/astromech-core/src/app.rs
       - crates/astromech-core/src/hud.rs
+      - crates/astromech-core/src/popups.rs
       - crates/astromech-core/src/tray.rs
       - crates/astromech-core/src/window.rs
       - crates/astromech-core/src/cli.rs
@@ -50,6 +51,7 @@ on:
       - crates/astromech-hud/**
       - crates/astromech-core/src/app.rs
       - crates/astromech-core/src/hud.rs
+      - crates/astromech-core/src/popups.rs
       - crates/astromech-core/src/tray.rs
       - crates/astromech-core/src/window.rs
       - crates/astromech-core/src/cli.rs

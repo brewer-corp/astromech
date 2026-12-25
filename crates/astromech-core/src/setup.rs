@@ -67,6 +67,8 @@ pub enum Edit {
     CalloutCooldown(String, Option<f64>),
     /// `[window] text_size` (Settings → General): a step of `TEXT_SIZE_STEPS`.
     TextSize(u16),
+    /// `[popups] corner` (Settings → Callouts): the in-flight corner popups.
+    CornerPopups(bool),
 }
 
 /// What the window sends to the config edits, for its TypeScript types: [`Edit::from_request`]
@@ -137,6 +139,13 @@ pub mod args {
     pub struct Window {
         pub text_size: u16,
     }
+
+    /// `set_popups`: the in-flight corner popups, on or off.
+    #[derive(Debug, Default, Serialize, Deserialize, ts_rs::TS)]
+    #[ts(rename = "SetPopupsArgs")]
+    pub struct Popups {
+        pub corner: bool,
+    }
 }
 
 /// The longest cooldown Settings accepts (a day).
@@ -151,7 +160,8 @@ impl Edit {
     /// `set_voice` with any of `{speaker, speed, colour}`, `set_eddn` with `{enabled}`, `set_edsm`
     /// with `{enabled}` and/or `{commander}` (its `api_key` goes to the keyring, not here; with
     /// only a key there is nothing to edit), `set_callout` with `{id}` and `enabled` and/or
-    /// `cooldown_s` (null: the callout's own), `set_window` with `{text_size}`.
+    /// `cooldown_s` (null: the callout's own), `set_window` with `{text_size}`, `set_popups` with
+    /// `{corner}`.
     pub fn from_request(cmd: &str, args: Option<&Value>) -> Result<Vec<Edit>> {
         let null = Value::Null;
         let a = args.unwrap_or(&null);
@@ -257,6 +267,11 @@ impl Edit {
                     _ => bail!("text_size is one of {steps:?}"),
                 }
             }
+            "set_popups" => {
+                vec![Edit::CornerPopups(
+                    a.get("corner").and_then(Value::as_bool).context("expected {corner: true|false}")?,
+                )]
+            }
             c => bail!("unknown command {c:?}"),
         })
     }
@@ -325,6 +340,7 @@ pub fn apply(text: &str, edits: &[Edit]) -> Result<String> {
             Edit::Edsm(on) => ("edsm", "enabled", Some(toml_edit::value(*on))),
             Edit::EdsmCommander(c) => ("edsm", "commander", Some(toml_edit::value(c.as_str()))),
             Edit::TextSize(t) => ("window", "text_size", Some(toml_edit::value(i64::from(*t)))),
+            Edit::CornerPopups(on) => ("popups", "corner", Some(toml_edit::value(*on))),
             Edit::CalloutEnabled(..) | Edit::CalloutCooldown(..) => unreachable!("handled above"),
         };
         if !doc.contains_key(table) {
@@ -452,6 +468,8 @@ mod tests {
             ("set_eddn", v(Eddn { enabled: true })),
             ("set_edsm", v(Edsm { enabled: Some(true), commander: Some("Jameson".into()), api_key: None })),
             ("set_callout", v(Callout { id: "scan".into(), enabled: Some(false), cooldown_s: Some(90.0) })),
+            ("set_window", v(Window { text_size: 115 })),
+            ("set_popups", v(Popups { corner: false })),
         ];
         for (cmd, args) in cases {
             let edits = Edit::from_request(cmd, Some(&args)).unwrap_or_else(|e| panic!("{cmd} {args}: {e:#}"));
@@ -560,6 +578,29 @@ mod tests {
         for bad in [r#"{"text_size":"normal"}"#, r#"{"text_size":120}"#, r#"{"text_size":1.15}"#, "{}"] {
             let j: Value = serde_json::from_str(bad).unwrap();
             assert!(Edit::from_request("set_window", Some(&j)).is_err(), "{bad}");
+        }
+    }
+
+    /// astromech-4kli: the corner popups are on until turned off, and the switch is in the file,
+    /// so it survives a restart.
+    #[test]
+    fn the_corner_popup_switch_persists() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("astromech.toml");
+        std::fs::write(&p, "[voice]\nspeed = 1.1 # mine\n").unwrap();
+        assert!(Config::load(&p).unwrap().popups.corner, "on in a file that doesn't say");
+        assert!(Config::default().popups.corner);
+        let off = Edit::from_request("set_popups", Some(&serde_json::json!({"corner": false}))).unwrap();
+        write(&p, &off).unwrap();
+        assert!(!Config::load(&p).unwrap().popups.corner);
+        let text = std::fs::read_to_string(&p).unwrap();
+        assert!(text.contains("[popups]\ncorner = false\n") && text.contains("speed = 1.1 # mine"), "{text}");
+        let on = Edit::from_request("set_popups", Some(&serde_json::json!({"corner": true}))).unwrap();
+        write(&p, &on).unwrap();
+        assert!(Config::load(&p).unwrap().popups.corner);
+        for bad in [r#"{"corner":"off"}"#, r#"{"corner":0}"#, r#"{"enabled":false}"#, "{}"] {
+            let j: Value = serde_json::from_str(bad).unwrap();
+            assert!(Edit::from_request("set_popups", Some(&j)).is_err(), "{bad}");
         }
     }
 
