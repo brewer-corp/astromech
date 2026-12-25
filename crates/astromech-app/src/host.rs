@@ -1,22 +1,21 @@
-//! The Windows host: the app's run on a Win32 message loop, with its tray icon and its [`Ui`]
-//! for the core.
+//! The Windows host: the app's run on a Win32 message loop, with its tray icon, its supervised
+//! GPUI HUD helper (`astromech-hud.exe`, isolated so GPU device loss can never abort this
+//! process), and its [`Ui`] for the core.
 //!
 //! [`run`] is the installed app's run, built on `astromech_core::app`: [`app::begin`] (logging,
 //! the crash hook, the single-instance mutex), a message-only window for the main thread,
-//! [`app::boot`] (the core), the tray icon, the window unless `--background`, and the message
-//! loop until Quit; then the window is closed and [`app::shutdown`] runs.
-//!
-//! The window is not this process's: it is the Electron shell, which the core's
-//! [`Supervisor`] starts when the window is asked for and which exits when the window is
-//! closed. So this process holds no browser, and none of its threads waits on one. The tray
-//! icon and its menu belong to the main thread; the core asks for them from any thread through
-//! the message window ([`TrayUi`]).
+//! [`app::boot`] (the core), the GPUI HUD supervisor (`astromech_core::hud`), the tray icon
+//! (routing right-clicks to the GPUI tray popover when available, or falling back seamlessly to
+//! the native Win32 menu), the window unless `--background`, and the message loop until Quit;
+//! then the HUD helper and window close cleanly and [`app::shutdown`] runs.
 
 use crate::tray::{self, Tray};
 use astromech_core::app::{self, Core, Opts, Ui, UiState, WindowState};
+use astromech_core::hud::{HudConfig, HudSupervisor};
 use astromech_core::logging::log;
 use astromech_core::tray::Id;
 use astromech_core::window::{Shell, Supervisor};
+use astromech_hud::PopoverAnchor;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -30,12 +29,16 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     RegisterClassW, SendMessageTimeoutW, TranslateMessage, HWND_MESSAGE, MSG, SMTO_ABORTIFHUNG, WM_APP, WNDCLASSW,
 };
 
-/// The core's state changed: show it in the tray.
+/// The core's state changed: show it in the tray and any open popover.
 const REFRESH: u32 = WM_APP + 1;
 /// Quit was asked for: end the message loop.
 const QUIT: u32 = WM_APP + 2;
 /// Is the tray icon in the notification area? Answers 1 when it is.
 const TRAY_SHOWN: u32 = WM_APP + 3;
+/// The GPUI tray popover sent a tray action (`wparam` = index in `Id::ALL`).
+const HUD_ACTION: u32 = WM_APP + 4;
+/// The GPUI HUD helper became unavailable (GPU init failure or crash): switch tray to native menu.
+const HUD_UNAVAILABLE: u32 = WM_APP + 5;
 
 /// How long [`Ui::state`] waits for the main thread to say whether the tray icon is shown.
 const STATE_WAIT_MS: u32 = 2000;
@@ -49,6 +52,8 @@ struct State {
     core: Arc<Core>,
     /// None when the icon couldn't be made: the app then runs without it.
     tray: Option<Tray>,
+    /// Supervised GPUI 0.3 helper (`astromech-hud.exe`).
+    hud: Arc<HudSupervisor>,
 }
 
 thread_local! {
@@ -62,6 +67,12 @@ fn state() -> Option<Rc<State>> {
     STATE.with(|s| s.try_borrow().ok().and_then(|s| s.clone()))
 }
 
+fn post_hwnd(hwnd: isize, message: u32, wparam: WPARAM) -> bool {
+    // SAFETY: posting to a window handle is sound whatever the handle; a window that has gone
+    // fails the call.
+    unsafe { PostMessageW(hwnd as HWND, message, wparam, 0) != 0 }
+}
+
 /// The core's [`Ui`] on Windows: the tray icon, through the main thread's message window, and
 /// the window in its Electron shell.
 struct TrayUi {
@@ -72,9 +83,7 @@ struct TrayUi {
 
 impl TrayUi {
     fn post(&self, message: u32) -> bool {
-        // SAFETY: posting to a window handle is sound whatever the handle; a window that has
-        // gone fails the call.
-        unsafe { PostMessageW(self.hwnd as HWND, message, 0, 0) != 0 }
+        post_hwnd(self.hwnd, message, 0)
     }
 }
 
@@ -137,35 +146,80 @@ unsafe extern "system" fn handle(hwnd: HWND, message: u32, wparam: WPARAM, lpara
             0
         }
         TRAY_SHOWN => state().is_some_and(|s| s.tray.as_ref().is_some_and(Tray::shown)) as LRESULT,
+        HUD_ACTION => {
+            if let (Some(s), Some(&id)) = (state(), Id::ALL.get(wparam)) {
+                if let Some(t) = &s.tray {
+                    t.execute(&s.core, id, false);
+                }
+            }
+            0
+        }
+        HUD_UNAVAILABLE => {
+            if let Some(s) = state() {
+                enable_native_fallback(&s);
+            }
+            0
+        }
         // SAFETY: the arguments are the ones this procedure was called with.
         _ => unsafe { DefWindowProcW(hwnd, message, wparam, lparam) },
     }
 }
 
-/// Show the core's state in the tray. The menu is read first, so no menu call runs while one of
-/// the core's locks is held.
+/// Show the core's state in the tray (and refresh the GPUI popover if it is currently open).
+/// The menu/popover state is read first, so no UI call runs while a core lock is held.
 fn refresh_tray(s: &State) {
-    let Some(t) = &s.tray else { return };
-    let m = astromech_core::tray::read(&s.core);
-    if let Err(e) = t.show(&m) {
-        log(&format!("tray menu update failed: {e}"));
+    if let Some(t) = &s.tray {
+        let m = astromech_core::tray::read(&s.core);
+        if let Err(e) = t.show(&m) {
+            log(&format!("tray menu update failed: {e}"));
+        }
+    }
+    if s.hud.popover_open() {
+        let pop = astromech_core::tray::read_popover(&s.core);
+        s.hud.update_popover(pop);
     }
 }
 
-/// A click on a menu item; `tray-icon` calls this on the main thread.
+fn enable_native_fallback(s: &State) {
+    let Some(t) = &s.tray else { return };
+    let m = astromech_core::tray::read(&s.core);
+    if let Err(e) = t.enable_native_fallback(&m) {
+        log(&format!("tray native menu fallback failed: {e}"));
+    }
+}
+
+/// A click on a native fallback menu item; `tray-icon` calls this on the main thread.
 fn menu_clicked(e: &MenuEvent) {
     let (Some(s), Some(id)) = (state(), Id::parse(e.id().0.as_str())) else { return };
     if let Some(t) = &s.tray {
-        t.clicked(&s.core, id);
+        t.execute(&s.core, id, true);
     }
 }
 
 /// A click on the icon itself; `tray-icon` calls this on the main thread.
+/// Left-click opens/focuses the Electron window; right-click opens the branded GPUI tray
+/// popover (unless the native Win32 menu fallback is active, in which case `tray-icon` handles
+/// the right-click directly).
 fn icon_clicked(e: &TrayIconEvent) {
-    if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e {
-        if let Some(s) = state() {
+    let TrayIconEvent::Click { button, button_state: MouseButtonState::Up, position, .. } = e else { return };
+    let Some(s) = state() else { return };
+    match button {
+        MouseButton::Left => {
+            s.hud.hide_popover();
             let _ = s.core.open_window(None);
         }
+        MouseButton::Right => {
+            if s.tray.as_ref().is_some_and(Tray::native_menu_active) {
+                return;
+            }
+            let pop = astromech_core::tray::read_popover(&s.core);
+            let anchor = PopoverAnchor { x: position.x.round() as i32, y: position.y.round() as i32 };
+            if let Err(err) = s.hud.show_popover(anchor, pop) {
+                log(&format!("tray: GPUI popover failed ({err}); switching to native menu fallback"));
+                enable_native_fallback(&s);
+            }
+        }
+        MouseButton::Middle => {}
     }
 }
 
@@ -217,16 +271,37 @@ pub fn run(opts: Opts) -> i32 {
             return app::run_headless(&opts, begun);
         }
     };
-    // Before the menu is made, so it is dark from its first showing.
+    let hwnd_raw = hwnd as isize;
+    // Before any native fallback menu is made, so it is dark if fallback activates.
     tray::dark_menus();
     let ui = Arc::new(TrayUi {
-        hwnd: hwnd as isize,
+        hwnd: hwnd_raw,
         window: Supervisor::new(Shell::installed(&begun.paths, opts.webview_debug_port)),
     });
     let booted = app::boot(&opts, &begun, ui.clone());
-    let tray = match Tray::build(&astromech_core::tray::read(&booted.core)) {
+
+    let hud = Arc::new(HudSupervisor::new(HudConfig::installed(
+        &begun.paths,
+        Arc::new(move |id: Id| {
+            if let Some(idx) = Id::ALL.iter().position(|&candidate| candidate == id) {
+                post_hwnd(hwnd_raw, HUD_ACTION, idx);
+            }
+        }),
+        Arc::new(move |_reason: String| {
+            post_hwnd(hwnd_raw, HUD_UNAVAILABLE, 0);
+        }),
+    )));
+    // Start the GPU-isolated GPUI helper in Headless mode (~2.5 MB PWS, 0% CPU). If missing or
+    // failing handshake, fall back immediately to the native Win32 tray menu.
+    let use_native_menu = hud.start().is_err();
+
+    let tray = match Tray::build(&astromech_core::tray::read(&booted.core), use_native_menu) {
         Ok(t) => {
-            log("tray icon ready");
+            log(if use_native_menu {
+                "tray icon ready (native Win32 menu fallback)"
+            } else {
+                "tray icon ready (GPUI popover)"
+            });
             Some(t)
         }
         Err(e) => {
@@ -234,7 +309,7 @@ pub fn run(opts: Opts) -> i32 {
             None
         }
     };
-    STATE.with(|s| *s.borrow_mut() = Some(Rc::new(State { core: booted.core.clone(), tray })));
+    STATE.with(|s| *s.borrow_mut() = Some(Rc::new(State { core: booted.core.clone(), tray, hud: hud.clone() })));
     MenuEvent::set_event_handler(Some(Arc::new(|e: MenuEvent| menu_clicked(&e))));
     TrayIconEvent::set_event_handler(Some(|e: TrayIconEvent| icon_clicked(&e)));
     // What changed while the tray was being made.
@@ -251,13 +326,14 @@ pub fn run(opts: Opts) -> i32 {
         }
     }
 
-    // Quit (the tray, the `quit` command, an update's restart). The icon goes first, so
-    // nothing can be clicked while the rest ends. Taken out of the cell before it is dropped:
-    // removing the icon calls into the shell, and a handler may run meanwhile.
+    // Quit (the tray, the `quit` command, an update's restart). Clear handlers and drop the
+    // icon first so nothing can be clicked while shutdown runs.
     MenuEvent::set_event_handler(None);
+    TrayIconEvent::set_event_handler(None);
     let state = STATE.with(|s| s.borrow_mut().take());
     drop(state);
-    // The window closes before a staged update is applied: that replaces the shell's files.
+    // Stop the HUD helper and window cleanly before a staged update replaces executables.
+    hud.close();
     ui.window.close();
     // The session ends and held keys are released, then the control API's endpoint file goes
     // and the mutex with it.

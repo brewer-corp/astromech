@@ -63,12 +63,12 @@ import time
 import zipfile
 from pathlib import Path
 
-APP, SHELL, WINDOW = "astromech-core.exe", "astromech-shell.exe", "astromech-window.exe"
+APP, HUD, SHELL, WINDOW = "astromech-core.exe", "astromech-hud.exe", "astromech-shell.exe", "astromech-window.exe"
 # The window's own files in the install tree; the rest of shell/ is Electron (scripts/pack-update.py).
 SHELL_APP = "shell/resources/app/"
 UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\astromech"
 # What an install has beside its data folder (scripts/stage-install.py, installer/astromech.nsi).
-INSTALLED = [APP, SHELL, "astromech-voice-worker.exe", "starmap.db", "NOTICE.md", "THIRD_PARTY.md", "LICENSE.txt",
+INSTALLED = [APP, HUD, SHELL, "astromech-voice-worker.exe", "starmap.db", "NOTICE.md", "THIRD_PARTY.md", "LICENSE.txt",
              "COPYING-GPL-3.0.txt", "uninstall.exe", f"shell/{WINDOW}", "shell/version", "shell/LICENSE",
              "shell/LICENSES.chromium.html", f"{SHELL_APP}package.json"]
 TITLE = "astromech"
@@ -278,13 +278,13 @@ class Run:
             return []
 
     def running(self) -> list[str]:
-        return [f"{n} {p.pid}" for n in (APP, WINDOW, SHELL, "astromech-voice-worker.exe") for p in procs(self.ps, n)]
+        return [f"{n} {p.pid}" for n in (APP, HUD, WINDOW, SHELL, "astromech-voice-worker.exe") for p in procs(self.ps, n)]
 
     def remove_everything(self, route: str) -> None:
         """No astromech left from an earlier step: processes, install, data, Run value."""
         if (inst_dir() / APP).is_file():
             subprocess.run([str(inst_dir() / APP), "--quit"], timeout=30)
-        for n in (WINDOW, SHELL, APP, "astromech-voice-worker.exe"):
+        for n in (WINDOW, HUD, SHELL, APP, "astromech-voice-worker.exe"):
             subprocess.run(["taskkill", "/F", "/T", "/IM", n], capture_output=True)
         if (inst_dir() / "uninstall.exe").is_file():
             # The uninstaller hands over to a copy of itself and returns at once.
@@ -611,7 +611,7 @@ def main(argv=None) -> int:
                     errors.append(f"{name}: {type(e).__name__}: {e}")
                     print(f"{name} route failed: {e}", flush=True)
                 finally:  # the next route starts by removing the data folder
-                    for log in ("astromech-core.log", "astromech-window.log"):
+                    for log in ("astromech-core.log", "astromech-window.log", "astromech-hud.log"):
                         src = data_dir() / "logs" / log
                         if src.is_file():
                             shutil.copyfile(src, a.out / f"{name}-{log}")

@@ -24,9 +24,11 @@ on:
       - .github/workflows/app-cost.yml
       - scripts/app_cost.py
       - scripts/test_app_cost.py
-      # The app's package, and its startup, tray, window supervisor and command line.
+      # The app's package, and its startup, tray, HUD helper, window supervisor and command line.
       - crates/astromech-app/**
+      - crates/astromech-hud/**
       - crates/astromech-core/src/app.rs
+      - crates/astromech-core/src/hud.rs
       - crates/astromech-core/src/tray.rs
       - crates/astromech-core/src/window.rs
       - crates/astromech-core/src/cli.rs
@@ -43,9 +45,11 @@ on:
       - .github/workflows/app-cost.yml
       - scripts/app_cost.py
       - scripts/test_app_cost.py
-      # The app's package, and its startup, tray, window supervisor and command line.
+      # The app's package, and its startup, tray, HUD helper, window supervisor and command line.
       - crates/astromech-app/**
+      - crates/astromech-hud/**
       - crates/astromech-core/src/app.rs
+      - crates/astromech-core/src/hud.rs
       - crates/astromech-core/src/tray.rs
       - crates/astromech-core/src/window.rs
       - crates/astromech-core/src/cli.rs
@@ -100,6 +104,8 @@ jobs:
       # As release.yml builds it: the tray and the window's supervisor, and the page inside the exe.
       - name: the app (release)
         run: cargo build --release --locked -p astromech-app --features window,embed-assets
+      - name: GPUI HUD helper (release)
+        run: cargo build --release --locked -p astromech-hud --features gpui --bin astromech-hud
       - name: the window's shell, staged beside the app
         working-directory: shell
         run: |

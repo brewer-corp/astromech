@@ -548,8 +548,13 @@ pub fn spawn_apply(payload: &Path, install_dir: &Path, after: After) -> Result<(
 /// `astromech-apply-<pid>.exe` ([`spawn_apply`]), so no name here matches it, but it is the
 /// core's child: if the core is still running when `wait_pid`'s 45 s run out, `/T` on
 /// `astromech-core.exe` ends the helper too (astromech-mqqa).
-pub const LOCKED_EXES: [&str; 4] =
-    ["astromech-window.exe", "astromech-shell.exe", "astromech-voice-worker.exe", "astromech-core.exe"];
+pub const LOCKED_EXES: [&str; 5] = [
+    "astromech-window.exe",
+    "astromech-hud.exe",
+    "astromech-shell.exe",
+    "astromech-voice-worker.exe",
+    "astromech-core.exe",
+];
 
 fn stop_locked_exes() {
     #[cfg(windows)]
@@ -866,8 +871,13 @@ mod tests {
         copy_payload(&from, &to).unwrap();
         assert_eq!(fs::read_to_string(to.join("astromech-core.exe")).unwrap(), "app");
         assert_eq!(fs::read_to_string(to.join("astromech-shell.exe")).unwrap(), "fwd");
-        for name in ["astromech-window.exe", "astromech-shell.exe", "astromech-voice-worker.exe", "astromech-core.exe"]
-        {
+        for name in [
+            "astromech-window.exe",
+            "astromech-hud.exe",
+            "astromech-shell.exe",
+            "astromech-voice-worker.exe",
+            "astromech-core.exe",
+        ] {
             assert!(LOCKED_EXES.contains(&name), "{name}");
         }
         assert!(LOCKED_EXES.iter().all(|n| !n.starts_with("astromech-apply-")));

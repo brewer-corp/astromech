@@ -8,8 +8,11 @@
 //! icon's native menu and runs the item a click picks; left-clicking the icon opens the window.
 
 use crate::app::Core;
+use crate::gamewatch::Game;
 use crate::session::VOICE_PAUSED;
+use crate::tester::TESTER;
 use astromech_api::Recover;
+use astromech_hud::{PopoverState, RouteSummary, StatusIndicator};
 use std::sync::atomic::Ordering;
 
 /// Which optional lines the menu has; the host rebuilds the menu when this changes, and
@@ -126,6 +129,87 @@ pub fn read(core: &Core) -> Menu {
         check,
         killed,
         paused: VOICE_PAUSED.load(Ordering::SeqCst),
+    }
+}
+
+/// Human-readable ship name for the popover context strip: the commander's custom ship name
+/// when set, else the catalogue display name for the journal ship symbol, else the raw symbol.
+fn ship_display(ship_name: Option<&str>, ship_symbol: Option<&str>) -> Option<String> {
+    if let Some(name) = ship_name.map(str::trim).filter(|s| !s.is_empty()) {
+        return Some(name.to_string());
+    }
+    let sym = ship_symbol.map(str::trim).filter(|s| !s.is_empty())?;
+    if let Some(found) =
+        astromech_galaxy::outfitting::catalog().ships.iter().find(|s| s.symbol.eq_ignore_ascii_case(sym))
+    {
+        return Some(found.name.clone());
+    }
+    Some(sym.to_string())
+}
+
+/// Pure status badge classification for the GPUI tray popover header (`design.md §1`).
+pub fn status_indicator(
+    game: Game,
+    active: bool,
+    starting: bool,
+    paused: bool,
+    killed: bool,
+    testing: bool,
+    voice: &str,
+) -> StatusIndicator {
+    if killed {
+        StatusIndicator::Killed
+    } else if testing {
+        StatusIndicator::Testing
+    } else if starting {
+        StatusIndicator::Starting
+    } else if paused {
+        StatusIndicator::Paused
+    } else if active {
+        let detail = voice.trim();
+        let detail = if detail.is_empty() || detail.eq_ignore_ascii_case("voice ready") {
+            Some("Voice ready".to_string())
+        } else {
+            Some(detail.to_string())
+        };
+        StatusIndicator::Active { detail }
+    } else if game == Game::Running {
+        StatusIndicator::Error { text: "Voice failed".into() }
+    } else {
+        StatusIndicator::Waiting
+    }
+}
+
+/// Read the complete tray popover state from `core`. Each lock is taken and released in turn so
+/// no core lock is ever held across IPC or UI calls.
+pub fn read_popover(core: &Core) -> PopoverState {
+    let m = read(core);
+    let game = *core.game.lock().recover();
+    let starting = core.starting.load(Ordering::SeqCst);
+    let testing = TESTER.armed(core.clock.now());
+    let voice = core.voice.lock().recover().clone();
+    let (system, ship) = match core.session.lock().recover().as_ref() {
+        Some(s) => s.hub.read(|g| (g.system.clone(), ship_display(g.ship_name.as_deref(), g.ship.as_deref()))),
+        None => (None, None),
+    };
+    let route: Option<RouteSummary> = core.route.popover_summary();
+    let elite_running = game == Game::Running || m.shape.active;
+    let status = status_indicator(game, m.shape.active, starting, m.paused, m.killed, testing, &voice);
+
+    PopoverState {
+        status,
+        elite_running,
+        system,
+        ship,
+        route,
+        crash: m.shape.crash,
+        setup: m.shape.setup.then_some(m.setup),
+        update_ready: m.shape.update.then_some(m.install),
+        paused: m.paused,
+        active: m.shape.active,
+        killed: m.killed,
+        check_label: m.check.0.to_string(),
+        check_enabled: m.check.1,
     }
 }
 
@@ -257,5 +341,32 @@ mod tests {
             assert_eq!(Id::parse(id.as_str()), Some(id));
         }
         assert_eq!(Id::parse("nope"), None);
+    }
+
+    #[test]
+    fn popover_status_indicator_precedence_and_ship_display() {
+        assert_eq!(status_indicator(Game::NotRunning, false, false, false, false, false, ""), StatusIndicator::Waiting);
+        assert_eq!(status_indicator(Game::Running, false, true, false, false, false, ""), StatusIndicator::Starting);
+        assert_eq!(
+            status_indicator(Game::Running, true, false, false, false, false, "voice ready"),
+            StatusIndicator::Active { detail: Some("Voice ready".into()) }
+        );
+        assert_eq!(
+            status_indicator(Game::Running, true, false, true, false, false, "voice ready"),
+            StatusIndicator::Paused
+        );
+        // Kill switch takes precedence over paused & active.
+        assert_eq!(
+            status_indicator(Game::Running, true, false, true, true, false, "voice ready"),
+            StatusIndicator::Killed
+        );
+        assert_eq!(
+            status_indicator(Game::Running, false, false, false, false, false, ""),
+            StatusIndicator::Error { text: "Voice failed".into() }
+        );
+        assert_eq!(ship_display(Some("Red Dwarf"), Some("krait_mkii")).as_deref(), Some("Red Dwarf"));
+        assert_eq!(ship_display(Some("  "), Some("krait_mkii")).as_deref(), Some("Krait MkII"));
+        assert_eq!(ship_display(None, Some("unknown_hull")).as_deref(), Some("unknown_hull"));
+        assert_eq!(ship_display(None, None), None);
     }
 }

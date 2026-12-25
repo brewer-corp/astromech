@@ -1,0 +1,363 @@
+//! Stdin/stdout JSON-line wire protocol and pure layout geometry shared between
+//! `astromech-core` (supervisor) and `astromech-hud.exe` (GPUI 0.3 helper).
+//!
+//! Designed to mirror `crates/astromech-core/src/window.rs` and extend cleanly to
+//! in-flight corner callout popups (`astromech-4kli`).
+
+use serde::{Deserialize, Serialize};
+
+/// The HUD helper executable staged beside `astromech-core.exe`.
+pub const EXE: &str = if cfg!(windows) { "astromech-hud.exe" } else { "astromech-hud" };
+
+/// Branded tray popover logical width in px (`design.md §1`).
+pub const POPOVER_WIDTH: f32 = 300.0;
+
+/// Minimum logical inset from the display work area edges when anchoring the popover.
+pub const WORK_AREA_MARGIN: f32 = 8.0;
+
+/// Compact status badge shown on the right of the popover's header strip (`design.md §1`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum StatusIndicator {
+    Waiting,
+    Starting,
+    Active {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        detail: Option<String>,
+    },
+    Paused,
+    Killed,
+    Testing,
+    Error {
+        text: String,
+    },
+}
+
+/// Active route summary shown in the popover's live context strip (`design.md §1`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RouteSummary {
+    pub next_system: String,
+    /// 1-based index of the next stop (`1..=total`).
+    pub stop_number: usize,
+    pub total_stops: usize,
+}
+
+/// Complete tray popover state rendered by `astromech-hud.exe` (`design.md §1`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PopoverState {
+    pub status: StatusIndicator,
+    /// True while Elite Dangerous (or the launcher) has an active session.
+    pub elite_running: bool,
+    /// Current star system, when known from the active session.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub system: Option<String>,
+    /// Current ship name or model, when known from the active session.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ship: Option<String>,
+    /// Active route's next stop, when following a route with stops remaining.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub route: Option<RouteSummary>,
+    /// True when the previous run left a crash marker (`Save diagnostics…`).
+    pub crash: bool,
+    /// First unfinished setup item, e.g. `"Finish setup: push-to-talk not set…"`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub setup: Option<String>,
+    /// Staged update prompt, e.g. `"Restart to update to 1.2.3"`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub update_ready: Option<String>,
+    /// Voice is currently paused.
+    pub paused: bool,
+    /// Active session can toggle the kill switch.
+    pub active: bool,
+    /// Kill switch is currently engaged (row says `Re-arm` in Orange).
+    pub killed: bool,
+    /// Label for the update-check row (`"Check for updates"`, `"Checking…"`, `"Downloading…"`).
+    pub check_label: String,
+    /// False while an update check or download is already in progress.
+    pub check_enabled: bool,
+}
+
+impl PopoverState {
+    /// Whether the live context strip (system/ship and/or active route) should be shown.
+    pub fn has_context(&self) -> bool {
+        (self.elite_running && (self.system.is_some() || self.ship.is_some())) || self.route.is_some()
+    }
+
+    /// Whether the system/ship line inside the live context strip should be shown.
+    pub fn has_ship_line(&self) -> bool {
+        self.elite_running && (self.system.is_some() || self.ship.is_some())
+    }
+
+    /// Number of attention rows currently active (0..=3).
+    pub fn attention_count(&self) -> usize {
+        usize::from(self.crash) + usize::from(self.setup.is_some()) + usize::from(self.update_ready.is_some())
+    }
+}
+
+/// Physical screen coordinates of the tray icon click that opened the popover.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PopoverAnchor {
+    /// Physical screen X of the click (from `tray-icon` or `GetCursorPos`).
+    pub x: i32,
+    /// Physical screen Y of the click.
+    pub y: i32,
+}
+
+/// Commands sent from `astromech-core` to `astromech-hud.exe` over stdin JSON lines.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "cmd", rename_all = "snake_case")]
+pub enum HudCmd {
+    /// Handshake on startup; HUD replies with [`HudEvent::Ready`].
+    Init,
+    /// Open (or reposition & refresh) the branded tray popover at `anchor`.
+    ShowPopover { anchor: PopoverAnchor, state: PopoverState },
+    /// Update an already-open tray popover in place without opening it if hidden.
+    UpdatePopover { state: PopoverState },
+    /// Hide/close the tray popover if open.
+    HidePopover,
+    /// Cleanly close all surfaces and exit 0.
+    Quit,
+}
+
+/// Why the tray popover closed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DismissReason {
+    Blur,
+    Escape,
+    Action,
+    Requested,
+}
+
+/// Events sent from `astromech-hud.exe` to `astromech-core` over stdout JSON lines.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "event", rename_all = "snake_case")]
+pub enum HudEvent {
+    /// Handshake complete; `pid` is the HUD process id for `AllowSetForegroundWindow`.
+    Ready { pid: u32 },
+    /// Popover opened at logical screen bounds `(x, y, width, height)`.
+    PopoverShown { x: f32, y: f32, width: f32, height: f32 },
+    /// Popover closed.
+    PopoverHidden { reason: DismissReason },
+    /// An interactive row or button was clicked; `id` matches `astromech_core::tray::Id::as_str()`.
+    Action { id: String },
+    /// Non-fatal GPU/windowing failure (e.g. D3D11 init failed); core must fall back to native menu.
+    Unavailable { reason: String },
+}
+
+/// Layout constants shared between height calculation and GPUI rendering so the popup's
+/// `WindowOptions` bounds match its content with zero clipping or vertical overflow.
+pub mod layout {
+    pub const BORDER: f32 = 1.0;
+    pub const DIVIDER: f32 = 1.0;
+    pub const HEADER_H: f32 = 40.0;
+    pub const CONTEXT_PAD_Y: f32 = 16.0; // 8 top + 8 bottom
+    pub const CONTEXT_LINE_H: f32 = 20.0;
+    pub const CONTEXT_GAP: f32 = 4.0;
+    pub const SECTION_PAD_Y: f32 = 8.0; // 4 top + 4 bottom
+    pub const ROW_H: f32 = 34.0;
+    pub const PRIMARY_WRAP_PAD_Y: f32 = 20.0; // 10 top + 10 bottom
+    pub const PRIMARY_BTN_H: f32 = 34.0;
+}
+
+/// Exact deterministic logical height for `state`, in px.
+pub fn popover_height(state: &PopoverState) -> f32 {
+    use layout::*;
+
+    let mut h = BORDER * 2.0 + HEADER_H + DIVIDER;
+
+    if state.has_context() {
+        let mut lines: usize = 0;
+        if state.has_ship_line() {
+            lines += 1;
+        }
+        if state.route.is_some() {
+            lines += 1;
+        }
+        h += CONTEXT_PAD_Y + (lines as f32) * CONTEXT_LINE_H + ((lines.saturating_sub(1)) as f32) * CONTEXT_GAP;
+        h += DIVIDER;
+    }
+
+    let attn = state.attention_count();
+    if attn > 0 {
+        h += SECTION_PAD_Y + (attn as f32) * ROW_H + DIVIDER;
+    }
+
+    // Primary action (OPEN ASTROMECH)
+    h += PRIMARY_WRAP_PAD_Y + PRIMARY_BTN_H;
+
+    // Controls section (Pause voice + optional Kill switch / Re-arm)
+    let controls = 1 + usize::from(state.active);
+    h += DIVIDER + SECTION_PAD_Y + (controls as f32) * ROW_H;
+
+    // Footer section (Check for updates + Quit astromech)
+    h += DIVIDER + SECTION_PAD_Y + 2.0 * ROW_H;
+
+    h
+}
+
+/// Computes the logical-pixel `(x, y)` origin for a GPUI `WindowKind::PopUp` tray popover of
+/// size `(pop_w, pop_h)` anchored to physical click coordinates `(click_x, click_y)` inside a
+/// Win32 monitor's physical work area `(work_left, work_top, work_right, work_bottom)` at DPI
+/// scale factor `scale = dpi / 96.0`.
+///
+/// Converting physical coordinates to logical coordinates before passing `WindowBounds` to GPUI
+/// ensures GPUI's `WindowsDisplay::check_given_bounds` always sees the popup on-monitor on
+/// scaled displays (125% / 150% / 200%) and never falls back to `1536x1095`
+/// (`architecture.md` Assumption 4).
+pub fn popover_logical_origin(
+    click_x: i32,
+    click_y: i32,
+    work_left: i32,
+    work_top: i32,
+    work_right: i32,
+    work_bottom: i32,
+    scale: f32,
+    pop_w: f32,
+    pop_h: f32,
+) -> (f32, f32) {
+    let s = if scale.is_finite() && scale > 0.0 { scale } else { 1.0 };
+    let wl = work_left as f32 / s;
+    let wt = work_top as f32 / s;
+    let wr = work_right as f32 / s;
+    let wb = work_bottom as f32 / s;
+    let cx = click_x as f32 / s;
+    let cy = click_y as f32 / s;
+
+    let min_x = wl + WORK_AREA_MARGIN;
+    let max_x = (wr - pop_w - WORK_AREA_MARGIN).max(min_x);
+    let x = (cx - pop_w / 2.0).clamp(min_x, max_x);
+
+    let min_y = wt + WORK_AREA_MARGIN;
+    let max_y = (wb - pop_h - WORK_AREA_MARGIN).max(min_y);
+    let mid_y = (wt + wb) / 2.0;
+
+    // If click is in the lower half (standard bottom taskbar or overflow tray), anchor above the
+    // click / work-area bottom; if in the upper half (top taskbar), anchor below the click / top.
+    let raw_y = if cy >= mid_y { cy - pop_h - WORK_AREA_MARGIN } else { cy + WORK_AREA_MARGIN };
+    let y = raw_y.clamp(min_y, max_y);
+
+    (x, y)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn idle_state() -> PopoverState {
+        PopoverState {
+            status: StatusIndicator::Waiting,
+            elite_running: false,
+            system: None,
+            ship: None,
+            route: None,
+            crash: false,
+            setup: None,
+            update_ready: None,
+            paused: false,
+            active: false,
+            killed: false,
+            check_label: "Check for updates".into(),
+            check_enabled: true,
+        }
+    }
+
+    #[test]
+    fn protocol_commands_and_events_round_trip() {
+        let mut st = idle_state();
+        st.status = StatusIndicator::Active { detail: Some("Voice ready".into()) };
+        st.elite_running = true;
+        st.system = Some("Sol".into());
+        st.ship = Some("Krait MkII".into());
+        st.route = Some(RouteSummary { next_system: "Alpha Centauri".into(), stop_number: 2, total_stops: 10 });
+        st.crash = true;
+        st.setup = Some("Finish setup: push-to-talk not set…".into());
+        st.update_ready = Some("Restart to update to 1.2.3".into());
+        st.active = true;
+
+        let cmds = [
+            HudCmd::Init,
+            HudCmd::ShowPopover { anchor: PopoverAnchor { x: 1850, y: 1060 }, state: st.clone() },
+            HudCmd::UpdatePopover { state: st },
+            HudCmd::HidePopover,
+            HudCmd::Quit,
+        ];
+        for cmd in cmds {
+            let json = serde_json::to_string(&cmd).unwrap();
+            let parsed: HudCmd = serde_json::from_str(&json).unwrap();
+            assert_eq!(parsed, cmd);
+        }
+
+        let events = [
+            HudEvent::Ready { pid: 4242 },
+            HudEvent::PopoverShown { x: 1612.0, y: 690.0, width: 300.0, height: 340.0 },
+            HudEvent::PopoverHidden { reason: DismissReason::Escape },
+            HudEvent::Action { id: "open".into() },
+            HudEvent::Unavailable { reason: "D3D11 init failed".into() },
+        ];
+        for ev in events {
+            let json = serde_json::to_string(&ev).unwrap();
+            let parsed: HudEvent = serde_json::from_str(&json).unwrap();
+            assert_eq!(parsed, ev);
+        }
+    }
+
+    #[test]
+    fn height_grows_strictly_with_optional_sections() {
+        let base = idle_state();
+        let h_base = popover_height(&base);
+
+        let mut with_ship = base.clone();
+        with_ship.elite_running = true;
+        with_ship.system = Some("Sol".into());
+        assert!(popover_height(&with_ship) > h_base);
+
+        let mut with_route = with_ship.clone();
+        with_route.route = Some(RouteSummary { next_system: "Sirius".into(), stop_number: 1, total_stops: 4 });
+        assert!(popover_height(&with_route) > popover_height(&with_ship));
+
+        let mut with_attn = with_route.clone();
+        with_attn.crash = true;
+        with_attn.setup = Some("Finish setup: push-to-talk not set…".into());
+        with_attn.update_ready = Some("Restart to update to 1.2.3".into());
+        with_attn.active = true;
+        assert!(popover_height(&with_attn) > popover_height(&with_route));
+    }
+
+    #[test]
+    fn popover_anchor_clamps_inside_work_area_across_dpi_and_taskbar_edges() {
+        let h = 280.0;
+        // 1. 100% DPI 1920x1080, bottom taskbar (work bottom = 1040), click bottom-right tray.
+        let (x, y) = popover_logical_origin(1850, 1060, 0, 0, 1920, 1040, 1.0, POPOVER_WIDTH, h);
+        assert_eq!(x, 1920.0 - POPOVER_WIDTH - WORK_AREA_MARGIN);
+        assert_eq!(y, 1040.0 - h - WORK_AREA_MARGIN);
+
+        // 2. 150% DPI 2560x1440, bottom taskbar (work bottom = 1380), click bottom-right tray.
+        let scale = 1.5;
+        let (x, y) = popover_logical_origin(2480, 1410, 0, 0, 2560, 1380, scale, POPOVER_WIDTH, h);
+        let work_w = 2560.0 / scale;
+        let work_h = 1380.0 / scale;
+        assert!((x - (work_w - POPOVER_WIDTH - WORK_AREA_MARGIN)).abs() < 0.01);
+        assert!((y - (work_h - h - WORK_AREA_MARGIN)).abs() < 0.01);
+        // Physical center must remain inside [0..2560, 0..1380] so GPUI never falls back to 1536x1095.
+        let phys_cx = (x + POPOVER_WIDTH / 2.0) * scale;
+        let phys_cy = (y + h / 2.0) * scale;
+        assert!((0.0..2560.0).contains(&phys_cx), "phys_cx={phys_cx}");
+        assert!((0.0..1380.0).contains(&phys_cy), "phys_cy={phys_cy}");
+
+        // 3. Top taskbar (work top = 40), click top-right tray.
+        let (x, y) = popover_logical_origin(1850, 20, 0, 40, 1920, 1080, 1.0, POPOVER_WIDTH, h);
+        assert_eq!(x, 1920.0 - POPOVER_WIDTH - WORK_AREA_MARGIN);
+        assert_eq!(y, 40.0 + WORK_AREA_MARGIN);
+
+        // 4. Negative-coordinate left monitor [-1920..0, 0..1040].
+        let (x, y) = popover_logical_origin(-100, 1060, -1920, 0, 0, 1040, 1.0, POPOVER_WIDTH, h);
+        assert_eq!(x, 0.0 - POPOVER_WIDTH - WORK_AREA_MARGIN);
+        assert_eq!(y, 1040.0 - h - WORK_AREA_MARGIN);
+
+        // 5. Invalid/zero scale falls back safely to 1.0.
+        let (x, y) = popover_logical_origin(1850, 1060, 0, 0, 1920, 1040, 0.0, POPOVER_WIDTH, h);
+        assert_eq!(x, 1920.0 - POPOVER_WIDTH - WORK_AREA_MARGIN);
+        assert_eq!(y, 1040.0 - h - WORK_AREA_MARGIN);
+    }
+}

@@ -27,6 +27,7 @@ FORBIDDEN = {
     "astromech-intent": {"astromech-input", "astromech-policy"},
     "astromech-data": {"astromech-input", "astromech-policy"},
     "astromech-api": {"astromech-input", "astromech-policy", "astromech-core"},
+    "astromech-hud": {"astromech-input", "astromech-policy", "astromech-core"},
 }
 # crates that must not depend on any workspace crate
 LEAVES = {"astromech-proto", "astromech-intent", "astromech-log"}
@@ -35,7 +36,7 @@ TOP = "astromech-app"
 # Tauri, its window and webview layers, and the webviews themselves.
 GONE = re.compile(r"^(tauri(-.*)?|wry|tao(-.*)?|webview2-com(-.*)?|webkit2gtk(-.*)?|@tauri-apps/.*)$")
 # Named like Tauri's but not part of it: the Windows toast notifications of notify-rust, which
-# only gpui pulls in (astromech-gpui-probe's optional `gpui` feature). No webview, no window.
+# only gpui pulls in (astromech-hud's and astromech-gpui-probe's optional `gpui` feature).
 NOT_TAURI = {"tauri-winrt-notification"}
 
 

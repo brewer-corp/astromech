@@ -8,6 +8,7 @@ from this one folder, so an install, a full update and a core update can't disag
 ships:
 
     astromech-core.exe          the app: core, tray, the page it serves (built with embed-assets)
+    astromech-hud.exe           GPUI 0.3 native HUD helper (tray popover, isolated from core)
     astromech-voice-worker.exe  speech, its own process (GPL-3.0, NOTICE.md)
     astromech-shell.exe         the forwarder old shortcuts and pins start (decision astromech-nade)
     starmap.db                  the star map preload
@@ -27,7 +28,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-EXES = ["astromech-core.exe", "astromech-voice-worker.exe", "astromech-shell.exe"]
+EXES = ["astromech-core.exe", "astromech-hud.exe", "astromech-voice-worker.exe", "astromech-shell.exe"]
 # In the repository, and as installed: LICENSE has been LICENSE.txt in every install so far.
 NOTICES = {"NOTICE.md": "NOTICE.md", "THIRD_PARTY.md": "THIRD_PARTY.md", "LICENSE": "LICENSE.txt",
            "COPYING-GPL-3.0.txt": "COPYING-GPL-3.0.txt"}  # fmt: skip
@@ -39,7 +40,7 @@ SHELL = ["astromech-window.exe", "LICENSE", "LICENSES.chromium.html", "version",
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--bin", type=Path, required=True, help="where the three executables were built (target/release)")
+    ap.add_argument("--bin", type=Path, required=True, help="where the executables were built (target/release)")
     ap.add_argument("--starmap", type=Path, required=True, help="the star map preload to ship as starmap.db")
     ap.add_argument("--shell", type=Path, help="a staged shell to copy, instead of staging one")
     ap.add_argument("--out", type=Path, required=True, help="the tree's folder; replaced if it is an earlier tree")

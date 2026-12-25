@@ -79,7 +79,8 @@ def pack(tree: Path, out: Path, version: str, notes: str) -> dict:
     refused = sorted({n.parts[0] for n in names if n.parts[0].lower() in REFUSED})
     if refused:
         raise SystemExit(f"refusing to pack {', '.join(refused)} from {tree}")
-    for need in ("astromech-core.exe", "shell/astromech-window.exe", "shell/version", str(SHELL_APP / "package.json")):
+    for need in ("astromech-core.exe", "astromech-hud.exe", "shell/astromech-window.exe", "shell/version",
+                 str(SHELL_APP / "package.json")):
         if PurePosixPath(need) not in names:
             raise SystemExit(f"{tree} is not an install tree: no {need} (scripts/stage-install.py makes one)")
     if PurePosixPath("uninstall.exe") not in names:
