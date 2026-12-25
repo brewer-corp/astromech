@@ -30,8 +30,10 @@ fn main() {
         serde_json::from_str::<Value>(&line).ok()
     };
     let Some(init) = next().filter(|l| l["cmd"] == "init") else { std::process::exit(2) };
-    // Chromium writes lines of its own to the shell's stdout; the supervisor passes over them.
-    println!("[1225/000000.000:INFO:fake_window.rs] not an event");
+    // Electron and Chromium write to the shell's stdout too, and not always whole lines; the
+    // supervisor passes over what isn't an event.
+    println!("\r\n[1225/000000.000:INFO:fake_window.rs] not an event");
+    print!("Fontconfig warning ");
     emit(&json!({"event": "ready", "pid": std::process::id()}));
     emit(&json!({"event": "page_loaded", "route": init["route"], "ms": 7}));
     let mut lingering = false;

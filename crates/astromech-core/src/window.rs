@@ -51,7 +51,7 @@ enum Cmd<'a> {
     Quit,
 }
 
-/// What the shell reports. Any other line on its stdout is ignored.
+/// What the shell reports. Anything else on its stdout is passed over.
 #[derive(Debug, Deserialize)]
 #[serde(tag = "event", rename_all = "snake_case")]
 enum Event {
@@ -309,7 +309,11 @@ impl Inner {
                 Err(e) if e.kind() == std::io::ErrorKind::InvalidData => continue,
                 Err(_) => break,
             };
-            let Ok(event) = serde_json::from_str::<Event>(&line) else { continue };
+            // From the first brace: Electron and Chromium write to this stdout too (a blank
+            // line at start on Windows), and not always whole lines.
+            let Some(event) = line.find('{').and_then(|at| serde_json::from_str::<Event>(&line[at..]).ok()) else {
+                continue;
+            };
             let mut live = self.live.lock().recover();
             let Some(l) = live.as_mut().filter(|l| Arc::ptr_eq(&l.child, child)) else { continue };
             match event {

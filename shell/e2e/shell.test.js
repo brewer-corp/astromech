@@ -154,7 +154,11 @@ function start(first) {
       parts.forEach(onLine);
     });
   };
-  lines(child.stdout, (line) => events.push(JSON.parse(line)));
+  // On Windows Electron writes a line of its own to stdout as it starts. The core's supervisor
+  // passes over whatever isn't an event, and so does this.
+  lines(child.stdout, (line) => {
+    if (line.includes("{")) events.push(JSON.parse(line.slice(line.indexOf("{"))));
+  });
   lines(child.stderr, (line) => {
     logged.push(line);
     log.push(line);
