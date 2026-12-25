@@ -3,13 +3,14 @@ schema: atelier.item
 schema_version: 3
 id: astromech-2mfo
 title: "Enabler: verify GPUI 0.3 on Windows WARP, cargo-deny, device-loss containment, Raw Input, and click-through popups"
-status: open
+status: building
 mission: astromech-p6lu
 labels:
 - enabler
 priority: high
 blocked_by: []
-implementers: []
+implementers:
+- thread:delegated-task:command%3Amcp%3A77f9c02d-5bc9-4c92-a889-c55aa3210361%3Adelegate-task%3Aimpl-astromech-2mfo-r1
 ready: null
 trivial: null
 caused_by: null
