@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-l7pn
 title: "Keep what the window saves across app starts: its localStorage is lost when the core's port changes"
-status: building
+status: in_review
 mission: astromech-p6lu
 labels: []
 priority: high
