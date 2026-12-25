@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-g5ba
 title: Build thin on-demand Electron desktop shell and stdin/stdout window supervisor
-status: in_review
+status: approved
 mission: astromech-p6lu
 labels:
 - feature
