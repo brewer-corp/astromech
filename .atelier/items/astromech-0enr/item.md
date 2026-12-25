@@ -2,15 +2,15 @@
 schema: atelier.item
 schema_version: 3
 id: astromech-0enr
-title: Update NSIS installer, signed updater, CI, and Windows smoke/cost harnesses
+title: Cut over from Tauri to tray-icon daemon + Electron shell with NSIS, updater, CI, and smoke/cost suites
 status: open
 mission: astromech-p6lu
 labels:
 - infra
 priority: high
 blocked_by:
-- astromech-swgv
-- astromech-4kli
+- astromech-ydr6
+- astromech-g5ba
 implementers: []
 ready: null
 trivial: null
