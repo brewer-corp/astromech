@@ -14,6 +14,7 @@ import { beforeEach, vi, type Mock } from "vitest";
 import { setup as plotSetup } from "../lib/plot.svelte";
 import { resetScale } from "../lib/scale.svelte";
 import { setTransport } from "../lib/transport";
+import { resetWindowState } from "../lib/windowState.svelte";
 import { resetFakeCore } from "../preview/fakecore";
 import { resetPreviewNeutron } from "../preview/shell";
 import { previewTransport } from "../preview/transport";
@@ -86,4 +87,5 @@ beforeEach(() => {
   resetPreviewNeutron();
   plotSetup.reset();
   resetScale();
+  resetWindowState();
 });

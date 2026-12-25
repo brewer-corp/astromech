@@ -94,16 +94,22 @@ impl WorldCore {
     /// [`WorldCore::start`], with `env` set for the core after the helper's own variables (a
     /// test that sets the proxy variables to check world mode ignores them).
     pub fn start_with_env(world: &Path, env: &[(&str, &str)]) -> Self {
-        Self::spawn(world, env, None)
+        Self::spawn(world, env, None, None)
     }
 
     /// [`WorldCore::start`], with the core's HTTP server serving the page in `assets`
     /// (`--assets-dir`).
     pub fn start_serving(world: &Path, assets: &Path) -> Self {
-        Self::spawn(world, &[], Some(assets))
+        Self::spawn(world, &[], Some(assets), None)
     }
 
-    fn spawn(world: &Path, env: &[(&str, &str)], assets: Option<&Path>) -> Self {
+    /// [`WorldCore::start`], keeping the world's working copy in `world_dir` across restarts
+    /// (`--world-dir`).
+    pub fn start_in(world: &Path, world_dir: &Path) -> Self {
+        Self::spawn(world, &[], None, Some(world_dir))
+    }
+
+    fn spawn(world: &Path, env: &[(&str, &str)], assets: Option<&Path>, world_dir: Option<&Path>) -> Self {
         let home = tempfile::Builder::new().prefix("astromech-test-home-").tempdir().expect("an empty home");
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_astromech-core"));
         for k in PROXY_VARS {
@@ -111,6 +117,9 @@ impl WorldCore {
         }
         if let Some(dir) = assets {
             cmd.arg("--assets-dir").arg(dir);
+        }
+        if let Some(dir) = world_dir {
+            cmd.arg("--world-dir").arg(dir);
         }
         let mut child = cmd
             .arg("--world")

@@ -25,6 +25,8 @@
   import Rail from "./modules/route/Rail.svelte";
   import { provideFollow } from "./modules/route/follow.svelte";
   import { scale, startScale } from "./lib/scale.svelte";
+  import { binds } from "./lib/store.svelte";
+  import { hydrateWindowState } from "./lib/windowState.svelte";
   import { at100, DOCK } from "./lib/ui/layout/layout";
 
   const DEFAULT = "now";
@@ -186,11 +188,13 @@
   }
 
   // DESIGN.md The Text Size Rule: the saved Text size, onboarding included. Asked again on each
-  // status poll until the core has answered (it may start after the window).
+  // status poll until the core has answered (it may start after the window), along with any
+  // remembered window state that wasn't hydrated before mount.
   $effect(() => {
     void status;
     // Only a read that restored the size settles it: a failed one is tried again on the next poll.
     void startScale().then((ok) => ok && (sized = true));
+    void hydrateWindowState().then((ok) => ok && binds.syncShown());
   });
 
   $effect(() => onRoute((r) => go(r)));

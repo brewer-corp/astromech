@@ -227,3 +227,34 @@ JSON lines (same proven pattern as `astromech-voice-worker.exe`):
      **LGPL-2.1 `ffmpeg.dll`**. Ship Electron's licence files alongside `shell/`, update
      `NOTICE.md` and `THIRD_PARTY.md`, and note the dynamically linked LGPL-2.1 `ffmpeg.dll`
      for Sumeet under `mission.md` Authority before tagging a release.
+
+---
+
+## Fork 7: Window state persistence across restarts & pre-cutover Tauri `localStorage` (`astromech-l7pn`)
+
+**Options:**
+- **A. Remember the HTTP port and ask the OS for it again on the next start.** Keeps
+  `localStorage` working when the port is free, but loses all saved window state whenever
+  another process takes the port or the Chromium profile is cleared.
+- **B. Persist window state in the core's data directory (`<data_dir>/ui-state.json`) via
+  `window_state` / `set_window_state` (Chosen).**
+
+**Decision:** **B.** The five window-saved choices (ship engineering plans, Odyssey suit picks,
+picked controller preset, Controller activity filter, route sidebar collapsed state) now live
+in `<data_dir>/ui-state.json`, written atomically by `astromech-core` with key/value/total
+size bounds (`crates/astromech-core/src/ui_state.rs`). The page hydrates them from the core on
+startup (`app/src/lib/windowState.svelte.ts`) and writes changes back over `POST /api/call`, so
+they survive ephemeral HTTP port changes on every core restart and cleared Chromium profiles.
+
+**Pre-cutover Tauri WebView2 `localStorage`:** **Reset once on the Tauri → Electron cutover
+upgrade, and called out explicitly in the cutover release notes.** Frozen `v1.0.0-alpha.6`
+(Tauri/WebView2) is already shipped and stores those five keys inside WebView2's Chromium
+LevelDB profile directory; parsing LevelDB internals out of WebView2's profile is undocumented
+and fragile, and no intermediate Tauri migration release is planned before the cutover
+(`astromech-0enr`). All core-owned data (`astromech.toml`, `astromech.sqlite`,
+`device-overrides.json`, `history.sqlite`, search filters, routes, text size, mic calibration,
+learned phrases) carries over untouched. The cutover release notes (`docs/releases/v*.md`) must
+note explicitly that upgrading from the Tauri alpha resets saved ship engineering plans,
+Odyssey suit picks, the picked controller preset, the Controller activity filter and the route
+sidebar's collapsed state once, and that from the cutover release onward they are stored in
+astromech's data folder (`ui-state.json`) and survive all future restarts and updates.

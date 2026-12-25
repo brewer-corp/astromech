@@ -2,7 +2,7 @@
 // rows show the planned grades; the Plan view shows what it costs. It lives with the page, so a
 // switch between the views keeps it, and each edit is evaluated once.
 import {
-  DEFAULT_ROLLS, dropShoppingList, evaluatePlan, savePlan, savedPlan, shareShoppingList,
+  DEFAULT_ROLLS, dropShoppingList, evaluatePlan, samePlan, savePlan, savedPlan, shareShoppingList,
   type Fitted, type Fleet, type Plan, type PlanResult, type Rolls, type Target,
 } from "../../lib/engineering";
 
@@ -55,7 +55,7 @@ export class ShipPlan {
   #seq = 0;
 
   constructor(fleet: () => Fleet | null, shipId: () => number | undefined) {
-    // A new ship (or the first load): restore its plan.
+    // A new ship (or the first load, or saved window state arriving): restore its plan.
     $effect(() => {
       const id = shipId();
       if (id === undefined) {
@@ -63,8 +63,9 @@ export class ShipPlan {
         this.result = null;
         return;
       }
-      if (this.plan?.ship_id === id) return;
-      this.plan = savedPlan(id);
+      const next = savedPlan(id);
+      if (this.plan && samePlan(this.plan, next) && this.plan.rolls.every((r, i) => r === next.rolls[i])) return;
+      this.plan = next;
       this.result = null;
       this.failed = null;
     });

@@ -35,7 +35,6 @@ async function hero(label: string): Promise<string> {
 
 beforeEach(() => {
   location.hash = "#/engineering";
-  localStorage.clear();
   headlines = structuredClone(ships.headlines) as unknown as Record<string, Headline>;
   fleet = structuredClone(ships.fleet) as unknown as Fleet;
   headlinesFail = null;

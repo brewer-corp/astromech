@@ -7,6 +7,7 @@ import App from "./App.svelte";
 import { clearRoute, followRoute } from "./lib/route";
 import { resetScale, setTextSize, STEPS } from "./lib/scale.svelte";
 import { DOCK } from "./lib/ui/layout/layout";
+import { getWindowState, setWindowState } from "./lib/windowState.svelte";
 import { answer, idle, previewAnswer, startPreview, watch } from "./test/transport";
 
 const stationsSpy = watch("stations_nearby");
@@ -204,7 +205,6 @@ describe("route sidebar in the frame", () => {
   // DESIGN.md Route sidebar. The test window is 1200 x 800, below the dock width; the docked
   // cases widen it. The preview commander is in Sol.
   const WIDE = 1920;
-  beforeEach(() => localStorage.removeItem("astromech.routeCollapsed"));
   /** The preview under `query`, on the Materials page. */
   const preview = (query: string) => {
     startPreview(query);
@@ -354,7 +354,7 @@ describe("route sidebar in the frame", () => {
     await fireEvent.click(side.getByRole("button", { name: "Collapse the route to a strip" }));
     expect(await screen.findByRole("navigation", { name: "No route" })).toBeTruthy();
     expect(sidebar()).toBeNull();
-    expect(localStorage.getItem("astromech.routeCollapsed"), "folding an empty sidebar keeps no choice").not.toBe("1");
+    expect(getWindowState("astromech.routeCollapsed"), "folding an empty sidebar keeps no choice").not.toBe("1");
 
     // The palette's Route asks for it again (on a page that has finished loading, which would
     // otherwise take the focus).
@@ -420,7 +420,7 @@ describe("route sidebar in the frame", () => {
     cleanup();
 
     // Docked and folded: an old link followed inside the window unfolds it, and the page stays.
-    localStorage.setItem("astromech.routeCollapsed", "1");
+    setWindowState("astromech.routeCollapsed", "1");
     await page.viewport(WIDE, 1080);
     location.hash = "#/trade";
     render(App);
@@ -432,7 +432,7 @@ describe("route sidebar in the frame", () => {
   });
 
   it("opens the sidebar for the palette's Route entry, and keeps the page", async () => {
-    localStorage.setItem("astromech.routeCollapsed", "1");
+    setWindowState("astromech.routeCollapsed", "1");
     await page.viewport(WIDE, 1080);
     preview("/?core=ready&route=exact");
     render(App);
@@ -504,20 +504,20 @@ describe("route sidebar in the frame", () => {
       await page.viewport(width, 1000);
       await waitFor(() => expect(panel.classList.contains("stacked"), `${step} %: below the rows at ${width} px`).toBe(true));
       expect(split.getBoundingClientRect().width, `${step} %: the column no wider than the docked one less the slack`).toBeLessThanOrEqual(target + 1);
-      localStorage.removeItem("astromech.routeCollapsed");
+      setWindowState("astromech.routeCollapsed", null);
       cleanup();
     }
   });
 
   it("goes back to full rows when the window widens after they went compact, at 160 percent with the sidebar folded", async () => {
     // The rows' width once compact must not decide whether they stay compact (astromech-rhn3).
-    localStorage.setItem("astromech.routeCollapsed", "1");
+    setWindowState("astromech.routeCollapsed", "1");
     const { table, panel } = await selected("sell/painite", 160, 1100);
     await waitFor(() => expect(table.classList.contains("compact"), "compact in a 1,100 px window").toBe(true));
     await page.viewport(2130, 1000);
     await waitFor(() => expect(panel.classList.contains("stacked"), "the panel beside the rows at 2,130 px").toBe(false));
     await waitFor(() => expect(table.classList.contains("compact"), "full rows again at 2,130 px").toBe(false));
-    localStorage.removeItem("astromech.routeCollapsed");
+    setWindowState("astromech.routeCollapsed", null);
   });
 });
 

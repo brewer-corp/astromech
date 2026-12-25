@@ -18,6 +18,7 @@
   import BindDialog from "../../lib/ui/BindDialog.svelte";
   import PresetPicker from "../../lib/ui/PresetPicker.svelte";
   import { previewOption } from "../../lib/transport";
+  import { getWindowState, setWindowState } from "../../lib/windowState.svelte";
   import { scale } from "../../lib/scale.svelte";
 
   type Act = { id: string; title: string; actions: { id: string; important: boolean; alternatives: string[] }[] };
@@ -36,7 +37,7 @@
   let w = $state(1180);
   /** "all" or an activity id. */
   const ACTIVITY_KEY = "astromech.activity";
-  let actId = $state(previewOption("activity") ?? localStorage.getItem(ACTIVITY_KEY) ?? "all");
+  const actId = $derived(getWindowState(ACTIVITY_KEY) ?? previewOption("activity") ?? "all");
   const act = $derived(acts.find((a) => a.id === actId));
   let bind = $state<{ row: Row; slot: string } | null>(null);
   /** The action whose detail is open. */
@@ -66,8 +67,7 @@
     return r.slots.find((s) => s.slot === "Primary" && !bound(s)) ? "Primary" : "Secondary";
   }
   function choose(id: string) {
-    actId = id;
-    localStorage.setItem(ACTIVITY_KEY, id);
+    setWindowState(ACTIVITY_KEY, id);
     picked = null;
     selId = null;
   }

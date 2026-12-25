@@ -44,7 +44,7 @@ export const topics: Record<string, (handler: (payload: unknown) => void) => () 
   neutron_download: pushed("neutron_download"),
 };
 
-/** What a remembered choice starts as in the preview, by its localStorage key. */
+/** What a remembered choice starts as in the preview, by its window-state key. */
 function storedDefault(name: string): string | null {
   if (name === "astromech.odyssey.picks") return fakeScenario() === "empty" ? null : JSON.stringify(odysseySample.picks);
   if (name === `astromech.engineering.plan.${engineeringSample.plan_input.ship_id}`) return JSON.stringify(engineeringSample.plan_input);

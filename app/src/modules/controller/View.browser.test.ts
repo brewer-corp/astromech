@@ -1,10 +1,12 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { render, screen, fireEvent, within, cleanup } from "@testing-library/svelte";
 import catalog from "../../../../data/catalog/activities.json";
 import fixture from "../../preview/fixtures/sample.json";
 import { maps } from "../../lib/devices";
 import type { Row } from "../../lib/binds";
 import { binds } from "../../lib/store.svelte";
+import { flushWindowState, hydrateWindowState, resetWindowState } from "../../lib/windowState.svelte";
+import "../../test/transport";
 import View from "./View.svelte";
 
 const rows = (fixture.view.groups as unknown as { rows: Row[] }[]).flatMap((g) => g.rows);
@@ -20,8 +22,6 @@ const onOtherOnly = (ids: Set<string>) =>
   rows.filter((r) => ids.has(r.id) && !r.slots.some((s) => s.device === device && s.key) && r.slots.some((s) => s.device === other && s.key));
 
 describe("My controller", () => {
-  beforeEach(() => localStorage.clear());
-
   it("lists every binding on the device under All", async () => {
     render(View);
     await screen.findByText(onDevice[0]!.name, { selector: ".n" });
@@ -127,12 +127,18 @@ describe("My controller", () => {
     await fireEvent.click(screen.getByRole("button", { name: trading.title }));
     expect(screen.getByRole("heading", { name: `${trading.title} on this stick` })).toBeTruthy();
 
-    cleanup(); // the window is reloaded: a new page, the same browser storage
+    cleanup(); // the window is reloaded: fresh page cache, hydrated back from the core
+    await flushWindowState();
+    resetWindowState();
+    await hydrateWindowState();
     render(View);
     expect(await screen.findByRole("heading", { name: `${trading.title} on this stick` })).toBeTruthy();
 
     await fireEvent.click(screen.getByRole("button", { name: "All" }));
     cleanup();
+    await flushWindowState();
+    resetWindowState();
+    await hydrateWindowState();
     render(View);
     expect(await screen.findByRole("heading", { name: "Everything on this stick" })).toBeTruthy();
   });

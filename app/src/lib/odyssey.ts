@@ -1,7 +1,7 @@
 /**
  * Odyssey on-foot micro-resources: the ShipLocker/Backpack inventory, on-foot engineers, and
  * what picked suit/weapon upgrades and modifications need (astromech-odyssey, in the core).
- * Picks are kept in localStorage. Outside the app only the sample picks have a shopping list.
+ * Picks are kept by the core's window state. Outside the app only the sample picks have a shopping list.
  */
 import type { ModRef } from "./api/types/ModRef";
 import type { OdysseyView } from "./api/types/OdysseyView";
@@ -9,6 +9,7 @@ import type { OwnedGear } from "./api/types/OwnedGear";
 import type { Pick } from "./api/types/Pick";
 import type { Shopping } from "./api/types/Shopping";
 import { call, previewOption } from "./transport";
+import { getWindowState, setWindowState } from "./windowState.svelte";
 
 export type Category = "goods" | "assets" | "data" | "consumables";
 
@@ -86,11 +87,11 @@ function picksFrom(raw: string | null): Pick[] | null {
 
 /** The picks kept here, else (the browser preview) the sample's. */
 export function savedPicks(): Pick[] {
-  return picksFrom(localStorage.getItem(KEY)) ?? picksFrom(previewOption(KEY)) ?? [];
+  return picksFrom(getWindowState(KEY)) ?? picksFrom(previewOption(KEY)) ?? [];
 }
 
 export function savePicks(picks: Pick[]): void {
-  localStorage.setItem(KEY, JSON.stringify(picks));
+  setWindowState(KEY, JSON.stringify(picks));
 }
 
 export function hasPick(picks: Pick[], p: Pick): boolean {

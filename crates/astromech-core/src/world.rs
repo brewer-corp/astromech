@@ -413,9 +413,32 @@ impl app::Ui for WorldUi {
     }
 }
 
-/// A world, copied into its temp directory, and the state its fakes share.
+/// The world's working directory: a fresh temp directory removed on quit, or a caller-owned
+/// folder (`--world-dir`) kept across restarts.
+enum Root {
+    Temp(tempfile::TempDir),
+    Keep(PathBuf),
+}
+
+impl Root {
+    fn path(&self) -> &Path {
+        match self {
+            Self::Temp(d) => d.path(),
+            Self::Keep(p) => p,
+        }
+    }
+
+    fn close(self) -> std::io::Result<()> {
+        match self {
+            Self::Temp(d) => d.close(),
+            Self::Keep(_) => Ok(()),
+        }
+    }
+}
+
+/// A world, copied into its working directory, and the state its fakes share.
 pub struct World {
-    dir: tempfile::TempDir,
+    dir: Root,
     observed: Arc<Observed>,
     /// The running processes' exe names the game watch sees.
     processes: Arc<Mutex<Vec<String>>>,
@@ -439,14 +462,30 @@ impl World {
     /// Copy the world in `src` to a fresh temp directory, and point its config's folders there.
     /// `record`: record mode's file (`--record-net`).
     pub fn load(src: &Path, record: Option<&Path>) -> Result<Self> {
+        Self::load_in(src, record, None)
+    }
+
+    /// Load the world in `src` into `keep` (creating and seeding it on first run, reusing it on
+    /// restart) or a fresh temp directory when `keep` is `None`.
+    pub fn load_in(src: &Path, record: Option<&Path>, keep: Option<&Path>) -> Result<Self> {
         anyhow::ensure!(src.is_dir(), "no world folder at {}", src.display());
         let script = match std::fs::read_to_string(src.join(script::FILE)) {
             Ok(t) => Some(script::Script::parse(&t, src)?),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
             Err(e) => return Err(e).context("reading world.jsonl"),
         };
-        let dir =
-            tempfile::Builder::new().prefix("astromech-world-").tempdir().context("making the world's temp folder")?;
+        let dir = match keep {
+            Some(p) => {
+                std::fs::create_dir_all(p).with_context(|| format!("creating {}", p.display()))?;
+                Root::Keep(p.to_path_buf())
+            }
+            None => Root::Temp(
+                tempfile::Builder::new()
+                    .prefix("astromech-world-")
+                    .tempdir()
+                    .context("making the world's temp folder")?,
+            ),
+        };
         // At the header's start; with no steps, at the real time, so the world's seed files are
         // as old as they are on disk.
         #[allow(clippy::disallowed_methods)]
@@ -493,7 +532,10 @@ impl World {
             ui,
             tray,
         };
-        copy_dir(src, &w.world()).with_context(|| format!("copying the world {}", src.display()))?;
+        let fresh = !w.world().exists();
+        if fresh {
+            copy_dir(src, &w.world()).with_context(|| format!("copying the world {}", src.display()))?;
+        }
         let secrets = match std::fs::read_to_string(w.world().join("secrets.json")) {
             Ok(t) => serde_json::from_str::<std::collections::BTreeMap<String, String>>(&t)
                 .context("secrets.json: expected {\"name\": \"value\", …}")?
@@ -508,7 +550,9 @@ impl World {
         for d in ["exe", "local", "data", "models", "elite"] {
             std::fs::create_dir_all(w.root().join(d))?;
         }
-        w.write_config()?;
+        if fresh {
+            w.write_config()?;
+        }
         Ok(Self { secrets, ..w })
     }
 
@@ -721,8 +765,15 @@ const NO_WAIT: astromech_data::spansh::Polling =
 
 /// Run the core in the world at `src` until `quit`. Returns the exit code. `record`: record
 /// mode's file (`--record-net`). `assets`: the page its HTTP server serves (`--assets-dir`).
-pub fn run(src: &Path, session: crate::session::Opts, record: Option<&Path>, assets: crate::http::Assets) -> i32 {
-    match serve(src, session, record, assets) {
+/// `world_dir`: optional caller-owned folder kept across restarts (`--world-dir`).
+pub fn run(
+    src: &Path,
+    session: crate::session::Opts,
+    record: Option<&Path>,
+    assets: crate::http::Assets,
+    world_dir: Option<&Path>,
+) -> i32 {
+    match serve(src, session, record, assets, world_dir) {
         Ok(()) => 0,
         Err(e) => {
             eprintln!("world mode: {e:#}");
@@ -731,9 +782,15 @@ pub fn run(src: &Path, session: crate::session::Opts, record: Option<&Path>, ass
     }
 }
 
-fn serve(src: &Path, session: crate::session::Opts, record: Option<&Path>, assets: crate::http::Assets) -> Result<()> {
+fn serve(
+    src: &Path,
+    session: crate::session::Opts,
+    record: Option<&Path>,
+    assets: crate::http::Assets,
+    world_dir: Option<&Path>,
+) -> Result<()> {
     assets.check().map_err(anyhow::Error::msg)?;
-    let world = World::load(src, record)?;
+    let world = World::load_in(src, record, world_dir)?;
     let b = world.boundaries();
     let app_dir = b.paths.app_dir().to_path_buf();
     crate::logging::init(&b.paths.log_dir(), false);

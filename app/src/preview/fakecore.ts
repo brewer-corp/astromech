@@ -125,6 +125,9 @@ interface State {
 }
 
 let state: State | null = null;
+/** Persisted window choices (`window_state` / `set_window_state`), kept outside `State` so the
+ * preview without `?core=` answers them too; cleared by `resetFakeCore`. */
+let uiState: Record<string, string> = {};
 
 /** A few of the core's ores (crates/astromech-announce/src/prospector.rs `ORES`). */
 const PROSPECTOR_NAMES: Record<string, string> = { lowtemperaturediamond: "Low Temperature Diamonds", painite: "Painite", platinum: "Platinum" };
@@ -538,6 +541,7 @@ function s(): State {
 /** Start over (tests). */
 export function resetFakeCore(): void {
   state = null;
+  uiState = {};
 }
 
 function chosen(st: State): string | null {
@@ -736,6 +740,13 @@ export const coreHandlers: CoreHandlers = {
     st.textSize = args.text_size;
     return applies();
   },
+  window_state: () => ({ ok: true, entries: { ...uiState } }),
+  set_window_state: (_st, { key, value }) => {
+    if (!key) return { ok: false, error: "window state key cannot be empty" };
+    if (value === null) delete uiState[key];
+    else uiState[key] = value;
+    return { ok: true };
+  },
   voice_preview: (st) => {
     if (!st.models) return { ok: false, error: "download the speech models first (Speech models, above)" };
     st.previews.push(st.voice.speaker);
@@ -840,6 +851,13 @@ const NO_CORE: Partial<Pick<Handlers, CoreCmd>> = {
   voice_test_stop: () => fakeCall("voice_test_stop"),
   learned_phrases: () => fakeCall("learned_phrases"),
   learned_forget: (args) => fakeCall("learned_forget", args),
+  window_state: () => ({ ok: true, entries: { ...uiState } }),
+  set_window_state: ({ key, value }) => {
+    if (!key) return { ok: false, error: "window state key cannot be empty" };
+    if (value === null) delete uiState[key];
+    else uiState[key] = value;
+    return { ok: true };
+  },
 };
 
 /** A core command as the browser preview answers it: the fake core in the URL's scenario, or with
