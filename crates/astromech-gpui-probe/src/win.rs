@@ -12,7 +12,7 @@ use gpui::{
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::Receiver;
@@ -275,7 +275,7 @@ fn wide(s: &str) -> Vec<u16> {
 }
 
 fn hwnd_from_window(window: &Window) -> Result<HWND, String> {
-    let handle = window.window_handle().map_err(|e| format!("HasWindowHandle failed: {e}"))?;
+    let handle = HasWindowHandle::window_handle(window).map_err(|e| format!("HasWindowHandle failed: {e}"))?;
     match handle.as_raw() {
         RawWindowHandle::Win32(h) => Ok(h.hwnd.get() as HWND),
         other => Err(format!("unexpected raw window handle: {other:?}")),
