@@ -3,14 +3,15 @@ schema: atelier.item
 schema_version: 3
 id: astromech-g5ba
 title: Build thin on-demand Electron desktop shell and stdin/stdout window supervisor
-status: open
+status: building
 mission: astromech-p6lu
 labels:
 - feature
 priority: high
 blocked_by:
 - astromech-ydr6
-implementers: []
+implementers:
+- thread:delegated-task:command%3Amcp%3A77f9c02d-5bc9-4c92-a889-c55aa3210361%3Adelegate-task%3Aimpl-astromech-g5ba-r1
 ready: null
 trivial: null
 caused_by: null
