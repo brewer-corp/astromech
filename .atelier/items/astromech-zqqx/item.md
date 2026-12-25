@@ -4,7 +4,7 @@ schema_version: 3
 id: astromech-zqqx
 title: Preview with ?core=empty shows every engineer locked; the real core shows the starting engineers as known
 status: ready
-mission: astromech-xajc
+mission: null
 labels:
 - tooling
 - size-s
