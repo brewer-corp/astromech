@@ -49,3 +49,7 @@ Swept all 40 pages of the running browser preview at 2560 x 1440 (145%) and 3840
 - Fixed singular/plural counts in `exploration/View.svelte` (`11 bodies in 1 system`), Materials `min` width calculation for Raw and On foot/Other (`materials/View.svelte`), duplicate reported value on single-species Biology rows (`exobiology/View.svelte`), and spacing + `Need` Prose Grey colour in `engineering/ModulePanel.svelte`.
 - Updated `scripts/check-release-notes.py` to read `.atelier/items/*/item.md`, added `scripts/test_check_release_notes.py`, and wired it into `.github/workflows/ci.yml`.
 - Verified: `pnpm lint`, `pnpm check`, `pnpm build`, `pnpm test` (100/100 files, 922/922 tests), `check-dist.py`, `check-guide.py`, `check-deps.py`, `test_check_release_notes.py`, `test_gen_eddn_outfitting.py`, `cargo test -p astromech-eddn --locked`, and before/after screenshots at 2560 x 1440 (0 sideways/clipped/overlaps/small/contrast/far).
+
+### Responses
+
+- 1-6zg4.1: fixed in 62e174029921b32881fbbc18177f01658a65201a
