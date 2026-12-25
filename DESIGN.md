@@ -838,8 +838,8 @@ and of two mockups, Variant B.
 - **The dock width** is the narrowest window at which every List with detail page (the Places
   finders, each with a row selected) keeps its full rows clear of its side panel beside the
   sidebar. The widest finder row sets it: Mining hotspots, whose own group is text and which has
-  a trip (856 px; Sell's grouped row is 672). astromech-7obs measured it at every Text size step:
-  1,659 px at 100 percent (103.69rem), 1,655 at 180, so a 1920 x 1080 display at 100 and 115
+  a trip (864 px with its detail chevron; Sell's grouped row is 680). Measured at every Text size step:
+  1,667 px at 100 percent (104.19rem), so a 1920 x 1080 display at 100 and 115
   percent and a 2560 x 1440 one at its 145 percent all dock. It is `DOCK` in
   `app/src/lib/ui/layout/layout.ts`, and a browser test fails when any finder's row outgrows it.
 
@@ -1293,6 +1293,10 @@ XL, Orange Lit (the panel's one main value), facts in Prose Grey with Label Grey
 Prose Grey, actions as the primary button and text actions. *Why:* the game's right-hand detail
 panel (white item name, its facts, the key price brightest) and the Controls "About this
 setting" panel.
+
+A row that opens a side panel (Ships Loadout and Plan, Stored modules, Suits, System, and Places
+finders inside List with detail) carries a quiet 12 px right-pointing chevron at its trailing end:
+Label Grey at rest, Orange Mid on hover, Orange Lit when selected. Read-only rows carry none.
 
 ### States
 

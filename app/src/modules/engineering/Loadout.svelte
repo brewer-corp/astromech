@@ -1,10 +1,10 @@
 <script lang="ts" module>
   /**
    * The width of one group of rows, in px at 100 percent Text size: class 40, name 240, grade 76,
-   * blueprint 256, three 12 px gaps and 12 px padding each side (the grid below, in rem). Beside
-   * the side panel the loadout needs at least this, or the panel goes below it.
+   * blueprint 256, detail chevron 12, four 12 px gaps and 12 px padding each side (the grid below,
+   * in rem). Beside the side panel the loadout needs at least this, or the panel goes below it.
    */
-  export const ROW_MIN = 672;
+  export const ROW_MIN = 696;
   /** Two groups side by side, 48 px apart. */
   const TWO = ROW_MIN * 2 + 48;
 </script>
@@ -17,6 +17,7 @@
   // module never moves the rows.
   import { besidePanel } from "../../lib/ui/layout/layout";
   import { useDetail } from "../../lib/ui/layout/detail.svelte";
+  import Glyph from "../../lib/ui/Glyph.svelte";
   import Hexes from "../../lib/ui/Hexes.svelte";
   import { loadoutGroups, type Fitted, type Fleet, type Ship } from "../../lib/engineering";
   import { maxGrade, type ShipPlan } from "./plan.svelte";
@@ -74,6 +75,7 @@
                 <span class="bp">
                   {#if m.engineering}{m.engineering.blueprint_name}{#if m.engineering.experimental_name}<span class="x">· {m.engineering.experimental_name}</span>{/if}{/if}{#if gr.other}<span class="x planned">→ {gr.other} G{gr.otherGrade}</span>{/if}
                 </span>
+                <span class="go" aria-hidden="true"><Glyph name="chevron" size={12} /></span>
               </button>
             {/each}
           </div>
@@ -93,7 +95,7 @@
      Selected row). Grades are the engineer hexagons (DESIGN.md Engineer rank and blueprint grade). */
   .row {
     all: unset; box-sizing: border-box; cursor: pointer;
-    display: grid; grid-template-columns: 2.5rem 15rem 4.75rem 16rem; column-gap: var(--sp-3); align-items: center;
+    display: grid; grid-template-columns: 2.5rem 15rem 4.75rem 16rem 0.75rem; column-gap: var(--sp-3); align-items: center;
     min-height: var(--row); padding: var(--sp-1) var(--sp-3); outline: 1px solid var(--line); outline-offset: -1px;
   }
   .row:hover { background: var(--row-hover); }
@@ -101,6 +103,9 @@
   .row.sel, .row.sel:hover { background: var(--surface-hi); }
   .row.sel .name { color: var(--text-hi); }
   .row.sel .cls, .row.sel .bp { color: var(--options-grey); }
+  .go { display: inline-flex; align-items: center; justify-content: center; color: var(--label-grey); transform: rotate(-90deg); }
+  .row:hover .go { color: var(--orange-mid); }
+  .row.sel .go { color: var(--orange-lit); }
   .bp { color: var(--prose); }
   .x { margin-left: var(--sp-1); }
   /* A plan for another blueprint: Orange Mid, as a planned grade not reached (DESIGN.md's list). */

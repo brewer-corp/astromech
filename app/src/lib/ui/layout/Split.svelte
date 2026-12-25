@@ -5,6 +5,7 @@
   // panel that sits below the content into view, since it may be off screen.
   import type { Snippet } from "svelte";
   import { at100, besidePanel, stacks } from "./layout";
+  import PanelBoundary from "./PanelBoundary.svelte";
   import { scale } from "../../scale.svelte";
 
   let {
@@ -54,7 +55,7 @@
 <div class="split" class:side bind:clientWidth={width}>
   <div class="content">{@render children()}</div>
   {#if panel}
-    <aside class:stacked bind:this={aside} aria-label={label}>{@render panel()}</aside>
+    <aside class:stacked bind:this={aside} aria-label={label}><PanelBoundary>{@render panel()}</PanelBoundary></aside>
   {/if}
 </div>
 

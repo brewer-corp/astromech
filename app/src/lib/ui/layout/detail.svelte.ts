@@ -27,3 +27,8 @@ export function provideDetail(): Detail {
 export function useDetail(): Detail | undefined {
   return getContext<Detail | undefined>(KEY);
 }
+
+/** Shadow any outer ListDetail context for content rendered inside a side panel. */
+export function clearDetail(): void {
+  setContext(KEY, undefined);
+}

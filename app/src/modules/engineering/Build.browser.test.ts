@@ -266,6 +266,10 @@ describe("the Plan view", () => {
     const panel = await screen.findByRole("complementary", { name: "Details" });
     expect(within(panel).getByRole("heading", { level: 3, name })).toBeTruthy();
     expect(within(panel).getByText(/^Used by:/)).toBeTruthy();
+    // A SearchKit rendered inside the side panel (Nearby) must not pick up the page's ListDetail
+    // context, so its rows stay non-selectable with no detail chevron.
+    const results = await within(panel).findByRole("table", { name: "Results" });
+    expect(results.querySelectorAll("button.pick, .go").length).toBe(0);
     await fireEvent.click(first);
     expect(screen.queryByRole("complementary", { name: "Details" })).toBeNull();
   });

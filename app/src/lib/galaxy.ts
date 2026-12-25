@@ -5,7 +5,7 @@
 import type { Nearby } from "./api/types/Nearby";
 import type { NearbyHit } from "./api/types/NearbyHit";
 import { call } from "./transport";
-import { figure, type Filters, type Origin, type Results } from "./search";
+import { figure, jumpsFigure, jumpsUnit, type Filters, type Origin, type Results } from "./search";
 
 export type { Faction } from "./api/types/Faction";
 export type { NearbyHit } from "./api/types/NearbyHit";
@@ -83,7 +83,8 @@ export function ago(iso: string | null, now = Date.now()): string {
   return `${Math.round(s / 86400)} d ago`;
 }
 
-/** "3 jumps" (exact) or "~3 jumps" (straight-line estimate). */
+/** "3 jumps" (exact) or "~3 jumps" (straight-line estimate); 0 jumps is never an estimate. */
 export function jumps(n: number, exact: boolean): string {
-  return `${exact ? "" : "~"}${n} jump${n === 1 ? "" : "s"}`;
+  const f = jumpsFigure({ jumps: n, exact });
+  return `${f} ${jumpsUnit(f)}`;
 }

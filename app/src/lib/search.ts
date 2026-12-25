@@ -62,6 +62,8 @@ export interface Column {
   at?: "qual" | "row";
   /** The fact is a market's tonnes (Row.volume), drawn after the demand bars. */
   bars?: boolean;
+  /** In the side panel, put the head before the value ("takes all 600 t") instead of after ("13,884 t demand"). */
+  prefix?: boolean;
   /** How the summary line names a value every row shares ("Metallic rings"); default "<head>: <value>". */
   same?: (value: string) => string;
 }
@@ -195,9 +197,9 @@ export interface Cell {
 
 const DASH: Cell = { value: "—" };
 
-/** "~3" for a straight-line estimate, "3" for a route over known stars. */
+/** "~3" for a straight-line estimate, "3" for a route over known stars; 0 jumps is never an estimate. */
 export function jumpsFigure(r: Pick<Row, "jumps" | "exact">): string {
-  return `${r.exact ? "" : "~"}${figure(r.jumps)}`;
+  return `${r.exact || r.jumps === 0 ? "" : "~"}${figure(r.jumps)}`;
 }
 
 /** "jump" or "jumps" after a jumps figure. */

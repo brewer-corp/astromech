@@ -54,6 +54,7 @@
   import Button from "./Button.svelte";
   import Failure from "./Failure.svelte";
   import FollowNoteLine from "./FollowNote.svelte";
+  import Glyph from "./Glyph.svelte";
   import IconButton from "./IconButton.svelte";
   import OriginInput from "./OriginInput.svelte";
   import SearchFilters from "./SearchFilters.svelte";
@@ -295,9 +296,10 @@
   /** Without a side panel the trip's second line also holds the report's age ("18.8 ly · 12 d old"). */
   const ageOnRow = $derived(!detail && !res?.undated);
   /** The groups' widths in px at 100 percent Text size (DESIGN.md Lookup result row): ranked value, place, own, trip, actions. */
-  /** Where the trip line holds the age too ("1,426.2 ly · 2,070 d old"), its track is 168 px, else 136 or 96. */
+  /** Where the trip line holds the age too ("1,426.2 ly · 2,070 d old"), its track is 168 px, else 136 or 96.
+   * Rows inside a ListDetail include a 12 px trailing chevron beside the action buttons (72 px vs 64 px). */
   const widths = $derived(
-    [ageOnRow && !g?.trip ? 168 : 136, 280, g?.own.length ? (ownText ? 160 : 112) : 0, g?.trip ? (ageOnRow ? 168 : 96) : 0, 64].filter(Boolean),
+    [ageOnRow && !g?.trip ? 168 : 136, 280, g?.own.length ? (ownText ? 160 : 112) : 0, g?.trip ? (ageOnRow ? 168 : 96) : 0, detail ? 72 : 64].filter(Boolean),
   );
   /** The narrowest the full row fits in, in px at 100 percent Text size (its groups, their gaps and its padding); below this, only the first lines stay. */
   const fits = $derived(widths.reduce((n, w) => n + w, 0) + 24 * (widths.length - 1) + 24);
@@ -316,13 +318,13 @@
   const folded = $derived(compact && !detail && !!(g?.own.length || g?.trip));
   const template = $derived(
     compact
-      ? "max-content minmax(0, 1fr) 4rem"
+      ? `max-content minmax(0, 1fr) ${detail ? "4.5rem" : "4rem"}`
       : [
           ageOnRow && !g?.trip ? "10.5rem" : "8.5rem",
           "minmax(17.5rem, 25rem)",
           ...(g?.own.length ? [ownText ? "minmax(10rem, 15rem)" : "7rem"] : []),
           ...(g?.trip ? [ageOnRow ? "10.5rem" : "6rem"] : []),
-          "4rem",
+          detail ? "4.5rem" : "4rem",
         ].join(" "),
   );
   /** The ranked value's group head: "Price · demand", or "Trip" where jumps rank the list. */
@@ -429,7 +431,7 @@
       {#if r.station}<StationKind type={r.station_type} /><span>{r.station_type ? `${r.station_type} in` : "In"}</span> <SystemChip name={r.system} />{:else}<SystemChip name={r.system} icon />{/if}
     </p>
     <p class="pmain"><span class="v">{top}</span><span class="unit type-unit">{res.main ? (res.main.unit ?? "") : jumpsUnit(top)}</span></p>
-    {#if g?.qual}<p class="pqual">{@render fact(g.qual, r)}<span class="unit type-unit">{g.qual.head.toLowerCase()}</span></p>{/if}
+    {#if g?.qual}<p class="pqual">{#if g.qual.prefix}<span class="unit type-unit prefix">{g.qual.head.toLowerCase()}</span>{/if}{@render fact(g.qual, r)}{#if !g.qual.prefix}<span class="unit type-unit">{g.qual.head.toLowerCase()}</span>{/if}</p>{/if}
     <dl class="pfacts">
       {#each panelFacts(res, r, now).filter((f) => f.head !== g?.qual?.head) as f (f.head)}
         <dt>{f.head}</dt>
@@ -532,9 +534,10 @@
                   {@render tripLine(r)}
                 </span>
               {/if}
-              <span class="acts" role="cell">
+              <span class="acts" class:with-go={!!detail} role="cell">
                 <IconButton icon="add-stop" label={`Add ${r.system} as a stop`} tip={`Add ${r.system} as the next stop`} onclick={() => void add(r)} />
                 <IconButton icon="destination" label={`Set ${r.system} as the destination`} tip={`Set ${r.system} as the destination (replaces the route, which Resume brings back)`} onclick={() => void destination(r)} />
+                {#if detail}<span class="go" aria-hidden="true"><Glyph name="chevron" size={12} /></span>{/if}
               </span>
               {#if folded && g}
                 <!-- Compact with no side panel: the groups that don't fit fold into a third line under the place. -->
@@ -563,7 +566,7 @@
         </p>
       {/if}
       {#if noteAt === "list"}<FollowNoteLine bind:note={goNote} />{/if}
-      <p class="line foot">At {figure(res.range, 1)} ly per jump · {res.source}, {ago(res.fetched)}{res.rows.some((r) => !r.exact) ? " · ~ = straight-line estimate" : ""}</p>
+      <p class="line foot">At {figure(res.range, 1)} ly per jump · {res.source}, {ago(res.fetched)}{res.rows.some((r) => !r.exact && r.jumps > 0) ? " · ~ = straight-line estimate" : ""}</p>
     {/if}
   </div>
 </div>
@@ -635,7 +638,12 @@
   .tonnes.short { color: var(--red-low); }
   .tonnes.tight { color: var(--orange-mid); }
   .tonnes:is(.plenty, .plain) { color: var(--prose); }
-  .acts { display: flex; justify-content: flex-end; gap: var(--sp-1); }
+  .acts { display: flex; justify-content: flex-end; align-items: center; gap: var(--sp-1); }
+  .acts.with-go { gap: var(--gap); }
+  /* Quiet cue that clicking the row opens the side panel (DESIGN.md Side panel). */
+  .go { display: inline-flex; align-items: center; justify-content: center; color: var(--label-grey); transform: rotate(-90deg); }
+  .result:hover .go { color: var(--orange-mid); }
+  .result.sel .go { color: var(--orange-lit); }
 
   /* Stale: the ranked value steps down to Orange Mid and the age, now the brightest fact on the
      row, is Orange. */
@@ -659,6 +667,7 @@
   /* The panel's one main value: Value XL, Orange Lit. */
   .pmain .v { color: var(--orange-lit); font-size: var(--fs-xxl); font-weight: 500; }
   .pqual { display: flex; align-items: center; gap: var(--sp-1); margin: var(--sp-2) 0 0; }
+  .pqual .prefix { margin-left: 0; }
   .pfacts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--sp-2) var(--sp-6); margin: var(--sp-6) 0 0; }
   .pfacts dt { color: var(--label-grey); font-size: var(--fs-s); align-self: baseline; }
   .pfacts dd { margin: 0; overflow-wrap: anywhere; }

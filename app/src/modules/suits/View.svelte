@@ -1,6 +1,6 @@
 <script module lang="ts">
   /** The loadout's rows at full width, in px at 100 percent Text size: the side panel goes below them when it can't sit beside. */
-  const MIN = 920;
+  const MIN = 956;
 </script>
 
 <script lang="ts">
@@ -18,6 +18,7 @@
   import Dropdown from "../../lib/ui/Dropdown.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
   import FollowNoteLine from "../../lib/ui/FollowNote.svelte";
+  import Glyph from "../../lib/ui/Glyph.svelte";
   import Hexes from "../../lib/ui/Hexes.svelte";
   import IconButton from "../../lib/ui/IconButton.svelte";
   import Stale from "../../lib/ui/Stale.svelte";
@@ -274,7 +275,7 @@
         <section aria-label="Loadout">
           <h3 class="section" class:current={!!sel && items.some((i) => i.id === sel.id)}>Loadout</h3>
           <div class="slots">
-            <div class="slot heads type-label" aria-hidden="true"><span>Slot</span><span>Item</span><span>Grade</span><span>Modifications</span><span>Plan</span></div>
+            <div class="slot heads type-label" aria-hidden="true"><span>Slot</span><span>Item</span><span>Grade</span><span>Modifications</span><span>Plan</span><span></span></div>
             {#each rows as r (r.key)}
               {#if r.item}
                 {@const item = r.item}
@@ -291,6 +292,7 @@
                   <Hexes n={item.grade} plan={g} label={g > item.grade ? `Grade ${item.grade} of 5, planned ${g}` : `Grade ${item.grade} of 5`} />
                   {#if item.mods.length}<span class="type-figures mods">{item.mods.map(modName).join(" · ")}</span>{:else}<span class="type-label">None</span>{/if}
                   <span class="type-name plan">{planWords(item)}</span>
+                  <span class="go" aria-hidden="true"><Glyph name="chevron" size={12} /></span>
                 </button>
               {:else}
                 <div class="slot empty">
@@ -558,12 +560,15 @@
 
   /* The loadout: one row per slot in the mockup's groups (DESIGN.md The Aligned Columns Rule). */
   .slots { display: flex; flex-direction: column; gap: var(--hair); }
-  .slot { display: grid; grid-template-columns: 5.5rem 12rem 5.5rem 15rem 12rem; align-items: center; column-gap: var(--sp-6); min-height: var(--row); padding: var(--sp-2) var(--sp-3); }
+  .slot { display: grid; grid-template-columns: 5.5rem 12rem 5.5rem 15rem 12rem 0.75rem; align-items: center; column-gap: var(--sp-6); min-height: var(--row); padding: var(--sp-2) var(--sp-3); }
   .slot > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .slot.heads { min-height: 0; padding-bottom: var(--sp-2); border-bottom: 1px solid var(--line); }
   button.slot:hover { background: var(--row-hover); }
   .slot.sel, .slot.sel:hover { background: var(--surface-hi); }
   .slot.sel .name { color: var(--text-hi); }
+  .go { display: inline-flex; align-items: center; justify-content: center; overflow: visible; color: var(--label-grey); transform: rotate(-90deg); }
+  button.slot:hover .go { color: var(--orange-mid); }
+  .slot.sel .go { color: var(--orange-lit); }
   .mods { white-space: normal; }
   .plan { color: var(--accent); }
 

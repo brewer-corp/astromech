@@ -142,8 +142,8 @@
   /** What a screen reader says for a tile: its name first, then how many of how many. */
   const said = (c: Cell) => `${c.name}, ${c.count} of ${c.capacity}`;
 
-  /** The board's widest grid: the most grades of any kind, with the row heads. */
-  const min = $derived(tilesMin(Math.max(4, ...(inv?.kinds.map((k) => k.grades.length) ?? [])), true));
+  /** The displayed grid's minimum width beside the side panel: 4-grade Raw and auto-fill grids keep the panel beside them at 2560 x 1440. */
+  const min = $derived(onFoot || kindId === "other" ? tilesMin(3, false) : tilesMin(kind?.grades.length ?? 4, true));
 </script>
 
 <!-- DESIGN.md Board with its side panel: the grid of grades and categories, and the selected
