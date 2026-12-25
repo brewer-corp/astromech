@@ -3,7 +3,7 @@ schema: atelier.mission
 schema_version: 3
 id: astromech-xajc
 title: 'Glow-up: every page reads at a glance and fills the window'
-status: open
+status: done
 labels: []
 lead: mcp:launch:a3e10a57d02477eedee85024d924da48c4fda6afae4ab3f81416d6019379109d
 planners:
