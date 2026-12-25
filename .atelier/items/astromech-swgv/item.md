@@ -143,3 +143,17 @@ once `astromech-2mfo` records its device-loss containment finding.
       updater slim `core_zip` (`23.5 MB`, containing `astromech-hud.exe` while leaving Electron
       unchanged), NSIS installer over both `v1.0.0-alpha.6` and running new build, and clean
       silent uninstall.
+- **Round-1 conditional approval fixes (`cfc89e23`):**
+  - `1-enqd.1`: `monitor_work_area_and_scale` now returns `Option<DisplayId>` constructed as
+    `DisplayId::new(monitor as usize as u64)` (matching `gpui_platform_windows 0.3.0`'s
+    `WindowsDisplay::display_id_for_monitor`) and passes `display_id` in `popover_window_options`,
+    with a mixed-DPI secondary-monitor unit test in `crates/astromech-hud/src/protocol.rs`.
+  - `1-enqd.2`: `HudCmd::Init` now carries `core_pid: Option<u32>` (populated by
+    `HudSupervisor::start()` and asserted in `crates/astromech-core/tests/hud.rs`), and
+    `astromech-hud.exe` calls `AllowSetForegroundWindow(core_pid)` before emitting
+    `HudEvent::Action` so `OPEN ASTROMECH` / attention actions pass foreground rights through to
+    `astromech-core.exe` → `shell/astromech-window.exe`.
+  - **CI on fixed commit `cfc89e23`** (Linux + Windows, including WARP self-test `300×423`
+    `orange=9111 hull=27757 seam=2655 void=81664` and
+    `real_gpui_hud_lifecycle_and_device_loss_abort_containment`):
+    https://github.com/brewer-corp/astromech/actions/runs/51796423542 — **SUCCESS**
