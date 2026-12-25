@@ -41,3 +41,4 @@ Verified `python3 scripts/check-release-notes.py docs/releases/v1.0.0-alpha.6.md
 ### Responses
 
 - 1-xp42.1: fixed in ed3e84eaee81dfaedf5b1f25f7727d127b90c14f
+- 1-xp42.2: fixed in ed3e84eaee81dfaedf5b1f25f7727d127b90c14f
