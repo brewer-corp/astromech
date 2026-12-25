@@ -6,6 +6,7 @@
   import { control } from "../../lib/format";
 
   binds.start();
+  $effect(() => binds.listen());
   const ctl = (d: string, k: string) => (binds.state ? controlFor(d, k, binds.state.overrides)?.control : undefined);
 </script>
 

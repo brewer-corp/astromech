@@ -1,7 +1,8 @@
 //! World mode: `astromech-core --world <dir>` runs the real core with no window or tray against
 //! a world, a directory that stands in for the PC around the core (decision astromech-e1a5).
 //! Tests, the dev bridge and the journey driver start the binary this way and talk to it over
-//! the control API.
+//! the control API; the journeys' page is served by its HTTP server (`--assets-dir <app/dist>`)
+//! and calls it there, as the window's does.
 //!
 //! # A world on disk
 //!
@@ -153,12 +154,14 @@
 //! commander, or one holding personal data: a recording for the repository comes from public
 //! endpoints, with no credentials, and is checked for redaction.
 //!
-//! Once the control API is up, the binary prints one line on stdout,
-//! `{"control": {"port": …, "token": …}, "app_dir": "…"}`, its callers' only way to find it
-//! ([`astromech_api::control::call_to`]). It runs until `quit`, or until its stdin reaches end of
+//! Once the control API and the HTTP server are up, the binary prints one line on stdout,
+//! `{"control": {"port": …, "token": …, "http_port": …}, "app_dir": "…"}`, its callers' only way
+//! to find them ([`astromech_api::control::call_to`], [`crate::http::client`]). A world whose
+//! `--assets-dir` has no `index.html` doesn't start. It runs until `quit`, or until its stdin reaches end of
 //! file (the process that started it has gone, even if killed outright). `quit` is answered
 //! before the core tears down. It then stops the session and the history follower, so nothing
-//! writes into the temp directory, removes it and exits 0. A caller keeps its stdin open: a pipe
+//! writes into the temp directory, stops the HTTP server (its port is closed and its thread
+//! ended before the folder goes), removes the folder and exits 0. A caller keeps its stdin open: a pipe
 //! it holds.
 //!
 //! # Observations
@@ -184,7 +187,10 @@
 //!   line (`Core::status_line`) and its update item ("Check for updates", or "Checking for
 //!   updates…" while a check runs). A command's background work (the update check, the speech
 //!   models download) ends with a refresh, so its end is awaited by the first `tray` after its
-//!   request that shows it done.
+//!   request that shows it done;
+//! - `input_feed {on}`: the press listener behind the HTTP server's `input` topic was started
+//!   (the first page subscribed to `input`) or stopped (the last one went). The world has no
+//!   listener to run, so nothing is published on `input`.
 //!
 //! Two `local` commands read them, registered only in world mode, like every `world_*` command (decision astromech-unh9: the
 //! window's origin is refused):
@@ -355,6 +361,18 @@ impl crate::autostart::Autostart for WorldAutostart {
         *self.run.lock().recover() = command.clone();
         self.observed.record("autostart", json!({ "on": on, "command": command }));
         Ok(())
+    }
+}
+
+/// The press listener behind the `input` topic: recorded when started and stopped, and never run.
+struct WorldInput(Arc<Observed>);
+
+impl crate::http::InputFeed for WorldInput {
+    fn start(&self, _: &Arc<crate::http::Events>) {
+        self.0.record("input_feed", json!({ "on": true }));
+    }
+    fn stop(&self) {
+        self.0.record("input_feed", json!({ "on": false }));
     }
 }
 
@@ -568,6 +586,7 @@ impl World {
             clock: self.clock.clone(),
             settle: Some(self.settle.clone()),
             io: self.io.session(),
+            input_feed: Arc::new(WorldInput(o.clone())),
         }
     }
 }
@@ -701,9 +720,9 @@ const NO_WAIT: astromech_data::spansh::Polling =
     astromech_data::spansh::Polling { every: Duration::ZERO, timeout: Duration::from_secs(180) };
 
 /// Run the core in the world at `src` until `quit`. Returns the exit code. `record`: record
-/// mode's file (`--record-net`).
-pub fn run(src: &Path, session: crate::session::Opts, record: Option<&Path>) -> i32 {
-    match serve(src, session, record) {
+/// mode's file (`--record-net`). `assets`: the page its HTTP server serves (`--assets-dir`).
+pub fn run(src: &Path, session: crate::session::Opts, record: Option<&Path>, assets: crate::http::Assets) -> i32 {
+    match serve(src, session, record, assets) {
         Ok(()) => 0,
         Err(e) => {
             eprintln!("world mode: {e:#}");
@@ -712,7 +731,8 @@ pub fn run(src: &Path, session: crate::session::Opts, record: Option<&Path>) -> 
     }
 }
 
-fn serve(src: &Path, session: crate::session::Opts, record: Option<&Path>) -> Result<()> {
+fn serve(src: &Path, session: crate::session::Opts, record: Option<&Path>, assets: crate::http::Assets) -> Result<()> {
+    assets.check().map_err(anyhow::Error::msg)?;
     let world = World::load(src, record)?;
     let b = world.boundaries();
     let app_dir = b.paths.app_dir().to_path_buf();
@@ -721,11 +741,12 @@ fn serve(src: &Path, session: crate::session::Opts, record: Option<&Path>) -> Re
     if let Some(r) = record {
         log(&format!("world mode: recording lookups and EDSM's reads from the real services to {}", r.display()));
     }
-    let opts = app::Opts { config: Some(world.config_path()), session, ..Default::default() };
+    let opts = app::Opts { config: Some(world.config_path()), session, assets, ..Default::default() };
     let recording = world.net.recording();
     let Assembled { core } = app::assemble_with(&opts, b, |s| if recording { s } else { s.plot_polling(NO_WAIT) });
     let started = app::start(&core);
     let server = started.server.as_ref().context("the control API didn't start")?;
+    anyhow::ensure!(server.endpoint.http_port.is_some(), "the HTTP server didn't start");
     let line = json!({ "control": server.endpoint.contact(), "app_dir": app_dir });
     {
         let mut out = std::io::stdout().lock();

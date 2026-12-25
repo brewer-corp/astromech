@@ -185,6 +185,7 @@ impl Session {
         files: Option<Arc<crate::world::settle::FileGens>>,
         http: &crate::app::Http,
         io: &Io,
+        on_toast: Option<callouts::OnToast>,
     ) -> Result<Session> {
         let args = opts;
         let data = cfg.data_dir(paths);
@@ -243,7 +244,12 @@ impl Session {
         for p in engine.setting_problems() {
             log(&format!("config: {p}"));
         }
-        let (pending, toasts) = (Arc::new(callouts::Pending::new(clock.clone())), Arc::new(Toasts::new(clock.clone())));
+        let toasts = Toasts::new(clock.clone());
+        let toasts = Arc::new(match on_toast {
+            Some(f) => toasts.pushing(f),
+            None => toasts,
+        });
+        let pending = Arc::new(callouts::Pending::new(clock.clone()));
         let deliver = Box::new(callouts::router(
             pending.clone(),
             toasts.clone(),

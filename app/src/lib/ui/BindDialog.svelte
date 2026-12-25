@@ -21,6 +21,7 @@
   const others = $derived(got ? binds.rowsFor(got.device, got.key).filter((r) => r.id !== row.id) : []);
   const ctl = $derived(got && binds.state ? controlFor(got.device, got.key, binds.state.overrides) : undefined);
 
+  $effect(() => binds.listen());
   $effect(() => {
     binds.capturing = true;
     const esc = (e: KeyboardEvent) => {

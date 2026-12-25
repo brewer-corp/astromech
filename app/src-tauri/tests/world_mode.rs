@@ -4,9 +4,143 @@
 
 mod support;
 
+use astromech_api::control::{self, Request};
+use astromech_core::http::client::request;
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Read};
-use support::{files_in, world, WorldCore};
+use std::time::Duration;
+use support::{files_in, world, WorldCore, HOME_VARS};
+
+/// A hang guard for a read from the core's HTTP server; it decides nothing.
+const GUARD: Option<Duration> = Some(Duration::from_secs(60));
+
+/// A built page's folder, as `pnpm build` leaves app/dist: here one file.
+fn page() -> tempfile::TempDir {
+    let d = tempfile::tempdir().unwrap();
+    std::fs::write(d.path().join("index.html"), "<!doctype html><title>astromech</title>").unwrap();
+    d
+}
+
+/// The world core's HTTP server answers beside its control API: the page from `--assets-dir`,
+/// the window's calls with the token `core.json` publishes, and the core's pushes. Presses are
+/// listened for only while a page is subscribed to `input`. On quit the server is gone before the
+/// process is: its port refuses, and the temp world is removed.
+#[test]
+fn a_world_core_serves_its_page_its_calls_and_its_pushes_over_http() {
+    let dist = page();
+    let core = WorldCore::start_serving(&world("minimal"), dist.path());
+    let port = core.http_port();
+    // What the installed app's shell reads: core.json, with the HTTP port beside the control port.
+    let published = control::read_endpoint(&core.app_dir).expect("core.json");
+    assert_eq!(published.contact(), core.contact, "core.json and the endpoint line agree");
+    assert_ne!(port, core.contact.port, "two listeners");
+
+    let res = request(port, "GET", "/", &[], None, GUARD).unwrap();
+    assert_eq!(res.status, 200);
+    assert_eq!(
+        res.header("content-security-policy"),
+        Some("default-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'")
+    );
+    assert_eq!(res.text().unwrap(), "<!doctype html><title>astromech</title>");
+
+    let status = core.call_window_http("status", None).unwrap();
+    assert_eq!(status["app_dir"], json!(core.app_dir), "{status}");
+    let e = core.call_window_http("quit", None).unwrap_err();
+    assert!(e.starts_with("not allowed: quit"), "{e}");
+    // Without the token there is no call.
+    let wrong = astromech_core::http::client::call(port, "not-the-token", "status", None, &mut |_| {}).unwrap_err();
+    assert!(wrong.contains("401"), "{wrong}");
+
+    // A page that follows the window's page requests and nothing else: no press listener.
+    let auth = format!("Bearer {}", core.contact.token);
+    let headers = [("Authorization", auth.as_str())];
+    let mut pages = request(port, "GET", "/api/events?topics=route", &headers, None, GUARD).unwrap();
+    assert_eq!(pages.status, 200);
+    // A page with press-to-bind open: the listener runs while it is subscribed.
+    let binding = request(port, "GET", "/api/events?topics=input", &headers, None, GUARD).unwrap();
+    assert_eq!(binding.status, 200);
+    let on = core.call("world_wait", Some(json!({"match": {"kind": "input_feed"}}))).unwrap();
+    assert_eq!(on["on"], true, "{on}");
+
+    // The tray's or a second start's "open the window at Settings" reaches the open page.
+    let open = Request { route: Some("settings".into()), ..Request::new("open_window") };
+    control::call_to(&core.contact, open, None, &mut |_| {}).unwrap();
+    assert_eq!(pages.event().unwrap(), Some(("route".into(), json!("settings"))));
+
+    drop(binding);
+    let since = on["seq"].as_u64().unwrap() + 1;
+    let off = core.call("world_wait", Some(json!({"match": {"kind": "input_feed"}, "since": since}))).unwrap();
+    assert_eq!(off["on"], false, "the listener stops when the last input subscriber goes: {off}");
+
+    // Quit with a stream still open: the server doesn't wait for it.
+    let app_dir = core.app_dir.clone();
+    assert!(core.quit().success());
+    assert!(matches!(pages.event(), Ok(None) | Err(_)), "the stream outlived the core");
+    let addr = std::net::SocketAddr::from(([127, 0, 0, 1], port));
+    assert!(std::net::TcpStream::connect(addr).is_err(), "the HTTP port still accepts connections");
+    if cfg!(not(windows)) {
+        assert!(!app_dir.exists(), "the world's temp folder is removed on quit: {}", app_dir.display());
+    }
+}
+
+/// The core pushes what a page otherwise polls for: its state when it changes (`status`), and
+/// each callout's toast as it is made (`callout`). In worlds/journeys/clock a docking request is
+/// denied, which the core says aloud and toasts.
+#[test]
+fn a_world_core_pushes_its_state_and_its_callouts() {
+    let core = WorldCore::start(&world("journeys/clock"));
+    let auth = format!("Bearer {}", core.contact.token);
+    let headers = [("Authorization", auth.as_str())];
+    let path = "/api/events?topics=status,callout";
+    let mut pushed = request(core.http_port(), "GET", path, &headers, None, GUARD).unwrap();
+    assert_eq!(pushed.status, 200);
+
+    // Elite starts: the state changes as the session loads, and each push is the `status` reply.
+    core.step("running").unwrap();
+    loop {
+        let (topic, status) = pushed.event().unwrap().expect("the stream ended");
+        assert_eq!(topic, "status");
+        assert_eq!(status["app_dir"], json!(core.app_dir), "{status}");
+        if status["game"] == "running" && status["active"] == true {
+            break;
+        }
+    }
+
+    core.step("denied").unwrap();
+    let toast = loop {
+        let (topic, payload) = pushed.event().unwrap().expect("the stream ended");
+        if topic == "callout" {
+            break payload;
+        }
+    };
+    assert_eq!(toast["text"], "Docking denied. No free pad.", "{toast}");
+    // The same toast the window's status poll lists.
+    let polled = core.call_window_http("status", None).unwrap();
+    assert!(polled["toasts"].as_array().unwrap().contains(&toast), "{polled}");
+    assert!(core.quit().success());
+}
+
+/// A world asked to serve a folder that holds no built page says so and doesn't start, so a
+/// journey run before `pnpm build` fails on its first line, not on a blank page.
+#[test]
+fn a_world_does_not_start_on_an_assets_folder_without_a_page() {
+    let empty = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_astromech-core"))
+        .arg("--world")
+        .arg(world("minimal"))
+        .arg("--assets-dir")
+        .arg(empty.path())
+        .envs(HOME_VARS.map(|k| (k, home.path())))
+        .stdin(std::process::Stdio::null())
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    assert!(out.stdout.is_empty(), "no endpoint line: {}", String::from_utf8_lossy(&out.stdout));
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(err.contains("no index.html") && err.contains("pnpm build"), "{err}");
+    assert!(files_in(home.path()).is_empty(), "it wrote into its home");
+}
 
 /// Every variable the core's folders could fall back to points at the helper's empty home,
 /// which is still empty after the run ([`WorldCore::quit`] checks it once the core has exited).

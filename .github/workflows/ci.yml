@@ -104,9 +104,10 @@ jobs:
       - name: dev bridge answers with the real core
         working-directory: app
         run: pnpm bridge-check
-      # The journeys (app/journeys/, CONTRIBUTING.md Tests): the page in Playwright's Chromium on
-      # the dev server, against the core `cargo test` built, each on its committed world. The `ls`
-      # fails a glob that matches nothing, which `node --test` would pass as a run of none.
+      # The journeys (app/journeys/, CONTRIBUTING.md Tests): the page `pnpm build` built above, in
+      # Playwright's Chromium, served and answered by the core `cargo test` built (its own HTTP
+      # server, `--assets-dir app/dist`), each on its committed world. The `ls` fails a glob that
+      # matches nothing, which `node --test` would pass as a run of none.
       - name: journeys
         working-directory: app
         timeout-minutes: 5

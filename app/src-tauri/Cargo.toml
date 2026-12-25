@@ -21,6 +21,10 @@ path = "src/main.rs"
 # webkit2gtk on Linux. tauri.conf.json's build.features turns `window` on for tauri build/dev.
 [features]
 window = ["dep:tauri", "dep:tauri-build", "dep:webview2-com", "dep:windows-sys"]
+# Build the window's page (app/dist, from `pnpm build`) into the executable, for the core's HTTP
+# server to serve. Off by default: the workspace's checks build without a page, and a dev or
+# world run serves one with `--assets-dir`.
+embed-assets = ["dep:rust-embed"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [], optional = true }
@@ -28,6 +32,7 @@ tauri-build = { version = "2", features = [], optional = true }
 [dependencies]
 tauri = { version = "2", features = ["tray-icon", "image-png"], optional = true }
 serde_json.workspace = true
+rust-embed = { version = "8.14", optional = true }
 astromech-core.workspace = true
 astromech-api.workspace = true
 astromech-input.workspace = true

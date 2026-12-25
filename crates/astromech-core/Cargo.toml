@@ -52,6 +52,11 @@ sha2.workspace = true
 ureq.workspace = true
 ed25519-dalek.workspace = true
 tempfile.workspace = true
+# The localhost HTTP + SSE server (src/http): the window's calls, its pushes and its built page.
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "query"] }
+tokio = { version = "1", features = ["macros", "net", "rt", "sync"] }
+futures-core = "0.3"
+subtle = "2"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_Console", "Win32_System_DataExchange", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Memory", "Win32_System_Registry", "Win32_System_Threading", "Win32_Security"] }

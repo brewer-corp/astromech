@@ -94,8 +94,15 @@ Two loops for working on the window:
 
 `app/dev/core.ts` is the Node control client the bridge uses: `startWorld(<dir>)` spawns a world
 core, reads its endpoint line and holds its stdin; its `callWindow`, `step` (`world_step`),
-`wait` (`world_wait`) and `observed` speak the control API. Scripts and the journeys
-([Tests](#tests)) import it as it is (`node` runs it).
+`wait` (`world_wait`), `observed` and `openWindow` speak the control API. Scripts and the
+journeys ([Tests](#tests)) import it as it is (`node` runs it).
+
+The core also serves the window's API over HTTP on 127.0.0.1 (`crates/astromech-core/src/http`):
+`POST /api/call`, the event streams of `GET /api/events`, and the built page when it has one
+(`--assets-dir app/dist`, or a build with `--features embed-assets`, which needs `pnpm build`
+first). Its port is `http_port` in `core.json` and in a world core's endpoint line, and every
+`/api/` request carries the run's token as `Authorization: Bearer`. The page uses it when its
+shell sets `window.__ASTROMECH_SHELL__` (`app/src/lib/http.ts`); the journeys run this way.
 
 ## Before a PR
 
@@ -103,7 +110,7 @@ core, reads its endpoint line and holds its stdin; its `callWindow`, `step` (`wo
   `cargo test --workspace`, `python3 scripts/check-deps.py`, `python3 scripts/check-guide.py` (guide links), `cargo deny check`, and in `app/`:
   `pnpm lint && pnpm check && pnpm build && pnpm test`, then `python3 scripts/check-dist.py` (the build carries no browser preview),
   then `pnpm exec tsc -p journeys` and the journeys, `node --test 'journeys/*.journey.ts'` (after `cargo test` or
-  `cargo build -p astromech-app` has built the core).
+  `cargo build -p astromech-app` has built the core, and `pnpm build` the page they run).
   `pnpm test` runs the UI tests in headless Chromium: install it once with
   `pnpm exec playwright install --only-shell chromium` (see [Tests](#tests)).
 - Tracker records: the **Atelier** workflow (`.github/workflows/atelier.yml`) runs
@@ -334,31 +341,32 @@ core and a boundary: a lookup that fails and recovers, a route plotted and follo
 a case a lower layer already tests: a parser, a plotter or a page's own states stay in Rust or in
 a UI test. A journey is a `*.journey.ts` file that calls `journey(name, { world }, fn)` from
 `app/journeys/harness.ts` on a committed world under `worlds/journeys/`. For each journey the
-harness starts one world core, a Vite dev server on `app/vite.config.ts` whose dev bridge sends
-the page's calls to that core (`astromechBridge({ core })`), and a fresh Chromium context at the
-app window's 1200×800. `fn` gets:
+harness starts one world core with `--assets-dir app/dist`, whose own HTTP server serves the
+built page and answers its calls and event streams (no dev server, no proxy), and a fresh
+Chromium context at the app window's 1200×800 that gives the page the run's token as the
+window's shell does (`window.__ASTROMECH_SHELL__`). `fn` gets:
 
 - `open(route)`: past onboarding (the window's `onboarding_done`, what Skip setup sends), then
   the page loaded once at `#/<route>`;
 - `page`, Playwright's page;
-- `core`: the world core's `step` (`world_step`), `wait` (`world_wait`), `observed` and
-  `callWindow`;
+- `core`: the world core's `step` (`world_step`), `wait` (`world_wait`), `observed`,
+  `callWindow` and `openWindow` (the tray's page request, pushed to the open page);
 - `runFor(ms)`: the page's clock, which `open` installs at the world header's `start` and pauses
   there, so every timer in the page (the 2 s status and route polls, a toast's dismissal, the
   plot bar's and the searches' debounces) fires only on `runFor`. A journey that types into a
   debounced box calls `runFor` before it waits for the lookup;
-- `calls(cmd)`, the window's calls of `cmd` posted to the dev bridge, and `settled()`, which
-  resolves once every request the page made before it has reached the harness;
+- `calls(cmd)`, the window's calls of `cmd` posted to the core (`/api/call`), and `settled()`,
+  which resolves once every request the page made before it has reached the harness;
+- `subscribed(topic)`, which resolves once the page's event stream for `topic` is open, so a
+  push sent after it reaches the page;
 - `world`, the core's temp world folder.
 
-The harness then closes the page and the server and quits the core, which must exit 0 with its
-home empty and its temp world gone, or the journey fails. A page that loads a second time or throws an error fails the journey too. Each journey's
-dev server pre-bundles at start only what `optimizeDeps.include` lists (vite-plugin-svelte adds
-svelte's entries) into a cache of its own in the journey's temp world, and discovers no other
-dependency (`noDiscovery`), so nothing re-optimises and reloads the page mid-journey, and the
-journeys `node --test` runs side by side share no cache and never write `app/node_modules/.vite`. Run them in `app/` with `node --test 'journeys/*.journey.ts'`, or one with
+The harness then closes the page and quits the core, which must exit 0 with its
+home empty and its temp world gone, or the journey fails. A page that loads a second time or throws an error fails the journey too.
+The journeys run the page as built: the harness refuses to start when `app/dist` is missing or
+older than a file under `app/src/`, so run `pnpm build` after a change to the page. Run them in `app/` with `node --test 'journeys/*.journey.ts'`, or one with
 `node --test journeys/lookup.journey.ts`, after building the core (`cargo build -p
-astromech-app --bin astromech-core`; `ASTROMECH_CORE` names another binary); the glob is quoted so Node expands it,
+astromech-app --bin astromech-core`; `ASTROMECH_CORE` names another binary) and the page (`pnpm build`); the glob is quoted so Node expands it,
 and `journeys/harness.journey.ts`, the harness's own test, fails when the glob finds no
 journey. A failed journey leaves its Playwright trace (`pnpm exec playwright show-trace`), a
 screenshot and the core's log in `app/journeys/results/<journey>/`, which CI uploads. The

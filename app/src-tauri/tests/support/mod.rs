@@ -1,6 +1,7 @@
 //! A headless core in a world, for tests: `astromech-core --world <dir>` started as a child
 //! process (decision astromech-e1a5: the core keeps process globals, so each world gets its own
-//! process), reached at the control endpoint it prints on stdout.
+//! process), reached at the control endpoint it prints on stdout, and at its HTTP server, whose
+//! port is on the same line.
 //!
 //! The child never sees the user's folders: every variable a folder could fall back to points
 //! at an empty home the helper owns, and [`WorldCore::quit`] fails if anything was written there.
@@ -93,10 +94,23 @@ impl WorldCore {
     /// [`WorldCore::start`], with `env` set for the core after the helper's own variables (a
     /// test that sets the proxy variables to check world mode ignores them).
     pub fn start_with_env(world: &Path, env: &[(&str, &str)]) -> Self {
+        Self::spawn(world, env, None)
+    }
+
+    /// [`WorldCore::start`], with the core's HTTP server serving the page in `assets`
+    /// (`--assets-dir`).
+    pub fn start_serving(world: &Path, assets: &Path) -> Self {
+        Self::spawn(world, &[], Some(assets))
+    }
+
+    fn spawn(world: &Path, env: &[(&str, &str)], assets: Option<&Path>) -> Self {
         let home = tempfile::Builder::new().prefix("astromech-test-home-").tempdir().expect("an empty home");
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_astromech-core"));
         for k in PROXY_VARS {
             cmd.env_remove(k);
+        }
+        if let Some(dir) = assets {
+            cmd.arg("--assets-dir").arg(dir);
         }
         let mut child = cmd
             .arg("--world")
@@ -143,6 +157,16 @@ impl WorldCore {
     /// The window's call, as the shell's proxy sends it (`origin: "app_window"`).
     pub fn call_window(&self, cmd: &str, args: Option<Value>) -> Result<Value, String> {
         control::call_window_to(&self.contact, cmd, args, &mut |_| {})
+    }
+
+    /// The port of the core's HTTP server.
+    pub fn http_port(&self) -> u16 {
+        self.contact.http_port.expect("the endpoint line names the HTTP server's port")
+    }
+
+    /// The window's call over the core's HTTP server (`POST /api/call`), as the page makes it.
+    pub fn call_window_http(&self, cmd: &str, args: Option<Value>) -> Result<Value, String> {
+        astromech_core::http::client::call(self.http_port(), &self.contact.token, cmd, args, &mut |_| {})
     }
 
     /// `world_step` to the mark `to`.

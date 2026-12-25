@@ -1,7 +1,9 @@
-//! Every command the window may call answers over a headless core's control API (success
+//! Every command the window may call answers over a headless core's HTTP server, as the page
+//! calls it (`POST /api/call`; success criterion http-and-browser-first of mission
+//! astromech-p6lu), and over its control API, as the dev bridge and the other tests do (success
 //! criterion one-command-list of mission astromech-kjfs). The window's `call()` accepts only the
-//! registry's `window` commands (astromech-96dv); this test starts `astromech-core --world
-//! worlds/every-command` and calls each of them, as the shell's proxy sends it, against the
+//! registry's `window` commands (astromech-96dv); each test starts `astromech-core --world
+//! worlds/every-command` and calls each of them, as the window sends it, against the
 //! world: its recorded network, its game folder and session, and its fakes for the opener, Start
 //! with Windows, the microphone, the speaker and the keys. Each call's effect is checked in the
 //! reply or in what the world observed. Only `install_update` is not run for real
@@ -501,14 +503,36 @@ fn next(core: &WorldCore) -> u64 {
     core.call("world_observed", None).unwrap()["next"].as_u64().unwrap()
 }
 
-/// Every `window` command of the world core's registry, called through its control API as the
-/// shell's proxy sends it, answers ok or with the handler's own error, and does what it does
-/// to the world.
+/// The wire a test makes the window's calls on.
+#[derive(Clone, Copy)]
+enum Via {
+    /// The control API, stamped `origin: "app_window"`.
+    Control,
+    /// The HTTP server's `POST /api/call`.
+    Http,
+}
+
+/// Every `window` command of the world core's registry, called over its HTTP server as the page
+/// calls it, answers ok or with the handler's own error, and does what it does to the world.
+#[test]
+fn every_window_command_runs_over_http() {
+    every_window_command(Via::Http);
+}
+
+/// The same over the control API.
 #[test]
 fn every_window_command_runs_against_the_world() {
+    every_window_command(Via::Control);
+}
+
+fn every_window_command(via: Via) {
     let core = WorldCore::start(&world("every-command"));
+    let window = |cmd: &str, args: Option<Value>| match via {
+        Via::Control => core.call_window(cmd, args),
+        Via::Http => core.call_window_http(cmd, args),
+    };
     core.step("running").unwrap();
-    let status = core.call_window("status", None).unwrap();
+    let status = window("status", None).unwrap();
     assert_eq!(status["voice"], "voice ready", "{status}");
     let config = PathBuf::from(status["config"].as_str().unwrap());
     let dir = config.parent().unwrap();
@@ -517,11 +541,14 @@ fn every_window_command_runs_against_the_world() {
 
     // The table is the registry's window commands, each once.
     let commands = core.call("world_commands", None).unwrap();
-    let window: Vec<&str> = commands["window"].as_array().unwrap().iter().map(|n| n.as_str().unwrap()).collect();
+    let names = |who: &str| -> Vec<String> {
+        commands[who].as_array().unwrap().iter().map(|n| n.as_str().unwrap().to_string()).collect()
+    };
+    let (registered, local) = (names("window"), names("local"));
     let listed: Vec<&str> = cases.iter().map(|c| c.cmd).collect();
-    let missing: Vec<&&str> = window.iter().filter(|n| !listed.contains(n)).collect();
+    let missing: Vec<&String> = registered.iter().filter(|n| !listed.contains(&n.as_str())).collect();
     assert!(missing.is_empty(), "window commands with no entry in the table: {missing:?}");
-    let extra: Vec<&&str> = listed.iter().filter(|n| !window.contains(n)).collect();
+    let extra: Vec<&&str> = listed.iter().filter(|n| !registered.iter().any(|r| r == *n)).collect();
     assert!(extra.is_empty(), "entries that aren't window commands: {extra:?}");
     let mut seen = std::collections::HashSet::new();
     let twice: Vec<&&str> = listed.iter().filter(|n| !seen.insert(**n)).collect();
@@ -546,7 +573,7 @@ fn every_window_command_runs_against_the_world() {
             core.step(mark).unwrap();
         }
         let since = next(&core);
-        let got = core.call_window(c.cmd, c.args.clone());
+        let got = window(c.cmd, c.args.clone());
         let error = handlers_error(&got);
         let fine = match (&error, c.want) {
             (Some(e), _) if not_the_handlers(e) => false,
@@ -586,13 +613,13 @@ fn every_window_command_runs_against_the_world() {
             }
         }
         for (cmd, args, r) in &c.reads {
-            if let Err(e) = r.check(&as_read(&core.call_window(cmd, args.clone()))) {
+            if let Err(e) = r.check(&as_read(&window(cmd, args.clone()))) {
                 wrong.push(format!("{}, read back with {cmd}: {e}", c.cmd));
             }
         }
         if let Some(p) = &c.again {
             let since = next(&core);
-            let got = core.call_window(c.cmd, c.args.clone());
+            let got = window(c.cmd, c.args.clone());
             let seen = got.and_then(|_| core.call("world_wait", Some(json!({"match": p, "since": since}))));
             if let Err(e) = seen {
                 wrong.push(format!("{} again: {e}", c.cmd));
@@ -603,13 +630,20 @@ fn every_window_command_runs_against_the_world() {
 
     // The update check ended with its recorded feed verified and its zip refused; the models
     // download with the recorded 503 reported, and the models still missing.
-    let status = core.call_window("status", None).unwrap();
+    let status = window("status", None).unwrap();
     let update = &status["update"];
     assert_eq!((&update["latest"], &update["status"]), (&json!(RECORDED_UPDATE), &json!("error")), "{update}");
     assert!(update["error"].as_str().unwrap().contains("503"), "{update}");
     assert_eq!(status["models_missing"], true, "{status}");
     let log = logged(Path::new(status["log_dir"].as_str().unwrap()));
     assert!(log.contains("speech model download failed") && log.contains("503"), "the download's error is logged");
+
+    // Every command that is not the window's (`quit`, `open_window`, the world's own) refuses it.
+    assert!(local.iter().any(|c| c == "quit") && local.iter().any(|c| c == "open_window"), "{local:?}");
+    for cmd in &local {
+        let e = window(cmd, None).unwrap_err();
+        assert!(e.starts_with(&format!("not allowed: {cmd}")), "{cmd}: {e}");
+    }
 
     // A second start's or the tray's "open the window" is recorded, never started.
     core.call("open_window", Some(json!(null))).unwrap();
