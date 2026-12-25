@@ -38,11 +38,11 @@ astromech-p6lu). Delete this file once that release is published.
 ## Before the tag
 
 - **Sumeet decides about `ffmpeg.dll`.** Electron's `shell\ffmpeg.dll` is Chromium's FFmpeg,
-  LGPL-2.1-or-later (stock Electron already builds it with open codecs only, without
-  patent-encumbered H.264/AAC), and it ships unchanged as Electron provides it, with its notice
-  in `shell\LICENSES.chromium.html` and the terms in `NOTICE.md`. Electron also publishes a
-  separate `ffmpeg-v<version>-win32-x64.zip` library for users who want to replace it. The
-  window can't start with `ffmpeg.dll` missing. The mission's Authority leaves this to him.
+  LGPL-2.1-or-later, and so far it ships as Electron provides it, with its notice in
+  `shell\LICENSES.chromium.html` and the terms in `NOTICE.md`. The other choice is to swap in
+  Electron's own `ffmpeg-v<version>-win32-x64.zip` build (the same licence, without the
+  patent-encumbered codecs), which `shell/scripts/stage.js` would do. The window can't start
+  with the file missing. The mission's Authority leaves this to him.
 - **He should also know what else Electron brings.** Chromium itself contains LGPL and MPL
   code inside `astromech-window.exe` (WebKit's parts of the rendering engine, hunspell,
   Symphonia, NSPR), which no Electron app can take out. `NOTICE.md` says so. The mission's

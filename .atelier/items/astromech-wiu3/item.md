@@ -45,10 +45,14 @@ Out: changing application code or modifying `Cargo.lock`.
 
 - Removed `"muda"` from `[graph].exclude` in `deny.toml` so `muda`, `dpi`, and `keyboard-types`
   are audited on Windows alongside `tray-icon` (matching `THIRD_PARTY.md`).
-- Fixed the `ffmpeg.dll` codec wording in `docs/releases/electron-cutover.md`.
+- Checked `docs/releases/electron-cutover.md` against Electron `v45.8.2` `build/args/all.gn` /
+  `ffmpeg.gn` / `release.gn` (review `1-yqmp.1`) and restored `docs/releases/electron-cutover.md`
+  to `main`'s accurate text (stock Electron builds FFmpeg with `proprietary_codecs = true`;
+  only the separate `ffmpeg-v45.8.2-win32-x64.zip` strips proprietary codecs).
 - Added `docs/releases/v1.0.0-alpha.7.md` (covering all `astromech-p6lu` changes, Fork 7
   one-time reset callout, split updater, Electron/Chromium licences, all 47 open `needs-human`
-  checks updated for Electron + GPUI, and known limits) and pointed `README.md` at it.
+  checks updated for Electron + GPUI, and known limits — removing "(or on a second monitor)" per
+  `1-yqmp.2`) and pointed `README.md` at it.
 
 Checks:
 - `cargo deny check`: PASS (`advisories ok, bans ok, licenses ok, sources ok`)
