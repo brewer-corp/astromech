@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-ij3d
 title: 'Glance test: System reads Worth mapping and the unsold total as what needs the commander'
-status: draft
+status: done
 mission: astromech-xajc
 labels:
 - bug
@@ -32,3 +32,7 @@ System with a body selected, in `app/src/modules/exploration/`, and DESIGN.md if
 ## Context
 
 astromech-crxa's answer sheet, both readers' answers and the analysis are in `docs/design/final/glance-test.md` (row 26, and "What failed and why"). The capture: `docs/design/final/system-selected-2560x1440.png`. This item blocks astromech-crxa: its criterion is met only when every page passes or Sumeet takes the page out of scope.
+
+## Report
+
+Accepted in astromech-crxa: the 'Worth mapping' tags are what needs the commander.
