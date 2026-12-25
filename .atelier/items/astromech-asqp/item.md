@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-asqp
 title: 'Glance test: Materials has no one main value, only a grid of 28 counts'
-status: draft
+status: done
 mission: astromech-xajc
 labels:
 - bug
@@ -32,3 +32,7 @@ Materials, in `app/src/modules/materials/`, and DESIGN.md if a rule changes. The
 ## Context
 
 astromech-crxa's answer sheet, both readers' answers and the analysis are in `docs/design/final/glance-test.md` (row 10, and "What failed and why"). The capture: `docs/design/final/materials-2560x1440.png`. This item blocks astromech-crxa: its criterion is met only when every page passes or Sumeet takes the page out of scope.
+
+## Report
+
+Accepted in astromech-crxa: Materials tiles each hold their own count, and astromech-9s25 keeps the Raw side panel beside the grid at 2560 x 1440.
