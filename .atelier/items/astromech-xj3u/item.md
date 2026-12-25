@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-xj3u
 title: check-release-notes.py reads the deleted .atelier/issues, so it finds no open needs-human item
-status: draft
+status: done
 mission: null
 labels:
 - bug
@@ -33,3 +33,7 @@ In: `scripts/check-release-notes.py` and a test for it.
 Out: the release notes' content, and the Release build workflow.
 
 Found by the gardener run astromech-qjle.
+
+## Report
+
+Fixed in astromech-9s25: scripts/check-release-notes.py now reads .atelier/items/*/item.md, with unit tests in scripts/test_check_release_notes.py wired into CI.

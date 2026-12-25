@@ -7,6 +7,7 @@
   import { untrack } from "svelte";
   import { DEFAULT_ROLLS, loadEngineers, planTrip, shipStats, type Engineers, type Fleet, type MatLine, type Plan, type Ship, type StatsComparison, type Trip } from "../../lib/engineering";
   import Button from "../../lib/ui/Button.svelte";
+  import Glyph from "../../lib/ui/Glyph.svelte";
   import Input from "../../lib/ui/Input.svelte";
   import ListDetail from "../../lib/ui/layout/ListDetail.svelte";
   import Stats from "./Stats.svelte";
@@ -149,7 +150,7 @@
   const pick = (id: string) => (selMat = selMat === id ? null : id);
 </script>
 
-<ListDetail panel={selFarm || sel ? about : null} selected={selMat} min={560}>
+<ListDetail panel={selFarm || sel ? about : null} selected={selMat} min={588}>
   <div class="plan">
     <section aria-label="Ship stats">
       <h3 class="section">Now and with the plan</h3>
@@ -179,6 +180,7 @@
           <div class="mhead type-label">
             <span>Material</span><span class="r">Need</span><span class="r">Have</span><span class="r">Short</span>
             <span class="r" {@attach tip("Trades only spend what the plan doesn't need: 6 for 1 up a grade, 1 for 3 down a grade, 6 times worse across categories")}>Trade</span>
+            <span></span>
           </div>
           {#each result.materials as m (m.id)}
             <button class="mrow" class:sel={selMat === m.id} aria-pressed={selMat === m.id} onclick={() => pick(m.id)}>
@@ -187,6 +189,7 @@
               <span class="type-figures r">{m.have}</span>
               <span class="type-figures r" class:bad={m.short > 0} class:lo={m.short === 0}>{m.short}</span>
               <span class="type-figures r lo">{traded.get(m.id) ? `+${traded.get(m.id)}` : ""}</span>
+              <span class="go" aria-hidden="true"><Glyph name="chevron" size={12} /></span>
             </button>
           {/each}
         </div>
@@ -321,12 +324,15 @@
   .rolls { display: grid; grid-template-columns: repeat(5, 4rem) max-content; align-items: end; gap: var(--sp-2); }
   .rolls label { display: flex; flex-direction: column; gap: var(--sp-1); }
   .mats { display: flex; flex-direction: column; }
-  .mhead, .mrow { display: grid; grid-template-columns: 17rem repeat(4, 4.25rem); column-gap: var(--sp-4); align-items: center; }
+  .mhead, .mrow { display: grid; grid-template-columns: 17rem repeat(4, 4.25rem) 0.75rem; column-gap: var(--sp-4); align-items: center; }
   .mhead { padding: 0 var(--sp-2) var(--sp-2); }
   .mrow { padding: var(--sp-2); border-bottom: 1px solid var(--line); }
   .mrow:hover { background: var(--row-hover); }
   .mrow.sel, .mrow.sel:hover { background: var(--surface-hi); }
   .mrow.sel .mn { color: var(--text-hi); }
+  .go { display: inline-flex; align-items: center; justify-content: center; color: var(--label-grey); transform: rotate(-90deg); }
+  .mrow:hover .go { color: var(--orange-mid); }
+  .mrow.sel .go { color: var(--orange-lit); }
   .mn { padding: var(--sp-1) 0; }
   .warn { color: var(--accent); }
   .r { text-align: right; }

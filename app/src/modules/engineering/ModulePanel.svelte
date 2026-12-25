@@ -62,7 +62,7 @@
     {#if t}
       <div class="plan">
         <p class="type-label">Planned</p>
-        <p><span class="type-value-xl main">G{t.grade}</span><span class="type-unit">{bpName(t.blueprint)}{t.experimental ? ` · ${xName(t.experimental)}` : ""}</span></p>
+        <p class="target"><span class="type-value-xl main">G{t.grade}</span><span class="type-unit bp-name">{bpName(t.blueprint)}{t.experimental ? ` · ${xName(t.experimental)}` : ""}</span></p>
         {#if steps}<p class="type-label" {@attach tip("Rolls still to do at each grade, from the plan's rolls per grade")}>{steps}</p>{/if}
         {#if cost?.note}<p class="type-label">{cost.note}</p>{/if}
       </div>
@@ -104,7 +104,7 @@
           {#each mats as x (x.id)}
             <div class="mrow" role="row">
               <span role="cell">{x.name}</span>
-              <span class="type-figures r need" role="cell">{x.need}</span>
+              <span class="type-figures r" role="cell">{x.need}</span>
               <span class="type-figures r" class:short={x.short} role="cell">{#if x.short}<b {@attach tip("The plan needs more than you hold")}>!</b>{/if}{x.have}</span>
             </div>
           {/each}
@@ -125,12 +125,13 @@
   .title h3 { margin: 0; }
   .now { display: flex; align-items: center; gap: var(--sp-2); color: var(--prose); }
   .plan { display: flex; flex-direction: column; gap: var(--sp-2); }
+  .target { display: flex; align-items: baseline; gap: var(--sp-2); }
+  .bp-name { margin-left: 0; }
   .mats { display: flex; flex-direction: column; gap: var(--gap); }
   .mrow { display: grid; grid-template-columns: minmax(0, 1fr) 3rem 3rem; column-gap: var(--sp-3); align-items: baseline; }
   .mrow > :first-child { color: var(--options-grey); }
   .r { text-align: right; }
-  /* A plan's need is Orange (DESIGN.md Orange: a plan); a short amount's "!" and have too. */
-  .need { color: var(--accent); }
+  /* Short amounts draw "!" and have in Orange (DESIGN.md's list); Need stays Prose Grey like Build and Suits. */
   .short, .short b { color: var(--accent); }
   .short b { font-weight: 600; margin-right: var(--sp-1); }
   .engs { color: var(--options-grey); }

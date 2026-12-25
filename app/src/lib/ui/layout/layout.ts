@@ -40,9 +40,10 @@ export function stacks(width: number, min: number): boolean {
  * The dock width (DESIGN.md Route sidebar): the narrowest window, in px at 100 percent Text size,
  * at which the widest finder row with a result selected (Mining hotspots: its own group is text
  * and it has a trip) keeps its full rows clear of its side panel beside the docked sidebar. In rem,
- * so it holds at every Text size step; measured by App.browser.test.ts at every step: 1,659 px at
- * 100 percent, 1,655 at 180, on 17 Nov 2026. A 1920 x 1080 display docks at 100 and 115 percent,
- * and a 2560 x 1440 one at its 145 percent (1,765 px). The test fails when any finder's row grows
- * past it, or when it is more than about 6 px wider than Mining hotspots needs.
+ * so it holds at every Text size step; measured by App.browser.test.ts at every step: 1,667 px at
+ * 100 percent (up 8 px from 1,659 for the trailing detail chevron on selectable rows). A 1920 x 1080
+ * display docks at 100 and 115 percent, and a 2560 x 1440 one at its 145 percent (1,765 px). The
+ * test fails when any finder's row grows past it, or when it is more than about 6 px wider than
+ * Mining hotspots needs.
  */
-export const DOCK = 1659;
+export const DOCK = 1667;

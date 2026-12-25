@@ -6,6 +6,7 @@
   import { pollFailure } from "../../lib/ui/errors";
   import Stale from "../../lib/ui/Stale.svelte";
   import { loadFleet, type Fleet } from "../../lib/engineering";
+  import Glyph from "../../lib/ui/Glyph.svelte";
   import Hexes from "../../lib/ui/Hexes.svelte";
   import SystemChip from "../../lib/ui/SystemChip.svelte";
   import ListDetail from "../../lib/ui/layout/ListDetail.svelte";
@@ -14,7 +15,7 @@
   type Module = Fleet["stored_modules"][number];
 
   /** The rows' full width, in px at 100 percent Text size: the panel goes below them when it can't sit beside. */
-  const MIN = 464;
+  const MIN = 500;
   const TRANSIT = "In transit";
 
   let fleet = $state<Fleet | null>(null);
@@ -93,7 +94,7 @@
     <p class="type-body">No modules in storage.</p>
   {/if}
   {#if groups.length}
-    <div class="row heads type-label" aria-hidden="true"><span>Module · blueprint</span><span class="v">Value</span></div>
+    <div class="row heads type-label" aria-hidden="true"><span>Module · blueprint</span><span class="v">Value</span><span></span></div>
   {/if}
   {#each groups as [place, mods] (place)}
     <section aria-label={place}>
@@ -108,6 +109,7 @@
               {/if}
             </span>
             <span class="type-figures v">{cr(m.value)}{#if m.value !== null}<span class="type-unit">cr</span>{/if}</span>
+            <span class="go" aria-hidden="true"><Glyph name="chevron" size={12} /></span>
           </button>
         {/each}
       </div>
@@ -152,12 +154,15 @@
   /* One two-line row per module (DESIGN.md The Aligned Columns Rule): the name over its blueprint,
      then the value, right-aligned. */
   :where(button.row) { all: unset; box-sizing: border-box; cursor: pointer; }
-  .row { display: grid; grid-template-columns: 20rem 6rem; column-gap: var(--sp-6); align-items: baseline; padding: var(--sp-2) var(--sp-3); }
+  .row { display: grid; grid-template-columns: 20rem 6rem 0.75rem; column-gap: var(--sp-6); align-items: center; padding: var(--sp-2) var(--sp-3); }
   .row.heads { border-bottom: 1px solid var(--line); }
   button.row:hover { background: var(--row-hover); }
   button.row:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
   .row.sel, .row.sel:hover { background: var(--surface-hi); }
   .row.sel .name { color: var(--text-hi); }
+  .go { display: inline-flex; align-items: center; justify-content: center; color: var(--label-grey); transform: rotate(-90deg); }
+  button.row:hover .go { color: var(--orange-mid); }
+  .row.sel .go { color: var(--orange-lit); }
   .what { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
   .what > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bp { display: flex; align-items: center; gap: var(--sp-2); }

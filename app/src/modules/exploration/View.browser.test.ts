@@ -99,7 +99,7 @@ describe("Exploration system view", () => {
     await screen.findByText("Organic");
     expect(statValue("Organic")).toBe("33.3 M cr");
     expect(statValue("Cartographic")).toBe("5.3 M cr");
-    expect(screen.getByText("11 bodies in 1 systems")).toBeTruthy();
+    expect(screen.getByText("11 bodies in 1 system")).toBeTruthy();
     expect(statValue("Total")).toBe("38.7 M cr");
     expect(screen.getByText(/unsold since 2026-10-17 11:00 UTC/)).toBeTruthy();
     // Under the 50 M cr the core calls risky, so no reminder.
