@@ -38,6 +38,7 @@ mod win {
     use std::sync::{Mutex, OnceLock};
     use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
     use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+    use windows_sys::Win32::Graphics::Gdi::CreateSolidBrush;
     use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
@@ -170,6 +171,12 @@ mod win {
                 }
                 0
             }
+            WM_LBUTTONDOWN => {
+                let x = (l & 0xFFFF) as i16;
+                let y = ((l >> 16) & 0xFFFF) as i16;
+                log(&format!("click button=left x={x} y={y} t={:.3}", now_ms()));
+                0
+            }
             WM_DESTROY => {
                 PostQuitMessage(0);
                 0
@@ -234,6 +241,9 @@ mod win {
             let inst = GetModuleHandleW(std::ptr::null());
             let class: Vec<u16> = "S5MockGame\0".encode_utf16().collect();
             let title: Vec<u16> = "Elite - Dangerous (CLIENT)\0".encode_utf16().collect();
+            // Distinct steel-blue (#183048 -> COLORREF 0x00BBGGRR = 0x00483018) so screen-capture
+            // checks can distinguish mockgame's painted client area from both black and Void.
+            let bg_brush = CreateSolidBrush(0x0048_3018);
             let wc = WNDCLASSW {
                 style: 0,
                 lpfnWndProc: Some(wndproc),
@@ -242,7 +252,7 @@ mod win {
                 hInstance: inst,
                 hIcon: std::ptr::null_mut(),
                 hCursor: std::ptr::null_mut(),
-                hbrBackground: std::ptr::null_mut(),
+                hbrBackground: bg_brush,
                 lpszMenuName: std::ptr::null(),
                 lpszClassName: class.as_ptr(),
             };

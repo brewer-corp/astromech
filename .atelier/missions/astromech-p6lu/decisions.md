@@ -149,25 +149,80 @@ JSON lines (same proven pattern as `astromech-voice-worker.exe`):
 
 ## Fork 6: GPU device-loss containment & third-party licensing (`tray-icon`, GPUI, Electron)
 
+**Settled by `astromech-2mfo` (Windows CI WARP run
+[51757652128](https://github.com/brewer-corp/astromech/actions/runs/51757652128)):**
+
 1. **Tray crate:** `gpui-tray` 0.3.0 depends on `gpui` 0.2.2 (incompatible with `gpui` 0.3.0).
-   Use **`tray-icon`** directly (already proven in this repo) both in Phase 1 (native menu) and
-   Phase 2 (icon + click coordinates opening the GPUI `WindowKind::PopUp` popover, with native
-   menu kept as fallback if GPU init fails).
-2. **D3D11 device-loss containment (critical for kill switch safety):** In
-   `gpui_platform_windows` 0.3.0, failed graphics initialization (`platform.rs:423`) and failed
-   device-loss recovery (`events.rs:1358`, `platform.rs:483`) panic on the main/vsync threads,
-   which `crates/astromech-core/src/crash.rs` turns into a hard abort—killing PTT and the kill
-   switch mid-flight. `astromech-2mfo` must test D3D11 init failure and device removal on
-   Windows and decide containment before `astromech-swgv` starts: either verified safe
-   in-process recovery/fallback, or **isolating GPUI surfaces into a lightweight supervised
-   helper process (`astromech-hud.exe`)** talking to `astromech-core.exe`, keeping
-   `astromech-core.exe` (kill switch, PTT, voice, `SendInput`, `tray-icon` fallback) 100%
-   GPU-free and immune to driver resets.
-3. **Licences (`cargo-deny` + Electron):**
-   - `deny.toml` sets `all-features = false` (to exclude `astromech-voice`'s GPL `sherpa`).
-     CI and `astromech-2mfo` must run an explicit second check `cargo deny --features
-     <desktop-feature> --target x86_64-pc-windows-msvc check` so GPUI's dependency tree is
-     audited on every push.
+   Use **`tray-icon` 0.29** (`default-features = false`, Windows-only target dep so Linux pulls
+   zero GTK/AppIndicator crates) both in Phase 1 (native menu) and Phase 2 (icon + click
+   coordinates opening the GPUI `WindowKind::PopUp` popover, with native menu kept as fallback
+   when GPU surfaces are unavailable). Verified working alongside GPUI 0.3.0 on Windows CI.
+   - **Cross-process foreground handoff note (`astromech-swgv`):** Because `tray-icon` stays in
+     `astromech-core.exe` while the GPUI popover opens in `astromech-hud.exe`, Windows grants
+     foreground activation rights to `astromech-core.exe` on tray click. In `astromech-swgv`,
+     `astromech-core.exe` must call `AllowSetForegroundWindow(hud_pid)` inside its tray click
+     handler before messaging `astromech-hud.exe` so the popover can activate, receive keyboard
+     input (`Esc`), and dismiss cleanly on click-away.
+2. **D3D11 device-loss containment — Decision: isolate GPUI in a lightweight supervised helper
+   (`astromech-hud.exe`).**
+   Source inspection of `gpui_platform_windows 0.3.0` and `gpui_renderer_d3d11 0.3.0` proves
+   in-process containment is **not safe** for the kill switch:
+   - Default startup (`platform.rs:423`) panics on `attach_gpu()` error (avoidable on initial
+     start via `WindowingRequest::Headless` + `cx.request_windowing(WindowingRequest::Windowed(...))`,
+     which returns `Task<Result<()>>`).
+   - Once GPU is attached, `D3D11Session::device_monitor` (`gpui_renderer_d3d11.rs:82-102`) runs
+     on the `VSyncProvider` thread. On `DXGI_ERROR_DEVICE_REMOVED` / `DXGI_ERROR_DEVICE_RESET`
+     it sleeps 350 ms and retries `DirectXDevices::new()` 5 times (~850 ms total). If recovery
+     fails, `platform.rs:483` executes `panic!("Device lost: {err}")` on `VSyncProvider` (writing
+     `crash.marker` and killing the vsync/monitor thread).
+   - Worse, when `WM_GPUI_GPU_DEVICE_LOST` is synchronously sent to open windows,
+     `WindowsWindowInner::handle_device_lost` (`events.rs:1358`) executes `panic!("Device lost:
+     {err}")` **on the main UI thread inside `extern "system" fn` `WndProc`**, which is a
+     guaranteed FFI `nounwind` process abort (and `crash.rs` also aborts main-thread panics).
+     Neither `catch_unwind` nor a custom panic hook can prevent process termination.
+   - **Decision:** Run GPUI 0.3 exclusively in a lightweight supervised helper process
+     (`astromech-hud.exe`, communicating with `astromech-core.exe` over stdin/stdout JSON lines,
+     matching `astromech-voice-worker.exe` and `astromech-window.exe`). `astromech-core.exe`
+     (holding PTT, kill switch, `SendInput`, Raw Input, HTTP/SSE, and native `tray-icon`
+     fallback) stays **100% GPU-free** and never aborts on a driver reset. `astromech-hud.exe`
+     may also call `request_windowing(WindowingRequest::Headless)` when no surface is open
+     (dropping Private Working Set to ~5.7 MB and stopping `VSyncProvider` wakeups). Also avoids
+     Windows `.rc`/manifest resource collision with `gpui`'s default `embed-resource` manifest.
+   - Proven on Windows CI (`51757652128`): when the GPUI worker aborts (`exit code -1073740791`),
+     the GPU-free parent detects exit cleanly and continues delivering Raw Input (`VK_F24`).
+   - **Click-through DirectComposition paint (`astromech-4kli`):** Adding `WS_EX_LAYERED |
+     WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOPMOST` while keeping GPUI's
+     `WS_EX_NOREDIRECTIONBITMAP` paints per-pixel alpha cleanly **without** calling
+     `SetLayeredWindowAttributes` (`BitBlt(SRCCOPY | CAPTUREBLT)` verified exact `#3a2716`
+     border, 2 px `#ff7100` accent bar, and 92% Void blend `[13, 16, 20]` over `#183048` in
+     run `51757652128`).
+3. **Typography (Saira Semi Condensed + `tnum`):**
+   - `gpui::Font` 0.3.0 has no `stretch`/`wdth` variation axis, and
+     `gpui_platform_windows/src/direct_write.rs` hardcodes `DWRITE_FONT_STRETCH_NORMAL` in
+     `IDWriteFontSet::GetMatchingFonts` (lines 357, 431, 590, 1993, 2439).
+   - DirectWrite's Weight-Stretch-Style (WWS) parser also strips `"Semi Condensed"` /
+     `"SemiCondensed"` into `DWRITE_FONT_STRETCH_SEMI_CONDENSED` (making those faces invisible to
+     GPUI's `DWRITE_FONT_STRETCH_NORMAL` query) unless `OS/2.usWidthClass = 5`, `OS/2.fsSelection`
+     WWS bit (`0x0100`), and `nameID 21/22` are set; and the older 2016 static
+     `ofl/sairasemicondensed` TTFs lacked a `GSUB tnum` table.
+   - **Decision:** Bundle static `wdth=87.5` instances (`wght=400/500/600`, ~82 KB each, 246 KB
+     total) generated from the 2020 OFL-1.1 v2 `Saira[wdth,wght].ttf` (same source as
+     `@fontsource-variable/saira`, no Reserved Font Name) with `OS/2.usWidthClass = 5`, WWS flag
+     `0x0100`, and `nameID 21/22` `"Saira Semi Condensed"`. Verified on Windows CI: all 3 weights
+     resolve to distinct `FontId`s and OpenType `tnum` snaps `"11111"` / `"88888"` from
+     `26.00 px` / `46.96 px` (`tnum=0`) to identical `44.08 px` / `44.08 px` (`tnum=1`).
+4. **Rust toolchain & licences (`cargo-deny` + Electron):**
+   - **Toolchain:** `gpui-macros 0.3.0` uses `str::trim_prefix` (stabilized after `1.99.0`).
+     `rust-toolchain.toml` was updated from stable `1.99.0` (Oct 2026) to current stable
+     **`1.101.0`** (Dec 2026); the entire workspace passes `fmt`, `clippy -D warnings`, and tests
+     on `1.101.0`. **Stop gate cleared** — no blocker to Phase 2.
+   - **`cargo-deny`:** `cargo deny --features astromech-gpui-probe/gpui --target
+     x86_64-pc-windows-msvc check` passes with **zero copyleft crates and zero licence
+     exceptions** (all GPUI 0.3 + `tray-icon` 0.29 crates are already in `deny.toml`'s permissive
+     allowlist). Only one non-security unmaintained advisory was added to `[advisories].ignore`:
+     `RUSTSEC-2026-0192` (`ttf-parser 0.25.1` via `gpui 0.3.0`, unmaintained in favor of
+     `skrifa`, no known vulnerability). This explicit-feature check now runs on every push in
+     `.github/workflows/ci.yml` and `.github/workflows/gpui-probe.yml`.
    - Electron ships Chromium's `LICENSES.chromium.html`, `LICENSE`, and a dynamically linked
      **LGPL-2.1 `ffmpeg.dll`**. Ship Electron's licence files alongside `shell/`, update
      `NOTICE.md` and `THIRD_PARTY.md`, and note the dynamically linked LGPL-2.1 `ffmpeg.dll`

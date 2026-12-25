@@ -1,0 +1,78 @@
+name: GPUI Windows WARP probe
+
+on:
+  push:
+    paths:
+      - "crates/astromech-gpui-probe/**"
+      - "crates/astromech-mockgame/**"
+      - "crates/astromech-input/**"
+      - "deny.toml"
+      - "rust-toolchain.toml"
+      - ".github/workflows/gpui-probe.yml"
+  pull_request:
+    paths:
+      - "crates/astromech-gpui-probe/**"
+      - "crates/astromech-mockgame/**"
+      - "crates/astromech-input/**"
+      - "deny.toml"
+      - "rust-toolchain.toml"
+      - ".github/workflows/gpui-probe.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gpui-probe-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  RUST_BACKTRACE: 1
+
+jobs:
+  windows-warp-probe:
+    name: Windows WARP probe (GPUI 0.3 + tray-icon + click-through + Raw Input)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny
+      - name: cargo-deny (Windows GPUI 0.3 + tray-icon feature)
+        run: cargo deny --features astromech-gpui-probe/gpui --target x86_64-pc-windows-msvc check
+      - name: clippy (gpui-probe with gpui feature)
+        run: cargo clippy -p astromech-gpui-probe --features gpui --all-targets --locked -- -D warnings
+      - name: build gpui-probe and mockgame (release)
+        run: cargo build -p astromech-gpui-probe --features gpui --bin gpui-probe -p astromech-mockgame --bin mockgame --release --locked
+      - name: run automated Windows WARP verification checks
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          .\target\release\gpui-probe.exe --ci --mockgame .\target\release\mockgame.exe | Tee-Object -FilePath gpui-probe-report.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: stage probe artifact for FreeSync/VRR check
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist-gpui-probe | Out-Null
+          if (Test-Path target\release\gpui-probe.exe) {
+            Copy-Item target\release\gpui-probe.exe dist-gpui-probe\
+          }
+          Copy-Item crates\astromech-gpui-probe\README.md dist-gpui-probe\
+          Copy-Item crates\astromech-gpui-probe\assets\fonts\OFL.txt dist-gpui-probe\SAIRA-OFL.txt
+          if (Test-Path gpui-probe-report.txt) {
+            Copy-Item gpui-probe-report.txt dist-gpui-probe\
+          }
+      - name: upload gpui-probe artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpui-probe-windows-x64
+          path: dist-gpui-probe/
+          retention-days: 30

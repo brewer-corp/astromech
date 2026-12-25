@@ -61,6 +61,8 @@ jobs:
           tool: cargo-deny
       - name: cargo-deny
         run: cargo deny check
+      - name: cargo-deny (Windows GPUI 0.3 + tray-icon feature)
+        run: cargo deny --features astromech-gpui-probe/gpui --target x86_64-pc-windows-msvc check
       - uses: pnpm/action-setup@v4
         with:
           package_json_file: app/package.json

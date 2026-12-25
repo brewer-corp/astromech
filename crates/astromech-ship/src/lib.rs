@@ -285,7 +285,11 @@ impl ShipStats {
     pub fn time_to_drain(&self, wep_pips: f64) -> Option<f64> {
         let d = self.distributor.as_ref()?;
         let drain = self.weapons.sustained_eps - d.weapons.recharge_at(wep_pips);
-        (drain > 0.0).then(|| d.weapons.capacity / drain)
+        if drain > 0.0 {
+            Some(d.weapons.capacity / drain)
+        } else {
+            None
+        }
     }
 }
 
