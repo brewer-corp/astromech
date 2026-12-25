@@ -37,3 +37,7 @@ Out: code changes.
 Wrote `docs/releases/v1.0.0-alpha.6.md` in the style of alpha.5's notes covering the Glow-up redesign (Now home page, persistent route sidebar, Ships split and On foot dissolved, calmer palette, commander-chosen Text size, Engineers module search, rebuilt screens, and refreshed EDDN module list), updated `README.md` to link to it, and renamed `## Ready for review` to `## Done when` in `astromech-9s25/item.md` to satisfy `.github/workflows/atelier.yml`'s v0.7.0 check.
 
 Verified `python3 scripts/check-release-notes.py docs/releases/v1.0.0-alpha.6.md` (47 open needs-human issues, 0 problems), `python3 scripts/check-guide.py`, and `atelier check`.
+
+### Responses
+
+- 1-xp42.1: fixed in ed3e84eaee81dfaedf5b1f25f7727d127b90c14f
