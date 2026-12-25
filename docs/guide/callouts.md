@@ -47,6 +47,37 @@ thresholds have their own boxes in [Settings](settings.md#prospector-callouts).
 
 There is no master switch and no volume setting yet. **Pause voice** does not silence callouts.
 
+## In-flight corner popups
+
+Some callouts also show as a small card in the top right of the screen Elite is on, for six
+seconds. The card never takes the keyboard or mouse from the game: a click on it goes to the
+game under it. A newer card replaces the one showing. It needs Elite in a window or borderless,
+not exclusive fullscreen, and it does not show in a VR headset.
+
+- **A route's next stop.** Each jump while astromech follows a route that was not plotted in the
+  galaxy map shows the next stop: its place among the stops ("ROUTE · STOP 3 OF 12"), the jumps
+  left where the route knows them, whether the star is scoopable or a neutron star, **REFUEL**
+  for the plotter's fuel stops, **OFF ROUTE** when the jump left the plotted leg, "Copied to
+  clipboard" when this jump copied it, and the leg's distance. A route plotted in the galaxy
+  map shows no card, because the game's HUD already shows its next jump. Turning the
+  [route follower](#route-follower) off turns these cards off too.
+- **Callouts the HUD has no place for:** the [arrival briefing](#arrival-briefing),
+  [known biology](#known-biology), [discoveries](#discoveries), a [prospector](#prospector)
+  hit, the [docking](#docking) pad's position, [High Grade Emissions](#high-grade-emissions)
+  and [materials at the cap](#materials-at-the-cap). Lines spoken together share one card. A
+  route card stays up for its six seconds, so a callout from the same jump is spoken but not
+  shown.
+
+Nothing the HUD already shows gets a card: no heat, shields, hull or interdiction warnings.
+
+The switch is **In-flight corner popups** in [Settings](settings.md#callouts), on until you
+turn it off. In `astromech.toml`:
+
+```toml
+[popups]
+corner = false       # no cards over the game
+```
+
 ## Arrival briefing
 
 Id: `arrival`. On each jump (or carrier jump), it says only what matters for your goals, as

@@ -56,6 +56,14 @@ pub trait Ui: Send + Sync {
     fn state(&self) -> UiState;
     /// Quit the app: the host ends its loop and then calls [`shutdown`].
     fn quit(&self);
+    /// Show `card` in the in-flight corner popup, in place of the card it shows
+    /// ([`crate::popups`]). False when nothing was shown: this UI has no corner popup (a
+    /// headless build), or its popup isn't up.
+    fn show_callout(&self, _card: &crate::popups::CalloutCard) -> bool {
+        false
+    }
+    /// Hide the corner popup's card, if it shows one.
+    fn hide_callout(&self) {}
 }
 
 /// Whether `route` is a page's name as the window takes one from outside (`--route`, the tray):
@@ -252,7 +260,8 @@ pub struct Boundaries {
     pub opener: Arc<dyn Opener>,
     /// Where the route follower copies the next stop.
     pub clipboard: Clipboard,
-    /// The platform's notifications, which a session runs behind [`crate::callouts::Background`].
+    /// Where a callout's notification goes when no corner card showed it: the log
+    /// ([`crate::callouts::LogNotifier`]).
     pub notifier: Arc<dyn crate::callouts::Notifier>,
     /// API keys (EDSM's).
     pub secrets: Arc<dyn astromech_store::secrets::Secrets>,
@@ -286,7 +295,7 @@ pub struct Boundaries {
 }
 
 impl Boundaries {
-    /// The installed app's: the real processes, Explorer, the clipboard, toasts, the OS keyring,
+    /// The installed app's: the real processes, Explorer, the clipboard, the OS keyring,
     /// the Run key, HTTP, the system clock and the real devices, over `paths`, and no UI
     /// ([`Headless`]) until the host gives its own.
     pub fn real(paths: Paths) -> Self {
@@ -295,7 +304,7 @@ impl Boundaries {
             processes: Arc::new(gamewatch::process_names),
             opener: Arc::new(SystemOpener),
             clipboard: Arc::new(crate::clipboard::set_text),
-            notifier: crate::callouts::platform_notifier(),
+            notifier: Arc::new(crate::callouts::LogNotifier),
             secrets: Arc::new(astromech_store::secrets::OsKeyring::new()),
             autostart: Arc::new(crate::autostart::RunKey),
             remote: Arc::new(remote_client),
@@ -375,6 +384,8 @@ pub struct Core {
     pub update: Mutex<update::Handle>,
     /// The tray and the window ([`Boundaries::ui`]).
     pub ui: Arc<dyn Ui>,
+    /// The in-flight corner popup's one card, shown through `ui`.
+    pub popups: Arc<crate::popups::Popups>,
     pub opts: Opts,
     /// A mic calibration in progress from the window.
     pub calibration: Mutex<Option<crate::calibration::Run>>,
@@ -490,6 +501,7 @@ impl Core {
         apply_edsm_switch(&c, &data_dir, self.secrets.as_ref(), &*self.clock);
         // Under the config lock, so concurrent edits re-point in the order they saved.
         self.follow_history(&c);
+        self.popups.set_enabled(c.popups.corner);
         *self.cfg.write().recover() = c;
     }
 
@@ -696,6 +708,7 @@ impl Core {
             self.route.clone(),
             &self.api,
             self.notifier.clone(),
+            self.popups.sink(),
             self.clock.clone(),
             self.settle.as_ref().map(|s| s.files.clone()),
             &self.http,
@@ -951,7 +964,7 @@ impl Core {
                     self.apply_voice();
                 }
                 self.notify();
-                let now = matches!(r.cmd.as_str(), "set_voice" | "set_eddn" | "set_edsm" | "set_window");
+                let now = matches!(r.cmd.as_str(), "set_voice" | "set_eddn" | "set_edsm" | "set_window" | "set_popups");
                 Answer::ok(Applies { applies_next_session: !now && self.active() })
             }
             Err(e) => Answer::failed(format!("{e:#}")),
@@ -1295,6 +1308,7 @@ impl Core {
         add::<crate::setup::args::Eddn, _>(&mut reg, self, &["set_eddn"], Window, |c, r| c.edit_config(r));
         add::<crate::setup::args::Callout, _>(&mut reg, self, &["set_callout"], Window, |c, r| c.edit_config(r));
         add::<crate::setup::args::Window, _>(&mut reg, self, &["set_window"], Window, |c, r| c.edit_config(r));
+        add::<crate::setup::args::Popups, _>(&mut reg, self, &["set_popups"], Window, |c, r| c.edit_config(r));
         add::<(), _>(&mut reg, self, &["window_settings"], Window, |c, _| {
             Done::new(WindowSettings { text_size: c.cfg().window.text_size })
         });
@@ -1317,7 +1331,10 @@ impl Core {
                 Err(e) => e,
             },
         );
-        add::<(), _>(&mut reg, self, &["callouts"], Window, |c, _| crate::callouts::callouts_json(&c.cfg().callouts));
+        add::<(), _>(&mut reg, self, &["callouts"], Window, |c, _| {
+            let cfg = c.cfg();
+            crate::callouts::callouts_json(&cfg.callouts, cfg.popups.corner)
+        });
         add::<(), _>(&mut reg, self, &["edsm_status"], Window, |c, _| {
             let cfg = c.cfg();
             edsm_status(&cfg, &cfg.data_dir(&c.paths), c.secrets.as_ref())
@@ -2018,7 +2035,10 @@ pub(crate) fn assemble_with(
 
     let data_dir = cfg.data_dir(&paths);
     let clipboard = b.clipboard;
-    let route = Arc::new(crate::route::Desk::in_dir(&data_dir, Box::new(move |t: &str| clipboard(t))));
+    let popups = Arc::new(crate::popups::Popups::new(b.ui.clone(), b.clock.clone(), cfg.popups.corner));
+    let route = Arc::new(
+        crate::route::Desk::in_dir(&data_dir, Box::new(move |t: &str| clipboard(t))).with_cards(popups.sink()),
+    );
     // Saved binding overrides used to live in the app dir whatever `data_dir` said; carry them
     // across once (never overwriting). A failed copy only means the old overrides aren't seen.
     if let Err(e) = paths.carry_over("device-overrides.json", &data_dir) {
@@ -2050,6 +2070,7 @@ pub(crate) fn assemble_with(
         models: Mutex::new(None),
         update: Mutex::new(update_handle),
         ui: b.ui,
+        popups,
         opts: opts.clone(),
         calibration: Mutex::new(None),
         history: crate::history::Following::new(Default::default(), b.clock.clone()),
@@ -2082,7 +2103,7 @@ pub struct Started {
 
 /// Start an assembled core: set the process-wide EDDN and EDSM switches from its config, serve
 /// the control API and the HTTP server, replace a retired speech model, follow the journal history, and start the
-/// game watch and the idle reaper. The installed app ([`run`]) and world mode both do this.
+/// corner popup's timer, the game watch and the idle reaper. The installed app ([`run`]) and world mode both do this.
 pub fn start(core: &Arc<Core>) -> Started {
     let cfg = core.cfg();
     crate::pipeline::EDDN_SHARING.store(cfg.eddn.enabled, Ordering::SeqCst);
@@ -2149,6 +2170,12 @@ pub fn start(core: &Arc<Core>) -> Started {
     }
     if core.history.status().is_none() {
         log("history: no journal folder; set game.journal_dir");
+    }
+
+    // Hides a corner card six seconds after it was shown.
+    if let Err(e) = core.popups.start() {
+        log(&format!("corner popup: its timer didn't start, so the cards are off: {e}"));
+        core.popups.set_enabled(false);
     }
 
     // Both threads are registered with the core's clock and wait on it.
@@ -3281,6 +3308,49 @@ mod tests {
             assert_eq!(call(&core, "set_callout", Some(bad.clone()))["ok"], false, "{bad}");
         }
         assert_eq!(std::fs::read_to_string(&core.config_path).unwrap(), before);
+    }
+
+    /// astromech-4kli: the corner popups' switch is saved to the config file and applies at
+    /// once. Off, the card showing is hidden and an arrival on a route makes none; a core
+    /// started on that file starts with them off.
+    #[test]
+    fn the_corner_popup_switch_applies_at_once_and_survives_a_restart() {
+        use crate::route::{Route, Waypoint};
+        let _g = CONFIG_EDITS.lock().unwrap_or_else(|e| e.into_inner());
+        let d = tempfile::tempdir().unwrap();
+        let ui = Arc::new(crate::popups::testing::CardUi::default());
+        let start =
+            |text: &str| assembled(d.path(), text, Boundaries { ui: ui.clone(), ..boundaries(d.path()) }, |s| s);
+        let follow = |core: &Core| {
+            let stops = ["Sol", "Deciat", "Maia", "Colonia"].iter().map(|s| Waypoint::new(s)).collect();
+            core.route.set(Route::new("test", "import", stops)).unwrap();
+        };
+
+        let core = start("# my notes\n");
+        assert_eq!(call(&core, "callouts", None)["corner_popups"], true, "on until turned off");
+        follow(&core);
+        core.route.on_system("Sol");
+        assert!(matches!(ui.take()[..], [Some(crate::popups::CalloutCard::RouteArrival { stop_index: 2, .. })]));
+
+        let off = call(&core, "set_popups", Some(json!({"corner": false})));
+        assert_eq!((&off["ok"], &off["applies_next_session"]), (&json!(true), &json!(false)), "{off}");
+        assert_eq!(ui.take(), [None], "the card showing is hidden");
+        core.route.on_system("Deciat");
+        assert!(ui.take().is_empty(), "off: an arrival makes no card");
+        assert_eq!(call(&core, "callouts", None)["corner_popups"], false);
+        let text = std::fs::read_to_string(&core.config_path).unwrap();
+        assert!(text.contains("# my notes") && text.contains("[popups]\ncorner = false"), "{text}");
+
+        // A restart on that file: still off, until switched back on.
+        let core = start(&text);
+        assert_eq!(call(&core, "callouts", None)["corner_popups"], false);
+        follow(&core);
+        core.route.on_system("Sol");
+        assert!(ui.take().is_empty());
+        assert_eq!(call(&core, "set_popups", Some(json!({"corner": true})))["ok"], true);
+        core.route.on_system("Deciat");
+        assert_eq!(ui.take().len(), 1, "on again: the next arrival's card shows");
+        assert_eq!(call(&core, "set_popups", Some(json!({"corner": "off"})))["ok"], false);
     }
 
     /// Typed replies keep the JSON the window reads (astromech-se44): a scripted run of the core's

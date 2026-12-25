@@ -63,6 +63,12 @@ click away; **Reset** returns to the callout's own cooldown. The change is saved
 session already running. If you also edit `astromech.toml` by hand, a hand-written value shows
 here too.
 
+The first row, **In-flight corner popups**, turns the
+[corner popup](callouts.md#in-flight-corner-popups) on or off: a small card in the top right of
+the game's screen. It is on until you turn it off, and the switch applies at once. Turn it off
+if you play in VR or want voice only. It is saved as `corner` under `[popups]` in
+`astromech.toml`.
+
 ### Prospector callouts
 
 One box per ore, in percent. When a prospector limpet reports a rock with at least this much of

@@ -6,7 +6,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/sve
 const callout = { id: "prospector", title: "Prospector", enabled: true, cooldown_s: 0, default_enabled: true, default_cooldown_s: 0 };
 vi.mock("../../lib/callouts", async (orig) => ({
   ...(await orig<typeof import("../../lib/callouts")>()),
-  loadCallouts: vi.fn(async () => [callout]),
+  loadCallouts: vi.fn(async () => ({ callouts: [callout], cornerPopups: true })),
   changeCallout: vi.fn(async () => {}),
 }));
 vi.mock("../../lib/prospector", async (orig) => ({

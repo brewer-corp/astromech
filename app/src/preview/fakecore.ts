@@ -107,6 +107,8 @@ interface State {
   prospector: Record<string, number | null>;
   /** Callouts the config changes, by id (core: `[callouts.<id>]`). */
   callouts: Record<string, { enabled?: boolean; cooldown_s?: number }>;
+  /** The in-flight corner popups' switch (core: `[popups] corner`). */
+  cornerPopups: boolean;
   eddn: boolean;
   /** EDSM: the switch, the commander name, and whether a key is "in the keyring". */
   edsm: { enabled: boolean; commander: string; key: boolean };
@@ -149,6 +151,7 @@ function calloutsReply(st: State): Reply<"callouts"> {
       enabled: st.callouts[c.id]?.enabled ?? c.default_enabled,
       cooldown_s: st.callouts[c.id]?.cooldown_s ?? c.default_cooldown_s,
     })),
+    corner_popups: st.cornerPopups,
   };
 }
 
@@ -242,6 +245,7 @@ function fresh(scenario: Scenario): State {
     previews: [],
     prospector: { ...PROSPECTOR_DEFAULTS },
     callouts: {},
+    cornerPopups: true,
     eddn: false,
     edsm: { enabled: false, commander: "", key: false },
     route: done ? startingRoute() : null,
@@ -762,6 +766,11 @@ export const coreHandlers: CoreHandlers = {
     if (typeof c.enabled === "boolean") cur.enabled = c.enabled;
     if (c.cooldown_s === null) delete cur.cooldown_s;
     else if (typeof c.cooldown_s === "number") cur.cooldown_s = c.cooldown_s;
+    return applies();
+  },
+  set_popups: (st, args) => {
+    if (typeof args.corner !== "boolean") return { ok: false, error: "expected {corner: true|false}" };
+    st.cornerPopups = args.corner;
     return applies();
   },
   prospector_thresholds: (st) => prospectorReply(st),

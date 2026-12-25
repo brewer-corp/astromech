@@ -1,6 +1,11 @@
 //! Delivering what the reaction engine ([`astromech_announce`]) fires: speech through the
 //! [`SpeechQueue`] (one line at a time, after the current one finishes), toasts for the app
-//! window (in the core's `status` reply as `toasts`), and Windows notifications.
+//! window (in the core's `status` reply as `toasts`), and the in-flight corner card for the
+//! callouts on its allowlist ([`crate::popups`]).
+//!
+//! The corner card is the app's only popup over the desktop. A reaction on the notification
+//! channel that no card showed goes to the [`Notifier`], which writes it to the log: there is
+//! no Windows toast notification, so a callout never shows twice.
 //!
 //! The pipeline owns the [`Engine`] and hands every journal line and Status.json read to it; it
 //! marks the engine live once the startup catch-up is applied (see `pipeline`).
@@ -94,6 +99,8 @@ pub fn thresholds_json(t: &Thresholds) -> Ores {
 #[derive(Debug, Serialize, ts_rs::TS)]
 pub struct CalloutList {
     pub callouts: Vec<CalloutSetting>,
+    /// The in-flight corner popups are on (`[popups] corner`, `set_popups`).
+    pub corner_popups: bool,
 }
 
 /// One callout: `enabled` and `cooldown_s` are the configured values or the callout's own;
@@ -108,8 +115,8 @@ pub struct CalloutSetting {
     pub default_cooldown_s: f64,
 }
 
-/// Every callout with what is in effect, for Settings → Callouts.
-pub fn callouts_json(settings: &astromech_announce::Settings) -> Done<CalloutList> {
+/// Every callout with what is in effect, and the corner popups' switch, for Settings → Callouts.
+pub fn callouts_json(settings: &astromech_announce::Settings, corner_popups: bool) -> Done<CalloutList> {
     let callouts = astromech_announce::catalog()
         .iter()
         .map(|i| {
@@ -124,7 +131,7 @@ pub fn callouts_json(settings: &astromech_announce::Settings) -> Done<CalloutLis
             }
         })
         .collect();
-    Done::new(CalloutList { callouts })
+    Done::new(CalloutList { callouts, corner_popups })
 }
 
 /// A change from Settings: `{"ore": "platinum", "threshold": 25}` (`null` turns it off) or
@@ -292,107 +299,17 @@ impl Toasts {
     }
 }
 
-/// Shows a desktop notification.
+/// Where a reaction on the notification channel goes when no corner card showed it.
 pub trait Notifier: Send + Sync {
     fn notify(&self, text: &str);
 }
 
-/// Logs the notification (no desktop notifications on this platform).
+/// Logs the notification: what the installed app does.
 pub struct LogNotifier;
 impl Notifier for LogNotifier {
     fn notify(&self, text: &str) {
         log(&format!("notification: {text}"));
     }
-}
-
-/// A Windows toast notification through PowerShell's WinRT bridge (no extra dependencies; the
-/// text goes in an environment variable, never into the script). Blocks until PowerShell exits
-/// and logs a failure, so run it behind [`Background`]. ⚠ Not yet run on Windows.
-#[cfg(windows)]
-pub struct WindowsNotifier;
-#[cfg(windows)]
-impl Notifier for WindowsNotifier {
-    fn notify(&self, text: &str) {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        const SCRIPT: &str = "$ErrorActionPreference='Stop';\
-            [Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,ContentType=WindowsRuntime]>$null;\
-            $x=[Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02);\
-            $t=$x.GetElementsByTagName('text');\
-            $t.Item(0).AppendChild($x.CreateTextNode('astromech'))>$null;\
-            $t.Item(1).AppendChild($x.CreateTextNode($env:ASTROMECH_NOTIFY))>$null;\
-            [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe').Show([Windows.UI.Notifications.ToastNotification]::new($x))";
-        let r = std::process::Command::new("powershell.exe")
-            .args(["-NoProfile", "-NonInteractive", "-Command", SCRIPT])
-            .env("ASTROMECH_NOTIFY", text)
-            .stdin(std::process::Stdio::null())
-            .creation_flags(CREATE_NO_WINDOW)
-            .output();
-        match r {
-            Ok(o) if o.status.success() => {}
-            Ok(o) => {
-                let err = String::from_utf8_lossy(&o.stderr);
-                let first = err.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("no error text");
-                log(&format!("notification failed (PowerShell {}): {first}; text: {text}", o.status));
-            }
-            Err(e) => log(&format!("notification failed (couldn't start PowerShell: {e}); text: {text}")),
-        }
-    }
-}
-
-/// At most one notification per this long; the rest are logged and skipped.
-pub const NOTIFY_GAP: Duration = Duration::from_secs(15);
-
-/// Runs a slow notifier on its own thread, one at a time, at most one per `gap`. `notify`
-/// never blocks: with a few already waiting, a new one is logged and dropped. The thread ends
-/// when this is dropped.
-pub struct Background {
-    tx: Mutex<std::sync::mpsc::SyncSender<String>>,
-}
-
-impl Background {
-    /// `gap` is measured on `clock`.
-    pub fn start(inner: Arc<dyn Notifier>, gap: Duration, clock: Arc<dyn Clock>) -> std::io::Result<Self> {
-        let (tx, rx) = std::sync::mpsc::sync_channel::<String>(4);
-        std::thread::Builder::new().name("notify".into()).spawn(move || {
-            let mut last: Option<Instant> = None;
-            while let Ok(text) = rx.recv() {
-                let now = clock.now();
-                if last.is_some_and(|l| now.saturating_duration_since(l) < gap) {
-                    log(&format!("notification skipped (one per {} s): {text}", gap.as_secs()));
-                    continue;
-                }
-                last = Some(now);
-                inner.notify(&text);
-            }
-        })?;
-        Ok(Self { tx: Mutex::new(tx) })
-    }
-}
-
-impl Notifier for Background {
-    fn notify(&self, text: &str) {
-        if let Err(e) = self.tx.lock().recover().try_send(text.into()) {
-            log(&format!(
-                "notification dropped ({}): {text}",
-                if matches!(e, std::sync::mpsc::TrySendError::Full(_)) {
-                    "too many waiting"
-                } else {
-                    "notifier stopped"
-                }
-            ));
-        }
-    }
-}
-
-/// The platform's notifier: Windows toasts, or the log elsewhere. Slow, so a session runs it
-/// behind [`Background`].
-pub fn platform_notifier() -> Arc<dyn Notifier> {
-    #[cfg(windows)]
-    let inner: Arc<dyn Notifier> = Arc::new(WindowsNotifier);
-    #[cfg(not(windows))]
-    let inner: Arc<dyn Notifier> = Arc::new(LogNotifier);
-    inner
 }
 
 /// Spoken callouts waiting for the speaker, shared by the pipeline (push) and [`SpeechOut`].
@@ -415,19 +332,23 @@ impl Pending {
     }
 }
 
-/// Where reactions go: speech to `pending`, toasts to `toasts`, notifications to `notifier`.
+/// Where reactions go: speech to `pending`, toasts to `toasts`, and the ones on the corner
+/// card's allowlist to `cards` as one card ([`crate::popups::notice`]). A reaction on the
+/// notification channel goes to `notifier` unless that card showed it, so it never shows twice.
 pub fn router(
     pending: Arc<Pending>,
     toasts: Arc<Toasts>,
     notifier: Arc<dyn Notifier>,
+    cards: crate::popups::CardSink,
 ) -> impl Fn(Vec<Reaction>) + Send + 'static {
     move |rs: Vec<Reaction>| {
+        let carded = crate::popups::notice(&rs).is_some_and(|card| cards(card));
         for r in rs {
             log(&format!("callout {}: {}", r.rule, r.text));
             if r.channels.toast {
                 toasts.push(r.rule, &r.text);
             }
-            if r.channels.notification {
+            if r.channels.notification && !(carded && crate::popups::notice_category(r.rule).is_some()) {
                 notifier.notify(&r.text);
             }
             if r.channels.speech {
@@ -575,12 +496,57 @@ mod tests {
         }
     }
 
+    /// No corner popup: every card is refused.
+    fn no_cards() -> crate::popups::CardSink {
+        Arc::new(|_| false)
+    }
+
+    /// astromech-4kli: a callout on the allowlist shows as a corner card and not as a
+    /// notification too; one off the allowlist, or one whose card was not shown (the popups
+    /// turned off, a headless build), still reaches the notifier.
+    #[test]
+    fn a_callout_the_corner_card_showed_is_not_notified_too() {
+        use crate::popups::{CalloutCard, CalloutCategory};
+        let both = Channels::TOAST | Channels::NOTIFICATION;
+        let batch = || {
+            vec![
+                reaction("prospector", "Platinum 34%.", Priority::Normal, both),
+                reaction("fuel_range", "Fuel for 2 jumps.", Priority::High, both),
+                reaction("docking", "Pad at seven, middle.", Priority::Normal, Channels::TOAST),
+            ]
+        };
+        let shown = Arc::new(Mutex::new(vec![]));
+        let run = |accept: bool| {
+            let notes = Arc::new(Recorded(Mutex::new(vec![])));
+            let s = shown.clone();
+            let cards: crate::popups::CardSink = Arc::new(move |card| {
+                s.lock().recover().push(card);
+                accept
+            });
+            let toasts = Arc::new(Toasts::default());
+            router(Arc::new(Pending::default()), toasts.clone(), notes.clone(), cards)(batch());
+            assert_eq!(toasts.recent().len(), 3, "the window's toasts are unchanged");
+            let notified = notes.0.lock().recover().clone();
+            notified
+        };
+        // The card took both allowlisted lines; only the callout off the allowlist is notified.
+        assert_eq!(run(true), ["Fuel for 2 jumps."]);
+        let card = CalloutCard::Notice {
+            category: CalloutCategory::Mining,
+            text: "Platinum 34%. Pad at seven, middle.".into(),
+        };
+        assert_eq!(*shown.lock().recover(), std::slice::from_ref(&card));
+        // The card was refused: the notifier gets what asked for a notification, once each.
+        assert_eq!(run(false), ["Platinum 34%.", "Fuel for 2 jumps."]);
+        assert_eq!(*shown.lock().recover(), [card.clone(), card]);
+    }
+
     #[test]
     fn routes_each_channel_and_speaks_highest_priority_first() {
         let pending = Arc::new(Pending::default());
         let toasts = Arc::new(Toasts::default());
         let notes = Arc::new(Recorded(Mutex::new(vec![])));
-        let route = router(pending.clone(), toasts.clone(), notes.clone());
+        let route = router(pending.clone(), toasts.clone(), notes.clone(), no_cards());
         // Queued before the speaker thread starts, so the order is the queue's.
         route(vec![
             reaction("a", "Low line.", Priority::Low, Channels::SPEECH),
@@ -623,7 +589,7 @@ mod tests {
     }
 
     fn queue_one(pending: &Arc<Pending>) {
-        let route = router(pending.clone(), Arc::new(Toasts::default()), Arc::new(LogNotifier));
+        let route = router(pending.clone(), Arc::new(Toasts::default()), Arc::new(LogNotifier), no_cards());
         route(vec![reaction("a", "Callout.", Priority::Normal, Channels::SPEECH)]);
     }
 
@@ -696,63 +662,6 @@ mod tests {
         let stuck = t.job_queued(t0);
         assert!(!t.active(t0 + MAX_TURN));
         drop(stuck);
-    }
-
-    /// A notifier that takes a while, like PowerShell. Records what was delivered and when.
-    struct Slow(Mutex<Vec<(String, Instant)>>);
-    impl Slow {
-        fn new() -> Arc<Self> {
-            Arc::new(Self(Mutex::new(vec![])))
-        }
-        fn texts(&self) -> Vec<String> {
-            self.0.lock().recover().iter().map(|(t, _)| t.clone()).collect()
-        }
-        /// Polls until `want` is delivered, or fails after a generous deadline so a loaded
-        /// runner can't flake the test.
-        fn wait_for(&self, want: &[&str]) {
-            let deadline = Instant::now() + Duration::from_secs(10);
-            while self.texts() != want {
-                assert!(Instant::now() < deadline, "timed out; delivered {:?}, wanted {want:?}", self.texts());
-                std::thread::sleep(Duration::from_millis(10));
-            }
-        }
-    }
-    impl Notifier for Slow {
-        fn notify(&self, text: &str) {
-            std::thread::sleep(Duration::from_millis(200));
-            self.0.lock().recover().push((text.into(), Instant::now()));
-        }
-    }
-
-    #[test]
-    fn notifications_run_in_the_background_at_most_one_per_gap() {
-        // notify never blocks the caller, and the rest inside the gap are dropped.
-        let slow = Slow::new();
-        let n = Background::start(slow.clone(), Duration::from_secs(60), Arc::new(SystemClock)).unwrap();
-        let t0 = Instant::now();
-        n.notify("First.");
-        n.notify("Second.");
-        n.notify("Third.");
-        assert!(t0.elapsed() < Duration::from_millis(100), "notify blocked for {:?}", t0.elapsed());
-        slow.wait_for(&["First."]);
-        // A negative check, so it has to wait: give the others time to (wrongly) go.
-        std::thread::sleep(Duration::from_millis(600));
-        assert_eq!(slow.texts(), ["First."]);
-
-        // After the gap the next one goes. Measure the gap from A's delivery, which is never
-        // earlier than the start of A that the notifier measures from.
-        let gap = Duration::from_millis(300);
-        let fast = Slow::new();
-        let n = Background::start(fast.clone(), gap, Arc::new(SystemClock)).unwrap();
-        n.notify("A.");
-        fast.wait_for(&["A."]);
-        let a_at = fast.0.lock().recover()[0].1;
-        while a_at.elapsed() < gap {
-            std::thread::sleep(Duration::from_millis(10));
-        }
-        assert!(a_at.elapsed() >= gap);
-        n.notify("B.");
-        fast.wait_for(&["A.", "B."]);
     }
 
     #[test]

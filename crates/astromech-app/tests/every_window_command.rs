@@ -269,7 +269,8 @@ fn cases(f: &Folders) -> Vec<Case> {
                 .ok_or(format!("revealed {}, saved {}", seen[0]["path"], reply["path"]))
         }),
         // Settings.
-        ok("callouts", None).has(json!({"id": "scan", "enabled": true})),
+        ok("callouts", None).has(json!({"id": "scan", "enabled": true})).has(json!({"corner_popups": true})),
+        ok("set_popups", Some(json!({"corner": false}))).reads("callouts", None, json!({"corner_popups": false})),
         ok("set_callout", Some(json!({"id": "scan", "enabled": false, "cooldown_s": null})))
             .reads("callouts", None, json!({"id": "scan", "enabled": false})),
         ok("set_ptt", Some(json!({"device": "Keyboard", "key": "Key_F13"})))

@@ -168,8 +168,8 @@ impl Session {
     /// `route` is the core's route follower; the session's callout rule moves it on as the
     /// commander jumps. `api` is the command layer's state: its one remote-data client and its
     /// star map serve the voice lookups too, so they share one rate limit and cache with the
-    /// window's. `paths` places the folders the config doesn't name, and `notifier` shows the
-    /// callouts' notifications (one at a time, behind [`callouts::Background`]). Its timers
+    /// window's. `paths` places the folders the config doesn't name. The callouts on the corner
+    /// card's allowlist go to `cards`, and `notifier` takes a notification no card showed. Its timers
     /// read and wait on `clock`, and its threads are registered with it. `files`: a world's file
     /// generations, which the pipeline publishes (None in the installed app). EDDN's upload and
     /// EDSM's API come from `http`; keys, buttons, the mic, speech and the devices from `io`.
@@ -181,6 +181,7 @@ impl Session {
         route: Arc<crate::route::Desk>,
         api: &astromech_api::State,
         notifier: Arc<dyn callouts::Notifier>,
+        cards: crate::popups::CardSink,
         clock: Arc<dyn astromech_proto::Clock>,
         files: Option<Arc<crate::world::settle::FileGens>>,
         http: &crate::app::Http,
@@ -250,14 +251,7 @@ impl Session {
             None => toasts,
         });
         let pending = Arc::new(callouts::Pending::new(clock.clone()));
-        let deliver = Box::new(callouts::router(
-            pending.clone(),
-            toasts.clone(),
-            Arc::new(
-                callouts::Background::start(notifier, callouts::NOTIFY_GAP, clock.clone())
-                    .context("starting the notification thread")?,
-            ),
-        ));
+        let deliver = Box::new(callouts::router(pending.clone(), toasts.clone(), notifier, cards));
         let eddn = crate::pipeline::eddn_feed(cfg, &data, clock.clone(), (http.eddn)());
         let pipe = crate::pipeline::start_with_eddn(
             &jdir,

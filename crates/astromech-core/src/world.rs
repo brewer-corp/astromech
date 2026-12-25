@@ -175,6 +175,10 @@
 //! - `autostart {on, command}`: Start with Windows set, with the command line it would run
 //!   (null when off);
 //! - `window {route}`: the app window opened (`open_window`), at a page or null;
+//! - `callout {card}`: a card shown in the in-flight corner popup, in place of the one showing
+//!   (`card`: a `CalloutCard`, tagged `route_arrival` or `notice`); `callout_hide {}`: the popup
+//!   hidden, six seconds on the world's clock after its card was shown, or when the popups are
+//!   turned off (`crate::popups`);
 //! - `http {method, url, unrecorded, exchange}`: an HTTP request, its URL with the query
 //!   (key-like values `<redacted>`); `unrecorded` when the recording held no answer and it was
 //!   refused; `exchange`, the answering exchange's place in `net.json` (from 0; `net` steps' come
@@ -383,7 +387,8 @@ enum TrayMsg {
 }
 
 /// The tray and the window in world mode: an `open_window` is recorded as `window {route}` and
-/// opens nothing, and the tray's refreshes and the quit go to [`tray`] on world mode's main
+/// opens nothing, the corner popup's cards are recorded as `callout {card}` and its hides as
+/// `callout_hide`, and the tray's refreshes and the quit go to [`tray`] on world mode's main
 /// thread, which observes what the tray would show. No window is ever open.
 struct WorldUi {
     observed: Arc<Observed>,
@@ -410,6 +415,15 @@ impl app::Ui for WorldUi {
 
     fn quit(&self) {
         let _ = self.tx.lock().recover().send(TrayMsg::Quit);
+    }
+
+    fn show_callout(&self, card: &crate::popups::CalloutCard) -> bool {
+        self.observed.record("callout", json!({ "card": card }));
+        true
+    }
+
+    fn hide_callout(&self) {
+        self.observed.record("callout_hide", json!({}));
     }
 }
 

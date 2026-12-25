@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/svelte";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/svelte";
 import Callouts from "./Callouts.svelte";
 import { previewAnswer, startPreview } from "../../test/transport";
 
@@ -35,5 +35,21 @@ describe("Settings → Callouts", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Reset to 30 s" }));
     await screen.findByText(/applies the next time/);
     expect(find(await previewAnswer("callouts"), "scan").cooldown_s).toBe(30);
+  });
+
+  it("turns the in-flight corner popups off and on again", async () => {
+    startPreview("/?core=ready");
+    render(Callouts);
+    const popups = await screen.findByRole("group", { name: "In-flight corner popups on or off" });
+    const pressed = (name: string) => within(popups).getByRole("button", { name }).getAttribute("aria-pressed");
+    expect(pressed("On"), "on until turned off").toBe("true");
+
+    await fireEvent.click(within(popups).getByRole("button", { name: "Off" }));
+    await waitFor(() => expect(pressed("Off")).toBe("true"));
+    expect((await previewAnswer("callouts")).corner_popups).toBe(false);
+
+    await fireEvent.click(within(popups).getByRole("button", { name: "On" }));
+    await waitFor(() => expect(pressed("On")).toBe("true"));
+    expect((await previewAnswer("callouts")).corner_popups).toBe(true);
   });
 });

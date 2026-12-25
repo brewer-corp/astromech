@@ -8,11 +8,15 @@
 //! and invokes `on_unavailable` so the host falls back seamlessly to the native `tray-icon`
 //! Win32 menu without interrupting voice, push-to-talk, the kill switch, Raw Input, HTTP/SSE,
 //! or the Electron window.
+//!
+//! The helper draws two surfaces: the tray popover, and the in-flight corner callout card
+//! ([`HudSupervisor::show_callout`], what the installed app's `Ui::show_callout` calls). The
+//! card never takes the foreground, so showing it needs no `AllowSetForegroundWindow`.
 
 use crate::logging::log;
 use crate::tray::Id;
 use astromech_api::Recover;
-use astromech_hud::{HudCmd, HudEvent, PopoverAnchor, PopoverState};
+use astromech_hud::{CalloutCard, HudCmd, HudEvent, PopoverAnchor, PopoverState};
 use astromech_store::Paths;
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
@@ -36,6 +40,9 @@ pub struct HudConfig {
     pub args: Vec<String>,
     /// File receiving the helper's stderr (`logs/astromech-hud.log`).
     pub log: PathBuf,
+    /// The title of the game's window: the corner callout card goes on its monitor (the
+    /// primary one while no such window is open, or with none named).
+    pub game_window: Option<String>,
     /// How long [`HudSupervisor::start`] waits for the initial `Ready` handshake.
     pub handshake_timeout: Duration,
     /// How long [`HudSupervisor::close`] waits after `Quit` before terminating the child.
@@ -51,6 +58,7 @@ impl HudConfig {
             program: paths.exe_dir().join(EXE),
             args: Vec::new(),
             log: paths.log_dir().join("astromech-hud.log"),
+            game_window: Some(astromech_input::exec::platform::GAME_WINDOW_TITLE.into()),
             handshake_timeout: Duration::from_secs(5),
             quit_grace: Duration::from_secs(3),
             on_action,
@@ -66,8 +74,8 @@ pub enum HudStatus {
     Idle,
     /// Spawned; waiting for the initial `Ready` handshake.
     Starting { pid: u32 },
-    /// Healthy and ready for commands.
-    Ready { pid: u32, popover_open: bool },
+    /// Healthy and ready for commands. `callout_open`: the corner callout card is on screen.
+    Ready { pid: u32, popover_open: bool, callout_open: bool },
     /// Unavailable (missing exe, D3D11 init failed, timeout, or crashed); native menu fallback active.
     Unavailable { reason: String },
     /// Shut down cleanly via [`HudSupervisor::close`].
@@ -158,7 +166,8 @@ impl HudSupervisor {
             (child.stdin.take().expect("piped stdin"), child.stdout.take().expect("piped stdout"));
         let child_arc = Arc::new(Mutex::new(Some(child)));
 
-        if let Err(e) = send(&mut stdin, &HudCmd::Init { core_pid: Some(std::process::id()) }) {
+        let init = HudCmd::Init { core_pid: Some(std::process::id()), game_window: cfg.game_window.clone() };
+        if let Err(e) = send(&mut stdin, &init) {
             kill_and_reap(&child_arc);
             let reason = format!("HUD helper took no init command: {e}");
             self.0.mark_unavailable(reason.clone());
@@ -281,6 +290,39 @@ impl HudSupervisor {
         }
     }
 
+    /// Show `card` in the corner callout popup, in place of the card it shows. The popup never
+    /// takes the foreground and passes clicks through. False when the helper isn't ready, so
+    /// nothing was shown.
+    pub fn show_callout(&self, card: &CalloutCard) -> bool {
+        let sent = {
+            let mut st = self.0.state.lock().recover();
+            if !matches!(st.status, HudStatus::Ready { .. }) {
+                return false;
+            }
+            let Some(live) = st.live.as_mut() else { return false };
+            send(&mut live.stdin, &HudCmd::ShowCallout { card: card.clone() })
+        };
+        match sent {
+            Ok(()) => true,
+            Err(e) => {
+                self.0.mark_unavailable(format!("couldn't reach HUD helper: {e}"));
+                false
+            }
+        }
+    }
+
+    /// Hide the corner callout popup. Sent whenever the helper is ready, not only once it has
+    /// said the card is up: a hide can follow a show before the helper has answered it.
+    pub fn hide_callout(&self) {
+        let mut st = self.0.state.lock().recover();
+        if !matches!(st.status, HudStatus::Ready { .. }) {
+            return;
+        }
+        if let Some(live) = st.live.as_mut() {
+            let _ = send(&mut live.stdin, &HudCmd::HideCallout);
+        }
+    }
+
     /// Wait until `until` holds for the helper's [`HudStatus`], or until `limit` elapses.
     // Real time: waits on another process (the HUD helper).
     #[allow(clippy::disallowed_methods)]
@@ -362,7 +404,7 @@ impl Inner {
                 HudEvent::Ready { pid } => {
                     let mut st = self.state.lock().recover();
                     if !st.stopping {
-                        st.status = HudStatus::Ready { pid, popover_open: false };
+                        st.status = HudStatus::Ready { pid, popover_open: false, callout_open: false };
                     }
                     drop(st);
                     self.changed.notify_all();
@@ -379,6 +421,15 @@ impl Inner {
                     let mut st = self.state.lock().recover();
                     if let HudStatus::Ready { popover_open, .. } = &mut st.status {
                         *popover_open = false;
+                    }
+                    drop(st);
+                    self.changed.notify_all();
+                }
+                HudEvent::CalloutShown { .. } | HudEvent::CalloutHidden => {
+                    let shown = matches!(event, HudEvent::CalloutShown { .. });
+                    let mut st = self.state.lock().recover();
+                    if let HudStatus::Ready { callout_open, .. } = &mut st.status {
+                        *callout_open = shown;
                     }
                     drop(st);
                     self.changed.notify_all();

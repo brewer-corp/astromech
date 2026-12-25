@@ -84,6 +84,7 @@ import type { SetEdsmArgs } from "./types/SetEdsmArgs";
 import type { SetFiltersArgs } from "./types/SetFiltersArgs";
 import type { SetFoldersArgs } from "./types/SetFoldersArgs";
 import type { SetMicArgs } from "./types/SetMicArgs";
+import type { SetPopupsArgs } from "./types/SetPopupsArgs";
 import type { SetVoiceArgs } from "./types/SetVoiceArgs";
 import type { SetWindowArgs } from "./types/SetWindowArgs";
 import type { SetWindowStateArgs } from "./types/SetWindowStateArgs";
@@ -207,6 +208,7 @@ export type Commands = {
   set_folders: { args: SetFoldersArgs; reply: Answer<Applies>; exposure: "window" };
   set_kill_switch: { args: Button | null; reply: Answer<Applies>; exposure: "window" };
   set_mic: { args: SetMicArgs; reply: Answer<Applies>; exposure: "window" };
+  set_popups: { args: SetPopupsArgs; reply: Answer<Applies>; exposure: "window" };
   set_ptt: { args: Button | null; reply: Answer<Applies>; exposure: "window" };
   set_search_filters: { args: SetFiltersArgs; reply: null; exposure: "window" };
   set_voice: { args: SetVoiceArgs; reply: Answer<Applies>; exposure: "window" };

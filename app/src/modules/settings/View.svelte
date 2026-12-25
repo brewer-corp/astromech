@@ -227,7 +227,7 @@
     <p class="hint type-label">Calibration measures the room and your voice on this mic, so quiet speech isn't dropped and background noise isn't heard as words.</p>
     <h3 class="section">Callouts</h3>
     <Callouts />
-    <p class="hint type-label">Spoken lines astromech says on its own as you play. Off means never; the cooldown is how long one stays silent after it speaks. Changes apply from the next session.</p>
+    <p class="hint type-label">Spoken lines astromech says on its own as you play. Off means never; the cooldown is how long one stays silent after it speaks. Changes apply from the next session. The corner popups show a route's next stop and a few callouts on screen as well; that switch applies at once.</p>
 
     <h3 class="section">Prospector callouts</h3>
     <ProspectorThresholds />

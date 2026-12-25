@@ -79,6 +79,8 @@ struct TrayUi {
     /// The message window, as a number: a window handle is a pointer, which isn't `Send`.
     hwnd: isize,
     window: Supervisor,
+    /// The GPUI helper, which draws the in-flight corner callout card.
+    hud: Arc<HudSupervisor>,
 }
 
 impl TrayUi {
@@ -127,6 +129,14 @@ impl Ui for TrayUi {
         if !self.post(QUIT) {
             log("quit: the message loop has already ended");
         }
+    }
+
+    fn show_callout(&self, card: &astromech_hud::CalloutCard) -> bool {
+        self.hud.show_callout(card)
+    }
+
+    fn hide_callout(&self) {
+        self.hud.hide_callout();
     }
 }
 
@@ -274,12 +284,7 @@ pub fn run(opts: Opts) -> i32 {
     let hwnd_raw = hwnd as isize;
     // Before any native fallback menu is made, so it is dark if fallback activates.
     tray::dark_menus();
-    let ui = Arc::new(TrayUi {
-        hwnd: hwnd_raw,
-        window: Supervisor::new(Shell::installed(&begun.paths, opts.webview_debug_port)),
-    });
-    let booted = app::boot(&opts, &begun, ui.clone());
-
+    // Made before the core, whose corner cards go through it; started once the core is up.
     let hud = Arc::new(HudSupervisor::new(HudConfig::installed(
         &begun.paths,
         Arc::new(move |id: Id| {
@@ -291,6 +296,12 @@ pub fn run(opts: Opts) -> i32 {
             post_hwnd(hwnd_raw, HUD_UNAVAILABLE, 0);
         }),
     )));
+    let ui = Arc::new(TrayUi {
+        hwnd: hwnd_raw,
+        window: Supervisor::new(Shell::installed(&begun.paths, opts.webview_debug_port)),
+        hud: hud.clone(),
+    });
+    let booted = app::boot(&opts, &begun, ui.clone());
     // Start the GPU-isolated GPUI helper in Headless mode (~2.5 MB PWS, 0% CPU). If missing or
     // failing handshake, fall back immediately to the native Win32 tray menu.
     let use_native_menu = hud.start().is_err();

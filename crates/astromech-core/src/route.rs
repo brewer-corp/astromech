@@ -20,11 +20,16 @@
 //! them to `route.json`, so they survive restarts and can be set from the app window while Elite
 //! is not running, and it does the clipboard writes.
 //!
+//! A live arrival on a route of our own also makes the in-flight corner card
+//! ([`arrival_card`], shown through [`crate::popups`]): the next stop and how far the route has
+//! got. A route from the galaxy map makes none, because Elite's HUD already shows its next jump.
+//!
 //! (Not to be confused with the window's `--route`, which is a page in the app.)
 //!
 //! The Route page's timeline is [`View::stops`]: what each source says about the route's stops
 //! and legs, and nothing it doesn't say ([`StopView`] gives the contract per source).
 
+use crate::popups::{CalloutCard, CardSink};
 use astromech_api::Recover;
 use astromech_galaxy::plot::{Hop, Settings};
 use astromech_galaxy::stops::Details;
@@ -619,6 +624,45 @@ fn timeline(
     (stops, position)
 }
 
+/// The corner card for a live arrival in `here` while following `r`: the next stop, its place
+/// among the route's stops, and what the route says about the leg to it. `copied`: this arrival
+/// put the next stop on the clipboard.
+///
+/// None for a route plotted in the galaxy map ([`Route::from_game`]): Elite's HUD already shows
+/// its next jump, and astromech only shows what the HUD doesn't. None for a finished route.
+fn arrival_card(r: &Route, nav: &[Hop], here: &str, copied: bool) -> Option<CalloutCard> {
+    if r.from_game() {
+        return None;
+    }
+    let (stops, position) = timeline(r, nav, Some(here), &HashMap::new());
+    let stop = stops.get(r.next)?;
+    let at_stop_before = r.next.checked_sub(1).is_some_and(|p| same_system(&r.waypoints[p].system, here));
+    // Jumps left on the leg being flown: counted on its listed jumps, or the whole leg's count
+    // when it starts here. Unknown part-way along a leg nobody listed, or off it.
+    let leg_left = match (&stop.hops, position) {
+        (Some(hops), Some(done)) => u32::try_from(hops.len().saturating_sub(done)).ok(),
+        (Some(_), None) => None,
+        (None, _) => stop.jumps.filter(|_| at_stop_before),
+    };
+    let later: Option<u32> = r.waypoints.iter().skip(r.next + 1).map(|w| w.jumps).sum();
+    Some(CalloutCard::RouteArrival {
+        stop_index: r.next + 1,
+        total_stops: r.waypoints.len(),
+        remaining_jumps: leg_left.zip(later).map(|(leg, later)| leg + later),
+        next_system: stop.system.clone(),
+        scoopable: match stop.scoopable {
+            Scoop::Yes => Some(true),
+            Scoop::No => Some(false),
+            Scoop::Unknown => None,
+        },
+        neutron: stop.neutron == Some(true),
+        refuel: stop.label.as_deref().is_some_and(astromech_galaxy::plot::is_fuel_stop),
+        off_route: stop.hops.is_some() && position.is_none(),
+        copied,
+        leg_ly: stop.ly,
+    })
+}
+
 /// `NavRoute.json`'s systems with their star classes.
 fn nav_of(hops: &[astromech_journal::RouteHop]) -> Vec<Hop> {
     hops.iter()
@@ -641,6 +685,8 @@ pub struct Desk {
     /// Stops' details from Spansh by [`key`], for this run: None for a system looked up and found
     /// uninhabited or unknown, or whose lookup failed (it is not asked again).
     details: Mutex<HashMap<String, Option<Details>>>,
+    /// Where a live arrival's corner card goes ([`arrival_card`]); none makes no cards.
+    cards: Option<CardSink>,
 }
 
 impl Desk {
@@ -651,7 +697,13 @@ impl Desk {
             .and_then(|p| std::fs::read(p).ok())
             .and_then(|b| serde_json::from_slice::<Saved>(&b).ok())
             .unwrap_or_default();
-        Self { path, state: Mutex::new((saved, None)), clip, details: Mutex::default() }
+        Self { path, state: Mutex::new((saved, None)), clip, details: Mutex::default(), cards: None }
+    }
+
+    /// Send each live arrival's corner card to `cards`.
+    pub fn with_cards(mut self, cards: CardSink) -> Self {
+        self.cards = Some(cards);
+        self
     }
 
     /// The core's one: `<data>/route.json`, copying with `clip` (the installed app's is the
@@ -942,8 +994,19 @@ impl Desk {
     }
 
     /// A live arrival in `system`: moves the route on if it is a waypoint (copying the next). A
-    /// route from the game moves on without a copy or a line.
+    /// route from the game moves on without a copy or a line. An arrival on a route of our own
+    /// that still has a stop ahead also sends its corner card ([`arrival_card`]).
     pub fn on_system(&self, system: &str) -> Option<Moved> {
+        let (moved, card) = self.arrive(system);
+        // Sent with the route unlocked: showing a card is the UI's work, not the route's.
+        if let (Some(cards), Some(card)) = (&self.cards, card) {
+            cards(card);
+        }
+        moved
+    }
+
+    /// [`Desk::on_system`]'s move, and the card to send for it.
+    fn arrive(&self, system: &str) -> (Option<Moved>, Option<CalloutCard>) {
         let mut st = self.state.lock().recover();
         let changed = st.0.here.as_deref() != Some(system);
         st.0.here = Some(system.to_string());
@@ -953,12 +1016,15 @@ impl Desk {
             if changed {
                 self.save(&st.0);
             }
-            return None;
+            // A jump along a leg: the card says how far the route has got. An arrival event for
+            // the system the commander is already in (a login) is no news.
+            let card = st.0.route.as_ref().filter(|_| changed).and_then(|r| arrival_card(r, &st.0.nav, system, false));
+            return (None, card);
         };
         let next = st.0.route.as_ref().and_then(|r| r.next_stop().cloned());
         if st.0.route.as_ref().is_some_and(Route::from_game) {
             self.save(&st.0);
-            return None;
+            return (None, None);
         }
         let copied = next.is_some() && self.copy(&mut st);
         self.save(&st.0);
@@ -967,10 +1033,12 @@ impl Desk {
             at.system,
             next.as_ref().map(|n| format!("; next {}", n.system)).unwrap_or_else(|| "; route finished".into())
         ));
-        Some(match next {
+        let card = st.0.route.as_ref().and_then(|r| arrival_card(r, &st.0.nav, system, copied));
+        let moved = match next {
             Some(next) => Moved::Arrived { at, next, left, copied },
             None => Moved::Finished { at },
-        })
+        };
+        (Some(moved), card)
     }
 }
 
@@ -1507,6 +1575,135 @@ mod tests {
                 w("Colonia", 1, 113.169815881102, Some(false)),
             ],
         )
+    }
+
+    /// A desk whose corner cards are recorded.
+    fn carded() -> (Desk, Arc<Mutex<Vec<CalloutCard>>>) {
+        let cards = Arc::new(Mutex::new(vec![]));
+        let c = cards.clone();
+        let d = desk().0.with_cards(Arc::new(move |card| {
+            c.lock().recover().push(card);
+            true
+        }));
+        (d, cards)
+    }
+
+    fn take(cards: &Mutex<Vec<CalloutCard>>) -> Vec<CalloutCard> {
+        std::mem::take(&mut cards.lock().recover())
+    }
+
+    /// astromech-4kli: every live arrival on a route of our own sends the corner card: the next
+    /// stop, its place among the stops, the jumps left where the route knows them, and what the
+    /// route says about the stop and the leg to it.
+    #[test]
+    fn an_arrival_on_our_own_route_sends_the_corner_card() {
+        let (d, cards) = carded();
+        d.on_system("Sol");
+        d.set(spansh_neutron()).unwrap();
+        d.plotted(&nav(NAV));
+        assert!(take(&cards).is_empty(), "setting a route and plotting its leg are not arrivals");
+
+        // A jump along the leg the galaxy map lists: 10 of its 11 jumps left, then Colonia's 1.
+        let to_the_neutron_star = |remaining_jumps, off_route| CalloutCard::RouteArrival {
+            stop_index: 2,
+            total_stops: 3,
+            remaining_jumps,
+            next_system: "PSR J1752-2806".into(),
+            scoopable: Some(false),
+            neutron: true,
+            refuel: false,
+            off_route,
+            copied: false,
+            leg_ly: Some(407.486400990496),
+        };
+        d.on_system("Core Sys Sector RT-R b4-5");
+        assert_eq!(take(&cards), [to_the_neutron_star(Some(11), false)]);
+        // The same system again (a login there) is no news.
+        d.on_system("Core Sys Sector RT-R b4-5");
+        assert!(take(&cards).is_empty());
+        // Off the listed jumps: tagged, and the jumps left are unknown.
+        d.on_system("Wolf 359");
+        assert_eq!(take(&cards), [to_the_neutron_star(None, true)]);
+
+        // Reaching the stop copies the next one, and the card says so. Its leg isn't listed, so
+        // the count is the plotter's; nothing says whether Colonia's star can be scooped.
+        assert!(matches!(d.on_system("PSR J1752-2806"), Some(Moved::Arrived { copied: true, .. })));
+        assert_eq!(
+            take(&cards),
+            [CalloutCard::RouteArrival {
+                stop_index: 3,
+                total_stops: 3,
+                remaining_jumps: Some(1),
+                next_system: "Colonia".into(),
+                scoopable: None,
+                neutron: false,
+                refuel: false,
+                off_route: false,
+                copied: true,
+                leg_ly: Some(113.169815881102),
+            }]
+        );
+        // The last stop: the route is finished, and there is no next stop to show.
+        assert!(matches!(d.on_system("Colonia"), Some(Moved::Finished { .. })));
+        assert!(take(&cards).is_empty());
+    }
+
+    /// The plotter's fuel stops are tagged, a route with no leg details still gets its card,
+    /// and a clipboard that fails is not called copied.
+    #[test]
+    fn the_corner_card_says_only_what_the_route_knows() {
+        let cards = Arc::new(Mutex::new(vec![]));
+        let c = cards.clone();
+        let d = Desk::open(None, Box::new(|_| Err("clipboard busy".into()))).with_cards(Arc::new(move |card| {
+            c.lock().recover().push(card);
+            true
+        }));
+        d.on_system("Sol");
+        let mut route = route(&["Sol", "Fuel Stop", "Both", "End"]);
+        route.waypoints[1].label = Some(astromech_galaxy::plot::FUEL.into());
+        route.waypoints[2].label = Some("neutron boost and fuel".into());
+        route.waypoints[3].label = Some(astromech_galaxy::plot::NEUTRON.into());
+        d.set(route).unwrap();
+        let card = |stop_index, next: &str, refuel| CalloutCard::RouteArrival {
+            stop_index,
+            total_stops: 4,
+            remaining_jumps: None,
+            next_system: next.into(),
+            scoopable: None,
+            neutron: false,
+            refuel,
+            off_route: false,
+            copied: false,
+            leg_ly: None,
+        };
+        // Between stops of a plain list nothing lists the leg, so nothing says "off route".
+        d.on_system("Somewhere");
+        assert_eq!(take(&cards), [card(2, "Fuel Stop", true)]);
+        d.on_system("Fuel Stop");
+        assert_eq!(take(&cards), [card(3, "Both", true)]);
+        d.on_system("Both");
+        assert_eq!(take(&cards), [card(4, "End", false)]);
+    }
+
+    /// astromech-4kli: a route plotted in the galaxy map sends no card. Elite's HUD already
+    /// shows its next jump, and astromech only shows what the HUD doesn't.
+    #[test]
+    fn a_galaxy_map_route_sends_no_corner_card() {
+        let (d, cards) = carded();
+        d.on_system("Deciat");
+        plot_in_game(&d, &["Deciat", "W1", "W2", "Ross 128"]);
+        assert!(d.view().route.as_ref().unwrap().from_game());
+        // Its waypoints, a system off it and its last stop: none makes a card.
+        for system in ["W1", "Wolf 359", "W2", "Ross 128"] {
+            d.on_system(system);
+        }
+        assert!(take(&cards).is_empty());
+
+        // The same stops as a route of our own do, so it is the source that decides.
+        let ours = route(&["Deciat", "W1", "W2", "Ross 128"]);
+        let game = Route { source: GAME.into(), ..ours.clone() };
+        assert!(arrival_card(&ours, &[], "Deciat", false).is_some());
+        assert_eq!(arrival_card(&game, &[], "Deciat", false), None);
     }
 
     /// The leg being flown lists its jumps from NavRoute.json when the commander's galaxy-map

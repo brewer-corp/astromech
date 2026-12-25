@@ -6,6 +6,8 @@ pub const SAIRA_FAMILY: &str = "Saira Semi Condensed";
 
 // Surfaces (`DESIGN.md` Colors)
 pub const VOID: u32 = 0x0c0d_0fff;
+/// Void at 92% opacity: the corner callout card over the game (`design.md §2`).
+pub const VOID_92: u32 = 0x0c0d_0feb;
 pub const HULL: u32 = 0x1a13_10ff;
 pub const HULL_RAISED: u32 = 0x2418_11ff;
 pub const ROW_HOVER: u32 = 0x2117_0fff;

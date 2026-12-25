@@ -162,6 +162,21 @@ pub struct Window {
     pub text_size: Option<TextSize>,
 }
 
+/// Popups over the game (`crate::popups`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Popups {
+    /// The in-flight corner popups (Settings → Callouts, `set_popups`). On unless turned off:
+    /// a commander in VR, or one who wants voice only, turns them off.
+    pub corner: bool,
+}
+
+impl Default for Popups {
+    fn default() -> Self {
+        Self { corner: true }
+    }
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
@@ -175,6 +190,7 @@ pub struct Config {
     pub eddn: Eddn,
     pub edsm: Edsm,
     pub window: Window,
+    pub popups: Popups,
     /// Where astromech keeps its database, logs and TTS cache. Empty: `astromech-data` next to the exe.
     pub data_dir: String,
 }

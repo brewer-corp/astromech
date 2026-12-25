@@ -13,6 +13,7 @@ pub mod protocol;
 pub mod theme;
 
 pub use protocol::{
-    popover_height, popover_logical_origin, DismissReason, HudCmd, HudEvent, PopoverAnchor, PopoverState, RouteSummary,
-    StatusIndicator, EXE, POPOVER_WIDTH,
+    callout_height, callout_logical_origin, popover_height, popover_logical_origin, CalloutCard, CalloutCategory,
+    DismissReason, HudCmd, HudEvent, PopoverAnchor, PopoverState, RouteSummary, StatusIndicator, CALLOUT_INSET,
+    CALLOUT_WIDTH, EXE, POPOVER_WIDTH,
 };

@@ -67,6 +67,48 @@ fn a_jump_to_the_next_stop_copies_the_one_after() {
     assert!(core.quit().success());
 }
 
+/// What the in-flight corner popup was asked to do since `since`: each card shown, and null for
+/// a hide.
+fn corner_popup_since(core: &WorldCore, since: u64) -> Vec<Value> {
+    let seen = core.call("world_observed", Some(json!({"since": since}))).unwrap();
+    let all = seen["observed"].as_array().unwrap().iter();
+    all.filter(|o| o["kind"] == "callout" || o["kind"] == "callout_hide").map(|o| o["card"].clone()).collect()
+}
+
+/// astromech-4kli: the jump to the route's next stop shows the route's corner card, with the
+/// stop after it, and the core hides it six seconds later on its own clock.
+#[test]
+fn a_jump_on_a_followed_route_shows_the_corner_card_for_six_seconds() {
+    let steps = std::fs::read_to_string(world("jump").join("world.jsonl")).unwrap()
+        + "{\"advance\": \"5999ms\"}\n{\"mark\": \"just before six seconds\"}\n\
+           {\"advance\": \"1ms\"}\n{\"mark\": \"six seconds\"}\n";
+    let w = world_with("jump", Some(&steps));
+    let core = WorldCore::start(w.path());
+    let since = running_with_a_route(&core);
+    assert!(corner_popup_since(&core, 0).is_empty(), "setting a route is not an arrival");
+
+    core.step("jumped").unwrap();
+    // Barnard's Star is the route's third and last stop. A list of systems says nothing about
+    // its star or the leg to it, so the card doesn't either.
+    let card = json!({
+        "card": "route_arrival",
+        "stop_index": 3,
+        "total_stops": 3,
+        "next_system": "Barnard's Star",
+        "neutron": false,
+        "refuel": false,
+        "off_route": false,
+        "copied": true,
+    });
+    assert_eq!(corner_popup_since(&core, since), std::slice::from_ref(&card));
+
+    core.step("just before six seconds").unwrap();
+    assert_eq!(corner_popup_since(&core, since), std::slice::from_ref(&card), "still up at 5.999 s");
+    core.step("six seconds").unwrap();
+    assert_eq!(corner_popup_since(&core, since), [card, Value::Null], "hidden at 6 s");
+    assert!(core.quit().success());
+}
+
 /// The same jump stamped two hours before the clock, written while Elite is closed, is history
 /// when Elite starts again: the session's catch-up reads it silently, so nothing is copied and the
 /// route stays where it was. (Appended while the session runs, a line of the game's own journal
