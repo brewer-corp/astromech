@@ -187,6 +187,86 @@ findings land.
 
 ## Result
 
+Mission `astromech-p6lu` completed both Phase 1 (atomic Tauri & WebView2 removal) and Phase 2
+(isolated GPUI 0.3 native desktop surfaces) across 8 merged items on `main` (`84d55cf4`):
+`astromech-ydr6` (`8f6f60eb`), `astromech-2mfo` (`8a2aceeb`), `astromech-g5ba` (`76df081e`),
+`astromech-l7pn` (`66fab0bb`, filed during `astromech-g5ba` to prevent losing `localStorage`
+across ephemeral HTTP port changes), `astromech-0enr` (`e325b51f`), `astromech-swgv`
+(`c9ed92bb`), `astromech-4kli` (`2d402fe9`), and `astromech-a41k` (`84d55cf4`).
+
+### End-to-end verification at `main` (`84d55cf4`)
+
+Independently verified by a fresh read-only thread (Claude Fable 5.2) against real local runs
+and GitHub Actions Windows/Linux workflows (**PASS on all 5 provable criteria and Authority**):
+
+- **Workflow runs:**
+  - `Atelier` (`84d55cf4`): https://github.com/brewer-corp/astromech/actions/runs/51814385320 (success)
+  - `CI` (`2d402fe9`, last code commit; `2d402fe9..84d55cf4` is docs/records only): https://github.com/brewer-corp/astromech/actions/runs/51811769278 (success)
+  - `App window cost` (`2d402fe9`): https://github.com/brewer-corp/astromech/actions/runs/51811769257 (success)
+  - `Release build` dry-run (`84d55cf4`, `publish` skipped): https://github.com/brewer-corp/astromech/actions/runs/51814404183 (`installer` success, `upgrade` success)
+- **`no-tauri` (PASS):** Zero `tauri`, `wry`, `tao`, `webview2-com`, `@tauri-apps/*`, or
+  `app/src-tauri` remain in workspace manifests, `app/package.json`, `shell/package.json`, or
+  shipped builds (`scripts/check-deps.py`: 35 workspace crates, 809 packages, no Tauri; note
+  lock-only `tauri-winrt-notification` 0.8.1 via Linux `gpui_platform_linux → notify-rust`,
+  never in any Windows build graph, and unshipped `spikes/o1-one-process`). Both `cargo deny
+  check` (279 crates) and `cargo deny --features
+  astromech-hud/gpui,astromech-gpui-probe/gpui,astromech-app/window --target
+  x86_64-pc-windows-msvc check` (417 crates) pass. Electron `LICENSE` and
+  `LICENSES.chromium.html` are verified staged in `shell/` and credited in `NOTICE.md` /
+  `THIRD_PARTY.md`.
+- **`http-and-browser-first` (PASS):** Local at `84d55cf4`: `cargo fmt --all --check`,
+  `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace
+  --locked` (1487 passed, 0 failed, 3 ignored — including `every_window_command` over HTTP,
+  negative security guards, `window_state_survives_a_core_restart_on_a_new_http_port`,
+  `tests/hud.rs` 6/6, `tests/window.rs` 7/7), `scripts/check-guide.py` (23 pages, 0 problems),
+  `shell/` lint/check/18 unit/5 e2e tests, `app/` lint/`svelte-check` (0 errors)/build/
+  `scripts/check-dist.py` (97 files, no preview/bridge), and 9/9 `app/journeys/*.journey.ts`
+  running directly against `astromech-core`'s localhost HTTP+SSE server.
+- **`electron-window-lifecycle` (PASS):** Run `51811769257` (Electron 45.8.2): windowless
+  `--background` has 0 Electron processes (7.5 MB, 0.03% idle CPU); median open 0.29 s (limit
+  `< 2.0 s`), cold start 0.317 s; 0 Electron processes 0.14–0.15 s after each of 5 closes
+  (limit `15 s`); open 107.0 MB / 0.12% idle CPU; token in 0/5 command lines; killed-shell
+  recovery leaves core/tray/Raw Input alive and reopens in 0.281 s foreground; `--quit` exits 0
+  with 0 shell/HUD processes left. (Note: CI runner's 1024×768 display refits minimum to
+  1008×681; full `1100 × 700` is covered by `shell/test/window-size.test.js`.)
+- **`install-and-upgrade` (PASS):** Run `51814404183` at `84d55cf4`: unsigned per-user NSIS
+  installer (127.5 MB), full zip (174.8 MB), slim `core_zip` (23.6 MB), `latest.json` with
+  `zip` + `core_zip` + `shell_version` `45.8.2` verified with `sign-update --verify`;
+  `onboarding_smoke.py` passed (25.58 s install to verified gear-down vs 300 s budget; 77.21 s
+  total; 24 pages; kill switch open & closed); `upgrade_smoke.py` from `v1.0.0-alpha.6` passed
+  64/64 checks (full zip via alpha.6 helper, slim `core_zip`, NSIS over running install, clean
+  uninstall); `app_cost.py --checks-only` passed on installed build.
+- **`gpui-daemon-and-surfaces` (PASS):** Per Fork 6 (`astromech-2mfo`), GPUI 0.3 is isolated in
+  supervised `astromech-hud.exe` so `astromech-core.exe` stays 100% GPU-free and falls back to
+  the native `tray-icon` menu if HUD fails/aborts. Run `51811769278` (Windows WARP) passed
+  `astromech-hud.exe --ci-self-test` (300×423 branded popover pixels verified),
+  `real_gpui_hud_lifecycle_and_device_loss_abort_containment`, and `astromech-hud.exe
+  --ci-callout-test mockgame.exe` (painted at `(660, 24)` `340×86`, Orange `#ff7100` bar,
+  synthetic click landed in `mockgame.exe`, `mockgame.exe` kept foreground throughout, in-place
+  replacement, `0 ms` idle CPU over 2 s after dismiss). `from_game()` galaxy-map route
+  suppression and Settings toggle `[popups] corner` pass unit/world/browser tests.
+- **Authority & reserved items left for Sumeet:**
+  - No `v*` tag or GitHub Release published (`v1.0.0-alpha.6` remains latest tag); `127.0.0.1`
+    binding strictly enforced; `PUBLIC_KEY_HEX` unchanged.
+  - **Before tagging a release:** Sumeet to confirm shipping stock Electron's dynamically
+    linked LGPL-2.1 `ffmpeg.dll` (noted in `NOTICE.md`, `THIRD_PARTY.md`, and
+    `docs/releases/electron-cutover.md`) and include the Fork 7 one-time Tauri `localStorage`
+    reset note from `docs/releases/electron-cutover.md`.
+  - **Real hardware checks (`not-proven-at-close`):** FreeSync/VRR frame-time impact beside
+    Elite Dangerous (Borderless) on Sumeet's RX 9070 XT (probe artifact `gpui-probe-windows-x64`
+    ID `17837524952` from `astromech-2mfo`, plus real `astromech-hud.exe`), subjective tray
+    popover & corner callout timing sign-off, and real-mic voice rounds. Also note
+    `astromech-g80r` (Windows toast check) is now moot after `WindowsNotifier` removal.
+
+### Review pace
+
+- **Items merged:** 8 / 8 (`astromech-ydr6`, `astromech-2mfo`, `astromech-g5ba`,
+  `astromech-l7pn`, `astromech-0enr`, `astromech-swgv`, `astromech-4kli`, `astromech-a41k`).
+- **Rounds per item:** `1.0` (8/8 approved in round 1: 2 straight `approve`, 6 `conditional`
+  with all conditions fixed and verified before merge; 0 new findings after round 1).
+- **Review duration:** ~7–20 min per cross-lab review round (alternating Claude Fable 5.2 and
+  Gemini Neon across implementer/reviewer pairs).
+
 ## Plan responses
 
 - 1-20xx.1: fixed in 26f245367dade40a13c276858a521d9f50a0894e
