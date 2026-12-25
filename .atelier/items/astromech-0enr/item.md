@@ -68,6 +68,11 @@ smoke/cost suites so `main` never loses buildability, installability, or smoke c
   idle CPU ≤ 1% windowless and open.
 - [ ] `NOTICE.md` and `THIRD_PARTY.md` credit Electron/Chromium (including its dynamically
   linked LGPL-2.1 `ffmpeg.dll`, flagged for Sumeet before tagging a release).
+- [ ] The cutover's release notes draft (or release-notes checklist in `docs/releases/` /
+  `astromech-0enr` Report) explicitly states that updating from a Tauri alpha resets saved
+  engineering plans, Odyssey picks, the picked controller preset, the Controller activity
+  filter, and the route sidebar's fold once (`decisions.md` Fork 7), after which they persist
+  in `<data_dir>/ui-state.json`.
 
 ## Scope
 
