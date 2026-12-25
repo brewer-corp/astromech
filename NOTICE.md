@@ -41,7 +41,8 @@ These files keep that licence; they are not MIT.
 
 ## Fonts (app UI)
 Saira (The Saira Project Authors, Omnibus-Type), the variable font from the
-`@fontsource-variable/saira` package, under the SIL Open Font License 1.1.
+`@fontsource-variable/saira` package and static Saira Semi Condensed TTF files in
+`crates/astromech-gpui-probe/assets/fonts/`, under the SIL Open Font License 1.1.
 No fonts or other assets from Elite Dangerous or Frontier Developments are used.
 
 ## VKB reference sheets and device data

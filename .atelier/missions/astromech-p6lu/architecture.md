@@ -9,11 +9,8 @@ replacing Tauri with a GPUI-capable Rust daemon and an on-demand Electron window
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│ astromech-core.exe  (always-on daemon; Phase 1: tray-icon,           │
-│                      Phase 2: + GPUI popover & corner popups, OR     │
-│                      GPUI isolated in supervised astromech-hud.exe   │
-│                      if astromech-2mfo finds in-process D3D11 loss   │
-│                      cannot be contained without aborting core)      │
+│ astromech-core.exe  (always-on daemon; 100% GPU-free per             │
+│                      astromech-2mfo Fork 6 containment decision)     │
 │                                                                      │
 │  ├── astromech-core     journal/Status, gamewatch, session, route,   │
 │  │                      voice, callouts, updater, autostart, single- │
@@ -24,16 +21,18 @@ replacing Tauri with a GPUI-capable Rust daemon and an on-demand Electron window
 │  ├── astromech-input    Raw Input RIDEV_INPUTSINK (PTT, kill switch, │
 │  │                      opt-in SSE input feed) + SendInput executor  │
 │  └── crates/astromech-app (bin `astromech-core`, `window` feature)   │
-│       ├── Tray (`tray-icon`; Phase 2 adds GPUI custom popover)       │
-│       ├── Phase 2: GPUI corner callout popup (click-through, no-act) │
+│       ├── Tray (`tray-icon` 0.29; native fallback if HUD exits)      │
+│       ├── Phase 2: GPUI HUD supervisor (stdin/stdout JSON pipe)      │
 │       └── Electron window supervisor (stdin/stdout JSON pipe)        │
-└──────────┬─────────────────────────────────────┬─────────────────────┘
-           │ stdin/stdout JSON                   │ stdin/stdout JSON +
-           │ (supervised child)                  │ localhost HTTP + SSE
-           ▼                                     ▼
- astromech-voice-worker.exe       shell/astromech-window.exe (Electron)
- (GPL-3.0 static sherpa-onnx;     (spawned on demand; exits on WM_CLOSE;
-  unchanged)                       0 MB RAM / 0 GPU while closed)
+└─────┬─────────────────────────┬──────────────────────────────┬───────┘
+      │ stdin/stdout JSON       │ stdin/stdout JSON            │ stdin/stdout JSON +
+      │ (supervised child)      │ (supervised child, Phase 2)  │ localhost HTTP + SSE
+      ▼                         ▼                              ▼
+astromech-voice-worker.exe  astromech-hud.exe (GPUI 0.3)   shell/astromech-window.exe
+(GPL-3.0 static sherpa;     (D3D11/DirectComposition;      (Electron; spawned on demand;
+ unchanged)                  branded tray popover +         exits on WM_CLOSE;
+                             click-through corner popups;   0 MB RAM / 0 GPU while closed)
+                             isolated from core on TDR)
 ```
 
 ---
@@ -175,31 +174,72 @@ cards deterministically without GPUI.
 
 ---
 
-## Explicit Assumptions (verified in `astromech-2mfo`)
+## Explicit Assumptions (verified in `astromech-2mfo`, Windows CI run [51757652128](https://github.com/brewer-corp/astromech/actions/runs/51757652128))
 
-1. **Assumption:** `gpui` 0.3.0 + `tray-icon` compile on `rust-toolchain.toml` (`1.99.0`,
-   `x86_64-pc-windows-msvc`), pass `cargo deny --features <gpui-feature> --target
-   x86_64-pc-windows-msvc check` (all licences in `deny.toml`'s permissive allowlist), and
-   initialize D3D11 + DirectWrite on GitHub Actions `windows-latest` (Microsoft Basic Render
-   Driver / software WARP).
-   - *Verified by:* `astromech-2mfo` on Windows CI.
-2. **Assumption:** `gpui_platform_windows` 0.3.0 never registers Raw Input (`WM_INPUT`), so
-   `astromech-input::listen::source` works unchanged alongside GPUI while `mockgame.exe` has
-   focus.
-   - *Verified by:* `astromech-2mfo` Windows probe test.
-3. **Assumption:** D3D11 init failure or device removal (`DXGI_ERROR_DEVICE_REMOVED`) either
-   can be contained safely in-process without panicking `astromech-core.exe`, **or** GPUI
-   surfaces must be isolated into a small supervised native helper process
-   (`astromech-hud.exe`) so a GPU driver reset can never abort PTT or the kill switch.
-   - *Verified by:* `astromech-2mfo` (records the chosen containment in `decisions.md` before
-     `astromech-swgv` starts).
-4. **Assumption:** Applying `WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE |
-   WS_EX_TOPMOST` (compatible with GPUI's `WS_EX_NOREDIRECTIONBITMAP`) to a GPUI
-   `WindowKind::PopUp` transparent window renders Saira cleanly (variable `font-stretch` or
-   bundled static Semi Condensed + `tnum`), does not steal foreground focus from
-   `mockgame.exe`, and passes mouse clicks at the card's coordinates through to `mockgame.exe`.
-   - *Verified by:* `astromech-2mfo` Windows probe test (behavioural click + foreground check),
-     plus probe exe published as CI artifact for Sumeet's early FreeSync/VRR check beside Elite.
+1. **Verified — Toolchain, `cargo-deny`, D3D11/WARP, `tray-icon`, and memory:**
+   - `gpui` 0.3.0 + `gpui_platform` 0.3.0 + `tray-icon` 0.29 (`default-features = false`) compile
+     on `x86_64-pc-windows-msvc` once `rust-toolchain.toml` is bumped from `1.99.0` to stable
+     **`1.101.0`** (`gpui-macros 0.3.0` uses `str::trim_prefix`, stabilized after `1.99.0`).
+     Default Linux `--workspace` builds pull zero GPU/display/GTK crates (`astromech-gpui-probe`
+     has zero dependencies on Linux).
+   - `cargo deny --features astromech-gpui-probe/gpui --target x86_64-pc-windows-msvc check`
+     passes with **zero copyleft crates and zero licence exceptions** (only one non-security
+     unmaintained advisory ignored: `RUSTSEC-2026-0192` for `ttf-parser 0.25.1` via `gpui 0.3.0`).
+   - On `windows-latest`, GPUI initializes **`Microsoft Basic Render Driver`** (`Direct3D 11.1
+     feature level`, DirectComposition enabled), `tray-icon` 0.29 coexists cleanly on the GPUI
+     Win32 message loop, and `QuitMode::Explicit` stays alive across popup open/close.
+   - Observed Private Working Set (`PROCESS_MEMORY_COUNTERS_EX2`) on WARP (`51757652128`):
+     - Before GPUI: `1.38 MB` PWS (`9.57 MB` WS)
+     - Idle windowless (`WindowingRequest::Headless`, GPU detached): `2.54 MB` PWS (`18.61 MB` WS)
+     - Idle windowless (D3D11 + WARP attached): `3.04 MB` PWS (`21.44 MB` WS)
+     - Transparent `WindowKind::PopUp` open & painted: `8.76 MB` PWS (`34.23 MB` WS)
+     - Post-close (GPU attached): `7.18 MB` PWS (`34.36 MB` WS)
+     - Post-close (`WindowingRequest::Headless`, GPU detached): `5.68 MB` PWS (`30.96 MB` WS)
+2. **Verified — Raw Input coexistence:**
+   - Static inspection of `gpui_platform_windows 0.3.0` confirms zero `RegisterRawInputDevices` /
+     `WM_INPUT` usage.
+   - Runtime check on `windows-latest`: starting `astromech-input::listen::source` before GPUI
+     still delivers synthetic `VK_F24` Raw Input while GPUI + popup are active and `mockgame.exe`
+     has focus.
+3. **Verified & Decided — Device-loss / graphics-init containment (`decisions.md` Fork 6):**
+   - `gpui_platform_windows 0.3.0` panics on failed initial `attach_gpu()` (`platform.rs:423`,
+     avoidable via `WindowingRequest::Headless` + `request_windowing`), panics on failed
+     `device_monitor()` recovery on the `VSyncProvider` thread (`platform.rs:483`), and panics
+     **inside `extern "system" fn` `WndProc`** on failed `recover_renderer()` (`events.rs:1358`),
+     which is an uncatchable FFI abort.
+   - **Decision:** Isolate GPUI into a supervised helper **`astromech-hud.exe`** so
+     `astromech-core.exe` (kill switch, PTT, Raw Input, `SendInput`, native `tray-icon` fallback)
+     stays 100% GPU-free. Proven on `windows-latest`: when the GPUI child aborts (`exit code
+     -1073740791`), the GPU-free parent stays alive and continues receiving `VK_F24` Raw Input.
+4. **Verified — Click-through, focus preservation, composited paint, DPI bounds, and Saira Semi Condensed + `tnum`:**
+   - Applying `WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOPMOST` (preserving
+     GPUI's `WS_EX_NOREDIRECTIONBITMAP`) to a `WindowKind::PopUp` transparent window positioned
+     over `mockgame.exe`: leaves `mockgame.exe` foreground before/after open and after click,
+     `WindowFromPoint` resolves to `mockgame.exe`, synthetic mouse click at the popup's screen
+     coordinates `(400, 301)` lands in `mockgame.exe` (`click button=left` in `keys.log`), and
+     the GPUI view receives `0` clicks.
+   - **Composited paint proof (`BitBlt(SRCCOPY | CAPTUREBLT)` in run `51757652128`):**
+     DirectComposition renders per-pixel alpha cleanly **without** calling
+     `SetLayeredWindowAttributes` (`used_set_layered_window_attributes: false`). Over
+     `mockgame.exe`'s `#183048` (`[24, 48, 72]`) client area, sampling from `GetClientRect`
+     (converted via `ClientToScreen`, inside Windows' invisible DWM frame offset) read back
+     `[58, 39, 22]` (1 px Seam `#3a2716`), `[255, 113, 0]` × 2 (2 px Orange `#ff7100` accent
+     bar), and `[13, 16, 20]` (exact 92.16% alpha blend of Void `#0c0d0f` over `#183048`).
+   - **DPI / logical coordinate rule (`astromech-swgv`, `astromech-4kli`):** GPUI `WindowOptions`
+     bounds are **logical pixels** of the target display (physical Win32 `rcWork` / screen coords
+     divided by the monitor's scale factor `GetDpiForMonitor(..., MDT_EFFECTIVE_DPI) / 96.0`, or
+     taken directly from `PlatformDisplay::visible_bounds()`). Passing unscaled physical
+     coordinates on a >100% scaled display fails `WindowsDisplay::check_given_bounds` and GPUI
+     **silently falls back to a centred `1536×1095` logical window** (`DEFAULT_WINDOW_SIZE`).
+   - `gpui::Font` has no `stretch` axis and `direct_write.rs` hardcodes
+     `DWRITE_FONT_STRETCH_NORMAL`; bundling static `wdth=87.5` instances (`wght=400/500/600`)
+     from OFL-1.1 Saira v2 (`Saira[wdth,wght].ttf`) with `OS/2.usWidthClass=5`, WWS bit `0x0100`,
+     and `nameID 21/22` `"Saira Semi Condensed"` resolves all 3 weights to distinct `FontId`s and
+     transforms proportional digits (`"11111"` = `26.00 px`, `"88888"` = `46.96 px` at `16 px`,
+     `tnum=0`) into exact equal-width tabular figures (`44.08 px` vs `44.08 px`, `tnum=1`).
+   - Artifact **`gpui-probe-windows-x64`** (containing `gpui-probe.exe`, `README.md`,
+     `SAIRA-OFL.txt`, `gpui-probe-report.txt`) uploaded in run `51757652128` for Sumeet's
+     10-minute FreeSync/VRR check beside Elite (Borderless).
 
 ---
 
