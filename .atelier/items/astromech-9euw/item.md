@@ -12,7 +12,7 @@ implementers:
 - mcp:launch:a3e10a57d02477eedee85024d924da48c4fda6afae4ab3f81416d6019379109d
 ready: null
 trivial: null
-caused_by: astromech-imwc/1-xp42.3
+caused_by: astromech-imwc
 created_at: 2026-12-25T05:29:34.622Z
 ---
 
@@ -41,6 +41,7 @@ Unblock both `CI` (`cargo-deny`) and `Atelier` (`atelier check`) workflows on `m
 - Updated `.github/workflows/atelier.yml` to build and cache `atelier` from `spadaval/atelier@c035faa61c513d44b541c644adc5b2d289cf9159` (`0.13.0`) with Bun `1.4.5` (`oven-sh/setup-bun@v2` + `bun scripts/build.ts atelier`) and run `atelier check --at HEAD`.
 
 ### Checks
+- `python3 -c "import yaml; d = yaml.safe_load(open('.github/workflows/atelier.yml')); print(d['jobs']['check']['steps'][-1])"`: parsed cleanly to the intended `atelier check --at HEAD` command.
 - `cargo deny check`: passed (`advisories ok, bans ok, licenses ok, sources ok`, 0 warnings).
 - `cargo check --workspace --locked`: passed.
 - `cargo test -p astromech-eddn --locked`: 155 unit + 2 integration tests passed.

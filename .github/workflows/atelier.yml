@@ -55,4 +55,5 @@ jobs:
           (cd atelier-src/ts && bun install --frozen-lockfile && bun scripts/build.ts atelier --outdir "$HOME/.local/bin")
           "$HOME/.local/bin/atelier" --version
       - name: atelier check
-        run: "$HOME/.local/bin/atelier" check --at HEAD
+        run: |
+          "$HOME/.local/bin/atelier" check --at HEAD
