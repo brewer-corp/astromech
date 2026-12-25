@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-imwc
 title: Write v1.0.0-alpha.6 release notes
-status: building
+status: in_review
 mission: null
 labels: []
 priority: medium
