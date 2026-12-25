@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-swgv
 title: Add GPUI branded tray popover with GPU device-loss containment
-status: open
+status: building
 mission: astromech-p6lu
 labels:
 - feature
@@ -11,7 +11,8 @@ priority: high
 blocked_by:
 - astromech-2mfo
 - astromech-0enr
-implementers: []
+implementers:
+- thread:delegated-task:command%3Amcp%3Ad2162865-aa44-472a-966f-04895168620e%3Adelegate-task%3Aimpl-astromech-swgv-r1
 ready: null
 trivial: null
 caused_by: null
