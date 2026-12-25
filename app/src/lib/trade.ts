@@ -144,7 +144,7 @@ export function cargoResults(s: CargoSearch): Results {
     fetched: new Date(s.plan.fetched_at * 1000).toISOString(),
     place: "station",
     main: { head: "Total", unit: "cr" },
-    columns: [{ key: "takes", head: "Takes", unit: "t", at: "qual" }],
+    columns: [{ key: "takes", head: "Takes", unit: "t", at: "qual", prefix: true }],
     rows: s.plan.stations.map((x) => ({
       key: x.market_id,
       system: x.system,

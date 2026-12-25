@@ -77,6 +77,7 @@
 
   /** A whole figure with its thousands: "1,612,400". */
   const full = (n: number) => Math.round(n).toLocaleString();
+  const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
   /** A badge and what it means, for its Tip. */
   type Tag = { text: string; means: string };
@@ -156,7 +157,7 @@
       const w = badges.reduce((sum, b) => sum + b.getBoundingClientRect().width, 0) + between * Math.max(0, badges.length - 1);
       tags = Math.max(tags, w);
     }
-    const px = (tracks[0] ?? 0) + (tracks[1] ?? 0) + (tracks[2] ?? 0) + tags + 3 * gap + pad;
+    const px = (tracks[0] ?? 0) + (tracks[1] ?? 0) + (tracks[2] ?? 0) + tags + (tracks[4] ?? 0) + 4 * gap + pad;
     natural = Math.ceil(at100(px, scale.step));
   }
   $effect(() => {
@@ -202,6 +203,7 @@
             <span class="r type-label" role="columnheader">Distance</span>
             <span class="type-label" role="columnheader">Body</span>
             <span role="columnheader" aria-label="Tags"></span>
+            <span role="columnheader" aria-label="Details"></span>
           </div>
           {#each rows as r, i (r.body.name)}
             {@const b = r.body}
@@ -229,6 +231,7 @@
               <span class="tags" role="gridcell">
                 {#each tags(b) as t (t.text)}<Badge {@attach tip({ title: t.text, fact: t.means, stop: false })}>{t.text}</Badge>{/each}
               </span>
+              <span class="go" role="gridcell" aria-hidden="true"><Glyph name="chevron" size={12} /></span>
             </div>
           {/each}
         </div>
@@ -281,8 +284,8 @@
       {@const [organic, organicUnit] = creditParts(unsold.organic)}
       {@const [total, totalUnit] = creditParts(unsold.total)}
       <div class="tiles">
-        <Stat label="Cartographic" value={carto} unit={cartoUnit}>{unsold.bodies.toLocaleString()} bodies in {unsold.systems.toLocaleString()} systems</Stat>
-        <Stat label="Organic" value={organic} unit={organicUnit}>{unsold.samples} samples{unsold.unknown_samples ? `, ${unsold.unknown_samples} of unknown value` : ""}</Stat>
+        <Stat label="Cartographic" value={carto} unit={cartoUnit}>{plural(unsold.bodies, "body", "bodies")} in {plural(unsold.systems, "system", "systems")}</Stat>
+        <Stat label="Organic" value={organic} unit={organicUnit}>{plural(unsold.samples, "sample", "samples")}{unsold.unknown_samples ? `, ${unsold.unknown_samples} of unknown value` : ""}</Stat>
         <Stat label="Total" value={total} unit={totalUnit} />
       </div>
       <p class="type-label">
@@ -321,9 +324,9 @@
   .risk { color: var(--accent); max-width: var(--measure); }
   .risk b { font-weight: 600; }
 
-  /* The tree: the value and distance right-aligned, the body with its lines, then its tags. Rows
-     touch, so the lines from a parent to its children run unbroken. */
-  .tree { display: grid; grid-template-columns: max-content max-content max-content auto; column-gap: var(--sp-6); }
+  /* The tree: the value and distance right-aligned, the body with its lines, its tags, then the detail chevron.
+     Rows touch, so the lines from a parent to its children run unbroken. */
+  .tree { display: grid; grid-template-columns: max-content max-content max-content auto 0.75rem; column-gap: var(--sp-4); }
   .row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; min-height: var(--row); padding: 0 var(--sp-3); }
   .heads { min-height: 0; padding-bottom: var(--sp-2); border-bottom: 1px solid var(--line); margin-bottom: var(--sp-1); }
   .r { text-align: right; white-space: nowrap; }
@@ -343,7 +346,7 @@
   .icon.kids::after { content: ""; position: absolute; left: var(--sp-2); top: calc(50% + var(--sp-2) + var(--gap)); bottom: 0; border-left: 1px solid var(--line); }
   /* Names keep a common start for their classes within a level (most are "A 1"-short). */
   .name { min-width: var(--sp-12); margin-left: var(--sp-2); }
-  .cls { margin-left: var(--sp-4); }
+  .cls { margin-left: var(--sp-3); }
   /* One line beside the panel (the panel stacks first); wrapped only on a stacked page narrower
      than the tree, rather than scrolling sideways. */
   .tags { display: flex; flex-wrap: wrap; gap: var(--sp-1); padding-block: var(--sp-1); }
@@ -353,6 +356,9 @@
   .sel .name { color: var(--text-hi); }
   .sel :is(.v, .d, .cls) { color: var(--options-grey); }
   .sel :global(.type-unit), .sel .icon { color: var(--prose); }
+  .go { display: inline-flex; align-items: center; justify-content: center; color: var(--label-grey); transform: rotate(-90deg); }
+  .body:hover .go { color: var(--orange-mid); }
+  .body.sel .go { color: var(--orange-lit); }
 
   /* The side panel. */
   .ptitle { overflow-wrap: anywhere; }

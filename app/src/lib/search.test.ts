@@ -61,6 +61,8 @@ describe("result row groups", () => {
     expect(ageCell("2026-11-04T07:00:00Z", NOW)).toEqual({ value: "29", unit: "h" });
     expect(ageCell("2021-02-12T12:00:00Z", NOW)).toEqual({ value: "2,092", unit: "d" });
     expect(jumpsFigure({ jumps: 3, exact: true })).toBe("3");
+    expect(jumpsFigure({ jumps: 3, exact: false })).toBe("~3");
+    expect(jumpsFigure({ jumps: 0, exact: false })).toBe("0");
   });
 
   it("calls a report stale only past the limit, and an undated one never", () => {

@@ -147,7 +147,7 @@
                         {#each g.species as s, j (s.name)}
                           {@const sep = j < g.species.length - 1 ? ", " : ""}
                           {#if s.reported}
-                            <span {@attach tip(REPORTED)}>{speciesName(g.genus, s.name)}{s.value !== null ? ` ${millions(s.value)}` : ""}</span>{sep}
+                            <span {@attach tip(REPORTED)}>{speciesName(g.genus, s.name)}{s.value !== null && g.species.length > 1 ? ` ${millions(s.value)}` : ""}</span>{sep}
                           {:else}
                             {speciesName(g.genus, s.name)}{sep}
                           {/if}
