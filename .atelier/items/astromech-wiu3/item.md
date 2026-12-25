@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-wiu3
 title: Prepare v1.0.0-alpha.7 release notes and audit muda in deny.toml
-status: building
+status: in_review
 mission: null
 labels: []
 priority: medium
