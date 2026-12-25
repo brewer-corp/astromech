@@ -1,7 +1,10 @@
 # Agent guide
 
-astromech is a voice-first copilot for Elite Dangerous on Windows: a Rust core in the tray plus
-a Svelte 5 app window in a thin Electron shell. Start with [README.md](README.md).
+astromech is a voice-first copilot for Elite Dangerous on Windows: a GPU-free Rust daemon in the
+tray (`astromech-core.exe`), a Svelte 5 app window in a thin on-demand Electron shell
+(`shell/astromech-window.exe`) over localhost HTTP+SSE, and an isolated GPUI 0.3 helper
+(`astromech-hud.exe`) for the tray popover and in-flight corner callouts. Start with
+[README.md](README.md).
 
 ## Work Tracking
 
@@ -59,4 +62,5 @@ The rules are in [CONTRIBUTING.md](CONTRIBUTING.md#tests) (decision astromech-1z
 
 - Never commit Frontier assets, game files, datamined data, models, or personal logs
   (CONTRIBUTING.md). Wiki-visible game data is fine in `data/`.
-- Voice callouts only for what the game HUD doesn't already show prominently (strategy, Shape).
+- Voice callouts and in-flight corner popups only for what the game HUD doesn't already show
+  prominently (strategy, Shape).

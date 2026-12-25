@@ -18,7 +18,9 @@ ships, materials, trade and logbook.
   build still needs.
 - **Callouts.** Short spoken lines for what the HUD leaves out: an arrival briefing, docking
   pad position, fuel along your route, prospector finds, scans, High Grade Emissions, a full
-  material, mission reminders and a session summary.
+  material, mission reminders and a session summary. On a flat screen in borderless or windowed
+  mode, key callouts and external-route stops can also show as a small click-through card in the
+  top-right corner (turn it off in Settings for VR or voice only).
 - **Keybinds.** Your controller as its maker drew it, every Elite binding searchable, health checks
   and press-to-bind, presets with backups.
 - **Ships and engineering.** Your fleet with its stats, a build planner with the materials,
@@ -43,8 +45,10 @@ You need Windows and Elite Dangerous on the same PC.
    (about 800 MB).
 4. Start Elite, hold push-to-talk and say "gear down".
 
-astromech then runs in the tray, starts with Windows (you can turn that off in Settings) and
-waits until Elite starts. Later versions arrive as updates from inside the app.
+astromech then runs in the tray (left-click to open the window, right-click for the tray menu),
+starts with Windows (you can turn that off in Settings) and waits until Elite starts. Closing the
+window frees its memory while voice and callouts stay on. Later versions arrive as updates from
+inside the app.
 
 ## Read the guide
 

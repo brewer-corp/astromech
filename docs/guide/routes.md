@@ -151,14 +151,17 @@ one system, a road-to-riches list with a row per body) are one stop.
 When you arrive in the next waypoint (a jump, a carrier jump, or logging in there), or in a
 later one (skipping the ones in between), the route moves on, the next waypoint goes on the clipboard and astromech says *"Next waypoint. Deciat."*
 If the clipboard could not be written it adds *"Not copied."* At the last stop it says
-*"Final waypoint reached. Route complete."* The line also shows as a toast. Jumping somewhere
+*"Final waypoint reached. Route complete."* The line also shows as a toast in the window. For a
+route that was not plotted in the galaxy map, an
+[in-flight corner popup](callouts.md#in-flight-corner-popups) also shows the next stop in the
+top right of the game's screen (if turned on in [Settings](settings.md#callouts)). Jumping somewhere
 that is not on the route changes nothing.
 
 The clipboard is written only when the route changes like this, or when you ask, never on a
 timer, so it does not fight you for the clipboard.
 
 This is the `route_follow` [callout](callouts.md#route-follower). Like other callouts it is not
-spoken in a fight or while docking (the clipboard and the toast still happen), and
+spoken in a fight or while docking (the clipboard, the toast and the corner card still happen), and
 `[callouts.route_follow] enabled = false` turns following off: jumps then do not move the route
 or write the clipboard.
 

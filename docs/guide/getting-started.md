@@ -67,27 +67,35 @@ already running; setup says so.
 
 ## The tray icon
 
-astromech lives in the tray and uses little memory until Elite starts. Closing the window
-leaves it there, with push-to-talk and the kill switch still working. It loads the speech models
-only while Elite (or its launcher) is running, and unloads them after Elite has gone.
+astromech lives in the tray and uses little memory until Elite starts. Closing the window ends
+the window process completely, so it uses no browser memory while you fly; astromech stays in
+the tray with push-to-talk, the kill switch and [callouts](callouts.md) still working. It loads
+the speech models only while Elite (or its launcher) is running, and unloads them after Elite
+has gone.
 
-- Left-click the icon to open the window.
-- Right-click for the menu. The first line says what astromech is doing: "Waiting for Elite",
-  "Elite running", "Starting voice", and so on. While the [Voice tester](voice-tester.md) is
-  open it reads "Voice tester open · push-to-talk testing only".
-  - **Open astromech** opens the window.
-  - **Pause voice** stops it listening to push-to-talk. Spoken [callouts](callouts.md) carry on.
-  - **Kill switch (stop all actions)** appears while Elite is running. When the kill switch is
-    on it reads **Re-arm**.
-  - **Finish setup** appears while something is missing.
-  - **Restart to update** appears when an update is ready.
+- Left-click the icon to open or bring up the window.
+- Right-click to open the tray popover. Click outside or press **Esc** to close it. If Windows
+  graphics are unavailable, astromech falls back to a standard Windows menu with the same
+  actions.
+  - **Header strip:** shows what astromech is doing ("Waiting for Elite", "Starting voice…",
+    "Active · Voice ready", "Paused", "Kill switch on", or "Voice tester"). While Elite is
+    running or you are following a route, a second line shows your current system, your ship and
+    the next stop (`Next: <system>`, stop `n of N`).
+  - **Attention rows** appear only when needed: **Save diagnostics…** if astromech crashed last
+    time, **Finish setup** while something is missing, and **Restart to update** when a new
+    version is ready.
+  - **OPEN ASTROMECH** opens the window.
+  - **Pause voice** / **Resume voice** turns push-to-talk listening off or back on. Spoken
+    [callouts](callouts.md) carry on.
+  - **Kill switch** appears while Elite is running. When the kill switch is on it reads
+    **Re-arm**.
   - **Check for updates** asks GitHub straight away, the same as **Check now** in Settings. While a
     check, download or install is running it says so and does nothing. When a new version is found
     it downloads, and **Restart to update** appears (unless `apply` is `never`, which only reports that one is available).
   - **Quit astromech** stops the whole thing.
 
-By default astromech starts with Windows, quietly in the tray. Turn that off in
-[Settings](settings.md#startup).
+By default astromech starts with Windows, quietly in the tray, without opening its window. Turn
+that off in [Settings](settings.md#startup).
 
 ## Updates
 
@@ -97,9 +105,11 @@ downloads it when found. Updates are signed; astromech checks the signature befo
 - **Settings, Updates** shows the version and whether an update is available. **Check now**
   asks straight away. When an update is ready, **Install and restart** closes astromech for a few
   seconds and reopens it. Elite can keep running.
-- The tray menu has **Check for updates**, and shows **Restart to update** when one is ready.
-- The first install is the setup.exe. Later versions are zips that replace astromech's
-  files only. Your settings, history, logs and speech models are never replaced.
+- The tray popover has **Check for updates**, and shows **Restart to update** when one is ready.
+- The first install is the setup.exe. Later versions are zips that replace astromech's files
+  only. When the window's runtime has not changed, astromech downloads only the smaller core
+  zip; otherwise it downloads the full zip. Your settings, saved window choices, history, logs
+  and speech models are never replaced.
 - In `astromech.toml` the `[update]` table has `check` (true or false), and `apply`: `ask`
   (the default, wait for you), `on_quit` (install when astromech quits) or `never`. Open the
   file from Settings, Files, **Open**. With no file yet, that writes the sample, which
@@ -111,7 +121,8 @@ instead; it keeps your data.
 ## Where things are kept
 
 Everything astromech writes is in `%LOCALAPPDATA%\astromech\data`: the settings file
-`astromech.toml`, the models, the journal history, the star map, caches and logs. It never
+`astromech.toml`, your saved window choices (`ui-state.json`), the models, the journal history,
+the star map, caches and logs. It never
 writes to the game's folders. The one exception is your keybindings, and only when you ask
 (see [Controls](controls.md)), with a backup first.
 

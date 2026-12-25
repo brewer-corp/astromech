@@ -94,7 +94,7 @@ actions at once: it cancels anything in flight, releases any key it holds, says 
 All actions stopped." and refuses every command that would press a key until you **re-arm**.
 
 To re-arm, **hold** the kill switch button for about a second ("Re-armed."), or use **Re-arm**
-in the tray menu (the same item turns the kill switch on). A short press while it is on says "Still killed. Hold the kill switch to
+in the tray popover (the same row turns the kill switch on). A short press while it is on says "Still killed. Hold the kill switch to
 re-arm."
 
 Read-only questions ("fuel", "where am I") still work while the kill switch is on.
@@ -124,7 +124,7 @@ replies are printed in the log instead of spoken.
 
 Check these in order:
 
-1. The tray line says "Elite running" and not "Waiting for Elite" or "voice failed". If voice
+1. The tray status says "Active" (or "Elite running") and not "Waiting for Elite" or an error. If voice
    failed, see the log in Diagnostics.
 2. [Settings](settings.md) shows push-to-talk as set, the models as Installed, and the voice
    as "Listening while Elite runs", not Paused.
