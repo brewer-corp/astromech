@@ -170,6 +170,12 @@ mod win {
                 }
                 0
             }
+            WM_LBUTTONDOWN => {
+                let x = (l & 0xFFFF) as i16;
+                let y = ((l >> 16) & 0xFFFF) as i16;
+                log(&format!("click button=left x={x} y={y} t={:.3}", now_ms()));
+                0
+            }
             WM_DESTROY => {
                 PostQuitMessage(0);
                 0
