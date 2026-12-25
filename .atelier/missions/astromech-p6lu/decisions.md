@@ -5,30 +5,38 @@ and an on-demand Electron window.
 
 ---
 
-## Fork 1: What UI belongs in GPUI vs Electron/Svelte?
+## Fork 1: What UI belongs in GPUI vs Electron/Svelte, and should Tauri removal depend on GPUI?
 
 **Options:**
-- **A. Pure headless Rust daemon (`tray-icon` only) + Electron window.** Smallest daemon (~4 MB),
-  no GPUI dependency, but keeps the plain Win32 `HMENU` tray menu and leaves no zero-Chromium
-  renderer for instant in-flight corner popups or future DX11 VR overlays.
+- **A. Pure headless Rust daemon (`tray-icon` only) + Electron window, no GPUI.** Smallest
+  daemon (~4 MB), zero GPU device in the daemon, but keeps the plain Win32 `HMENU` tray menu
+  and leaves no zero-Chromium renderer for instant flat-screen corner popups.
 - **B. Full GPUI rewrite of all 25 screens.** Single ~20 MB binary, zero Chromium, but months
   of rewrite cost, loss of CSS `@container` queries / 63 Playwright tests / standalone web
   previews / future browser & tablet dashboard, and exposure to Windows AccessKit/IME gaps.
-- **C. Hybrid split (Chosen): GPUI owns compact system & in-flight surfaces; Electron/Svelte
-  owns the 25-screen desk window.**
+- **C. Single-step cutover requiring GPUI before deleting Tauri.** Couples Tauri removal to a
+  toolkit this repo has never built on Windows CI.
+- **D. Two-phase hybrid split (Chosen):**
+  - **Phase 1 (`astromech-ydr6` → `astromech-g5ba` → `astromech-0enr`):** Replace Tauri with a
+    `tray-icon` Rust daemon + HTTP/SSE + on-demand Electron shell and land installer, updater,
+    CI, and smoke/cost suites atomically with Tauri deletion.
+  - **Phase 2 (`astromech-2mfo` → `astromech-swgv` → `astromech-4kli`):** Layer GPUI 0.3 on
+    top for the branded tray popover and non-activating flat-screen corner callout popups.
 
-**Decision:** **C.** GPUI inside `astromech-core.exe` renders only:
-1. the branded tray popover (Steam-style custom borderless popup anchored at the tray click),
-2. non-activating, click-through in-flight corner callout popups (route/system arrival summary),
-3. (later mission) offscreen DX11 VR overlay panels.
+**Decision:** **D.** GPUI owns *only* the compact native desktop surfaces (branded tray popover
+and flat-screen in-flight corner callout popups). All 25 full-window screens stay Svelte 5 +
+TS. No desktop screen is duplicated across toolkits.
 
-All 25 full-window screens, onboarding, keybinds, VKB sheets, engineer trees, Places finders,
-and browser previews stay in Svelte 5 + TypeScript. No desktop screen is duplicated across
-both toolkits.
+**VR overlay note:** Spike S1 (`docs/ARCHITECTURE.md §17.4`), `crates/astromech-overlay`
+(egui), and its three backlog items (`astromech-d4p9`, `astromech-iw0s`, `astromech-um0g`)
+remain **unchanged** by this mission. `gpui` 0.3.0 only exposes offscreen `render_to_image`
+behind `test-support` (CPU RGBA), not a public D3D11 texture export for OpenVR. GPUI stands
+strictly on the tray popover and desktop corner popups; any future switch of the VR overlay
+away from `egui` requires its own spike.
 
-**Why:** Eliminates Chromium while flying (instant 10–30 ms in-flight popups, zero focus-steal
-risk from WebView2/Chromium, ~15–35 MB warm daemon) while keeping web-speed UI craft and
-cross-device browser compatibility for the complex desk window.
+**Fallback gate (`astromech-2mfo`):** If `astromech-2mfo` finds an unresolvable Windows WARP,
+Rust-toolchain, or licence blocker in `gpui` 0.3.0, Phase 1 (`no-tauri` + Electron + HTTP/SSE)
+still ships cleanly and the lead returns to Sumeet before starting Phase 2.
 
 ---
 
@@ -36,111 +44,131 @@ cross-device browser compatibility for the complex desk window.
 
 **Options:**
 - **A. Electron bundles `app/dist/` locally and talks to `astromech-core` over the existing raw
-  TCP JSON-lines control API via Node IPC.** Keeps `control.rs` unchanged, but couples UI
-  versions to Electron builds, requires re-shipping Electron (or its `app.asar`) on every UI
-  change, and cannot be opened directly in a browser or tablet.
+  TCP JSON-lines control API via Node IPC.** Couples UI versions to Electron builds, requires
+  re-shipping Electron (or `app.asar`) on UI changes, and cannot serve browsers/tablets.
 - **B. `astromech-core` embeds `axum` HTTP + SSE and serves both `astromech-api` and the built
   Svelte `app/dist/` bundle (Chosen).**
 
 **Decision:** **B.** `astromech-core` runs an embedded `axum` server bound strictly to
-`127.0.0.1:0` (ephemeral port published in `core.json`) serving:
+`127.0.0.1:0` (ephemeral `http_port` published in `core.json`) serving:
 - `POST /api/call` — streams NDJSON progress lines followed by `{ok, value}` / `{ok: false, error}`
-  directly from `astromech-api::Registry` with `Origin::AppWindow` (identical wire semantics
-  to `app/dev/bridge.ts` and `crates/astromech-api/src/control.rs`).
-- `GET /api/events` — Server-Sent Events (SSE) carrying daemon pushes (`input`, `route`,
-  `status`/`callout` notifications, `core-restarted`).
-- `GET /` and static assets — the built Svelte `app/dist/` bundle (embedded in the release
-  binary via `rust-embed`, or served from disk in dev).
+  directly from `astromech-api::Registry` with `Origin::AppWindow`.
+- `GET /api/events?topics=...` — Server-Sent Events (SSE) carrying daemon pushes (`route`,
+  `status`, `callout`, and **opt-in** `input` only when explicitly requested by a client
+  actively listening on Controls / Onboarding / Key Tester).
+- `GET /*` — the built Svelte `app/dist/` bundle (embedded via `rust-embed` behind an opt-in
+  `embed-assets` Cargo feature on `astromech-app` so default `--workspace` builds never require
+  prebuilt `app/dist/`, and served from `--assets-dir` in dev/world/journey runs).
 
-Electron is a thin ~150-line shell that loads `http://127.0.0.1:<port>/` and injects the
-per-run auth token via its preload script.
-
-**Why:**
-1. Zero UI/API version skew: `astromech-core` always serves the exact Svelte build matching its
-   `astromech-api` handlers.
-2. Small in-app updates: updating `astromech-core.exe` updates Rust core, GPUI, *and* the
-   Svelte UI in one ~15–25 MB binary without touching the ~100 MB Electron runtime.
-3. Browser-ready out of the box: opening the URL in Chrome/Edge (and later on a tablet over
-   LAN) works with zero extra frontend build.
-
-*(Note: the existing TCP JSON-lines control API in `astromech-api::control` can either remain
-alongside HTTP for `--quit`/single-instance/world CLI callers during transition or be unified
-onto HTTP once all local clients migrate; keeping `control.rs` intact during Item 2 avoids
-breaking world tests and `app/dev/core.ts` mid-flight.)*
+The existing TCP JSON-lines control API in `astromech-api::control` stays intact for local CLI
+clients (`--quit`, second start, world harness) so those callers never break mid-migration.
 
 ---
 
-## Fork 3: Electron process lifecycle
+## Fork 3: Electron process lifecycle & window control
 
 **Options:**
 - **A. Single long-lived Electron process owning the tray and hiding its `BrowserWindow`.**
-  Fast reopen, but keeps Chromium's main + helper processes (~60–100 MB+) permanently resident
-  at Windows login while playing Elite.
-- **B. On-demand Electron process spawned by `astromech-core` when the window opens and
-  terminated when the window closes (Chosen).**
+  Leaves ~60–100 MB+ of Chromium resident in the tray while flying Elite.
+- **B. On-demand Electron process spawned and supervised by `astromech-core` over a
+  bidirectional stdin/stdout JSON-lines pipe (Chosen).**
 
 **Decision:** **B.** `astromech-core.exe` owns the single-instance mutex (`Local\astromech-core`),
-Start-with-Windows (`--background`), tray icon, and `--quit`. Clicking "Open astromech" (or a
-second start / `--route` / `astromech-shell.exe`) spawns `shell/astromech-window.exe` if not
-running, or focuses the running window and sends a `route` event over SSE/IPC if already open.
-Closing the window (`WM_CLOSE` / X) exits the Electron process completely.
-
-**Why:** Guarantees **zero Chromium processes and zero browser GPU memory** when the commander
-closes the window to fly, matching the resource discipline established in `astromech-kjfs`
-while eliminating WebView2's COM teardown bugs.
-
----
-
-## Fork 4: Localhost authentication & future LAN readiness
-
-**Options:**
-- **A. Unauthenticated `127.0.0.1` HTTP server.** Vulnerable to cross-site requests and DNS
-  rebinding from any browser tab on the user's PC (critical because `voice_test_live` can press
-  keys and `set_folders`/keybind edits write files).
-- **B. Per-run 128-bit bearer token + strict `Host`/`Origin`/`Sec-Fetch-Site` validation,
-  loopback-only for now (Chosen).**
-
-**Decision:** **B.** Reuse the exact defence-in-depth already proven in `app/dev/bridge.ts`
-plus the per-run token from `core.json`:
-- Server binds exclusively to `127.0.0.1` (no `0.0.0.0` in this mission).
-- `POST /api/call` and `GET /api/events` require `Authorization: Bearer <token>` (or for
-  `EventSource`, a `fetch`-based SSE reader with the `Authorization` header so the token never
-  appears in URLs/logs/browser history) **and** validate `Host` is `127.0.0.1:<port>` or
-  `localhost:<port>` and `Origin` / `Sec-Fetch-Site` are same-origin.
-- Electron passes the token from the daemon (via stdin/pipe or temp env/arg-free handshake read
-  from `core.json`, never on the process command line where other local tools might read it)
-  into the renderer via a minimal `contextBridge` preload (`window.__ASTROMECH_SHELL__`).
-- `Exposure::Local` commands (`quit`, `open_window`) remain refused on `/api/call` (which always
-  stamps `Origin::AppWindow`).
-
-**Why:** Keeps the same security boundary as the current Tauri/control-API design, prevents
-drive-by browser exploitation, and cleanly reserves a future `Exposure::LanReadOnly` +
-pairing-code design for when LAN tablet access is enabled.
+Start-with-Windows (`--background`), tray icon, and `--quit`. Opening the window spawns
+`shell/astromech-window.exe` and communicates with its Electron main process over stdin/stdout
+JSON lines (same proven pattern as `astromech-voice-worker.exe`):
+- Passes `{ http_port, token, route, debug_port }` over stdin (never in process argv).
+- Focuses an already-open window via main-process `{ cmd: "focus", route }` paired with
+  `AllowSetForegroundWindow` across the 3-process chain (second-start → daemon → Electron).
+- Reports `{ event: "page_loaded", route, ms }`, `{ event: "route", page }`, and `window_pid`
+  into `UiState` so `onboarding_smoke.py`, `upgrade_smoke.py`, and `app_cost.py` work
+  deterministically.
+- Closing the window exits Electron completely (**0 Chromium processes / 0 browser GPU memory**
+  while flying). Unexpected EOF triggers clean crash detection so the next Open spawns fresh.
 
 ---
 
-## Fork 5: Packaging & in-app updater (NSIS + signed zip)
+## Fork 4: Localhost authentication, browser scope & `input` topic safety
 
 **Options:**
-- **A. Ship Electron inside every in-app update zip (~90–120 MB every alpha release).** Simple,
-  but painful for frequent alpha updates and slow on CI/user connections.
-- **B. Split install layout (`astromech-core.exe` + `shell/` Electron runtime) with an
-  electron-version stamp in `latest.json` (Chosen).**
+- **A. Unauthenticated `127.0.0.1` HTTP server or token embedded in `GET /` HTML / `?token=`.**
+  Vulnerable to drive-by browser tabs, DNS rebinding, URL history leaks, and CSP breakage.
+- **B. Strict bearer-token + origin/host guards, Electron preload injection, opt-in `input`
+  stream, and plain-browser human login deferred out of this mission (Chosen).**
 
 **Decision:** **B.**
-- The per-user NSIS installer installs the complete tree: `astromech-core.exe`,
-  `astromech-voice-worker.exe`, `astromech-shell.exe`, `starmap.db`, notices, and
-  `shell/` (the unpacked Electron shell).
-- `astromech-core.exe` embeds the Svelte `app/dist/` bundle.
-- Routine signed update zips (`astromech-<ver>-windows-x64.zip`) carry `astromech-core.exe`,
-  `astromech-voice-worker.exe`, `astromech-shell.exe`, `starmap.db`, notices, and the tiny
-  `shell/resources/app/` JS files (~50 KB)—**not** the ~100 MB Electron binaries—unless the
-  Electron shell runtime version changes (or when upgrading from a pre-Electron Tauri release
-  like `v1.0.0-alpha.6`, where the updater checks if `shell/astromech-window.exe` is missing or
-  outdated and downloads the shell package or full zip).
-- Upgrading from `v1.0.0-alpha.6` (Tauri) via the in-app updater **must** land `shell/` too, so
-  the first Electron release (or any release when `shell/` is absent / mismatched) ships a
-  compatible upgrade path verified by `scripts/upgrade_smoke.py`.
+- Server binds exclusively to `127.0.0.1` (no `0.0.0.0`).
+- `/api/*` requires: loopback `Host` matching this server's port, constant-time `Authorization:
+  Bearer <token>` matching `core.json`, and on `POST /api/call`: `Content-Type:
+  application/json` + same-origin `Sec-Fetch-Site` / `Origin`.
+- `POST /api/call` always stamps `Origin::AppWindow`, refusing `Exposure::Local` (`quit`,
+  `open_window`).
+- **Bootstrap:** Electron's sandboxed preload (`contextIsolation: true`, `nodeIntegration:
+  false`, `sandbox: true`) injects `window.__ASTROMECH_SHELL__ = Object.freeze({ token })` from
+  stdin bootstrap. Automated journeys (`app/journeys/harness.ts`) inject the exact same
+  `window.__ASTROMECH_SHELL__` object via Playwright `page.addInitScript`. Human plain-browser
+  and LAN-tablet sign-in (with its own pairing flow and narrower `Exposure::LanReadOnly` tier
+  that never exposes `voice_test_live` or system-wide `input` key presses to browser extensions)
+  is explicitly deferred to a follow-up item.
+- **Opt-in `input` stream:** `GET /api/events` never broadcasts system-wide Raw Input presses
+  unless the client explicitly subscribes to the `input` topic (only active while Controls, Key
+  Tester, or Onboarding press-to-bind is mounted), and the core's press-listener thread runs
+  only while at least one `input` subscriber exists.
 
-**Why:** Keeps routine updates fast (~15–25 MB) while guaranteeing seamless one-click upgrades
-from existing `v1.0.0-alpha.6` Tauri installs without asking players to run a manual installer.
+---
+
+## Fork 5: Packaging & backwards-compatible split in-app updater
+
+**Options:**
+- **A. Replace `latest.json`'s single `zip` with a small core-only zip.** Breaks any player on
+  frozen `v1.0.0-alpha.6` (whose shipped `update.rs` reads only `{ version, notes, zip, sha256,
+  url }` and cannot fetch a missing Electron shell) if they skip the first Electron release,
+  and breaks offline `scripts/upgrade_smoke.py`.
+- **B. Keep top-level `zip` as the full install tree and add optional `core_zip` +
+  `shell_version` fields in `latest.json` (Chosen).**
+
+**Decision:** **B.**
+- `latest.json` keeps top-level `{ version, notes, zip, sha256, url }` pointing to the **full**
+  zip (containing `astromech-core.exe`, `astromech-voice-worker.exe`, `astromech-shell.exe`,
+  `starmap.db`, notices, and `shell/`). Any frozen install from the last Tauri release
+  (`v1.0.0-alpha.6`+, whose `extract_zip` and `copy_payload` already recurse into
+  subdirectories) auto-updates cleanly to any future version with a working Electron window.
+- `latest.json` adds optional `{ core_zip, core_sha256, core_url, shell_version }` (covered by
+  the same ed25519 signature over `latest.json` bytes). New daemons check whether
+  `<install_dir>/shell/astromech-window.exe` exists and matches `shell_version`; when it does,
+  they download only `core_zip` (~15–25 MB: `astromech-core.exe` with embedded Svelte assets +
+  worker + forwarder + `starmap.db` + tiny `shell/resources/app/` JS files), falling back to
+  full `zip` whenever `shell/` is missing or `shell_version` changed.
+- `scripts/pack-update.py` is extended to pack subdirectories cleanly (`shell/...`), and
+  `astromech-window.exe` is added to `LOCKED_EXES` (`update.rs:495`) and NSIS
+  `PREINSTALL`/`PREUNINSTALL` hooks from the first Electron release on.
+- `scripts/upgrade_smoke.py` is updated to start from the one-process last Tauri release
+  (`v1.0.0-alpha.6`+, replacing the old two-process `v1.0.0-alpha.4` harness).
+
+---
+
+## Fork 6: GPU device-loss containment & third-party licensing (`tray-icon`, GPUI, Electron)
+
+1. **Tray crate:** `gpui-tray` 0.3.0 depends on `gpui` 0.2.2 (incompatible with `gpui` 0.3.0).
+   Use **`tray-icon`** directly (already proven in this repo) both in Phase 1 (native menu) and
+   Phase 2 (icon + click coordinates opening the GPUI `WindowKind::PopUp` popover, with native
+   menu kept as fallback if GPU init fails).
+2. **D3D11 device-loss containment (critical for kill switch safety):** In
+   `gpui_platform_windows` 0.3.0, failed graphics initialization (`platform.rs:423`) and failed
+   device-loss recovery (`events.rs:1358`, `platform.rs:483`) panic on the main/vsync threads,
+   which `crates/astromech-core/src/crash.rs` turns into a hard abort—killing PTT and the kill
+   switch mid-flight. `astromech-2mfo` must test D3D11 init failure and device removal on
+   Windows and decide containment before `astromech-swgv` starts: either verified safe
+   in-process recovery/fallback, or **isolating GPUI surfaces into a lightweight supervised
+   helper process (`astromech-hud.exe`)** talking to `astromech-core.exe`, keeping
+   `astromech-core.exe` (kill switch, PTT, voice, `SendInput`, `tray-icon` fallback) 100%
+   GPU-free and immune to driver resets.
+3. **Licences (`cargo-deny` + Electron):**
+   - `deny.toml` sets `all-features = false` (to exclude `astromech-voice`'s GPL `sherpa`).
+     CI and `astromech-2mfo` must run an explicit second check `cargo deny --features
+     <desktop-feature> --target x86_64-pc-windows-msvc check` so GPUI's dependency tree is
+     audited on every push.
+   - Electron ships Chromium's `LICENSES.chromium.html`, `LICENSE`, and a dynamically linked
+     **LGPL-2.1 `ffmpeg.dll`**. Ship Electron's licence files alongside `shell/`, update
+     `NOTICE.md` and `THIRD_PARTY.md`, and note the dynamically linked LGPL-2.1 `ffmpeg.dll`
+     for Sumeet under `mission.md` Authority before tagging a release.

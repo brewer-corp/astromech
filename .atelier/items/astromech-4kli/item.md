@@ -19,35 +19,46 @@ created_at: 2026-12-25T06:23:37.698Z
 
 ## Goal
 
-Render compact, non-activating, click-through GPUI corner callout popups during flight when
-entering a system on an active route (and for non-HUD callout reactions), giving commanders
-instant visual route/system summaries without running Chromium or stealing focus from Elite.
+Render compact, non-activating, click-through GPUI corner callout popups during flat-screen
+flight (Borderless/Windowed) when entering a system on a plotted external route and for
+eligible non-HUD `astromech-announce` callouts, superseding `WindowsNotifier` on desktop builds
+with zero Chromium running and zero focus steal.
 
 ## Ready for review
 
-- [ ] On `FSDJump` while following a route (and for eligible `astromech-announce` non-HUD
-  reactions), the GPUI daemon displays a compact corner card styled to `design.md` and
-  `DESIGN.md` (route stop progress, next stop system, scoopable/neutron/refuel/off-route
-  markers, clipboard-copied note, auto-dismissing cleanly with 0% idle CPU/GPU afterwards; new
-  callouts replace the active card rather than stacking).
-- [ ] The popup window uses `WS_EX_NOACTIVATE | WS_EX_TOPMOST | WS_EX_TRANSPARENT` (no focus
-  steal, click-through); verified on Windows against `mockgame.exe` that showing and dismissing
-  the popup leaves `mockgame.exe` in the foreground so `SendInput` keeps working uninterrupted.
-- [ ] A persisted Settings toggle (default on) lets commanders disable desktop corner popups
-  (exposed through `astromech-api` and Settings UI, with tests covering off/on persistence).
-- [ ] Pure state/view-model logic (route summary card selection, auto-dismiss timing on the
-  injected clock, replacement behaviour) is covered by deterministic Rust unit tests with no
-  sleeps or wall-clock reads.
+- [ ] Structured `CalloutCard` (`RouteArrival { ... }` | `Notice { category, text }`) sink seam
+  is wired through `Ui` / `Boundaries` so unit and world tests assert exact emitted cards
+  deterministically without GPUI.
+- [ ] Route-arrival GPUI cards fire on `FSDJump` for external/plotted routes (stop `n` of `N`,
+  remaining jumps, next stop system, scoopable/neutron/refuel/off-route tags, copied note, leg
+  distance) and are **explicitly suppressed when `route.from_game()` is true** (galaxy-map
+  routes already show the next jump on Elite's HUD).
+- [ ] Eligible non-HUD `astromech-announce` rules (explicit allowlist in `design.md §2`:
+  arrival briefing / shopping-list hit, high-value exploration/biology/mapping, prospector ore
+  hit, docking pad position, HGE/material-cap notice) render through the GPUI corner card,
+  **superseding `WindowsNotifier`** on desktop builds so no duplicate PowerShell WinRT toast
+  fires (headless/disabled builds keep `LogNotifier`).
+- [ ] The GPUI popup anchors to the top-right of Elite's monitor work area (`MonitorFromWindow`
+  on Elite's HWND with primary fallback), auto-dismisses after 6 s on the injected clock
+  (replacing in place on newer callouts; 0% idle CPU/GPU afterwards), and is verified on
+  Windows against `mockgame.exe` to **both** leave `mockgame.exe` as the foreground window
+  **and** pass a synthetic mouse click at the card's coordinates through to `mockgame.exe`.
+- [ ] A persisted Settings toggle (**In-flight corner popups**, default on) lets VR-only or
+  audio-only commanders disable desktop popups, exposed through `astromech-api` and Settings UI
+  with persistence tests.
 
 ## Scope
 
-In: GPUI corner callout popup view and window lifecycle, route-arrival + callout subscription
-wiring, Settings toggle, and focus-safety verification against `mockgame.exe`.
+In: `CalloutCard` sink seam, route-arrival + allowlisted callout wiring, `from_game()`
+suppression, superseding `WindowsNotifier`, GPUI corner card UI + auto-dismiss, Settings
+toggle, and Windows focus + click-through verification against `mockgame.exe`.
 
-Out: SteamVR OpenVR overlay rendering (future mission), custom user positioning/themes, or
-duplicating prominent Elite HUD warnings (heat, shields, interdiction).
+Out: SteamVR OpenVR overlay rendering (future mission), Exclusive Fullscreen hooking, custom
+user positioning/themes, or prominent Elite HUD warnings (heat, shields, interdiction).
 
 ## Context
 
-Completes the `gpui-daemon-and-surfaces` criterion of mission `astromech-p6lu` and proves the
-GPUI daemon surface pattern that a future SteamVR overlay mission can build on.
+Completes `gpui-daemon-and-surfaces` in mission `astromech-p6lu`. Sumeet can test
+`astromech-2mfo`'s published probe exe beside Elite (Borderless) for FreeSync/VRR behaviour
+while Phase 1 runs; if VRR hitching is unacceptable, the lead can default the toggle off or
+reshape this item before starting it.

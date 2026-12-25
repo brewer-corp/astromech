@@ -20,40 +20,50 @@ created_at: 2026-12-25T06:23:36.461Z
 ## Goal
 
 Create the thin, pinned Electron window shell (`shell/`) that loads the Svelte app directly
-from `astromech-core`'s localhost HTTP + SSE server, and build the Rust window supervisor that
-spawns, focuses, routes, monitors, and cleanly tears down Electron on demand so zero Chromium
-processes exist when the window is closed.
+from `astromech-core`'s localhost HTTP + SSE server, and build the Rust stdin/stdout JSON
+supervisor that spawns, focuses (with `AllowSetForegroundWindow` across the 3-process chain),
+routes, tracks `UiState` (`window`, `page`, `window_pid`), and cleanly tears down Electron on
+demand so zero Chromium processes exist when the window is closed.
 
 ## Ready for review
 
-- [ ] A minimal Electron shell package (`shell/`) opens a single `BrowserWindow` pointed at
-  `astromech-core`'s `http://127.0.0.1:<http_port>/#/<route>`, receives `{ http_port, token,
-  route }` without placing the token in process command-line arguments (e.g. via stdin JSON or
-  private `core.json` read), and exposes a locked-down `contextBridge` preload
-  (`contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`).
+- [ ] A minimal Electron shell package (`shell/`) communicates with the Rust supervisor over
+  bidirectional stdin/stdout JSON lines (matching `astromech-voice-worker.exe`): receives
+  `{"cmd": "init", "http_port", "token", "route", "debug_port"}` over stdin (token never in
+  argv), handles `{"cmd": "focus", "route"}` (`win.restore(); win.show(); win.focus()` + route
+  navigation) and `{"cmd": "quit"}`, and emits `ready` (with PID), `page_loaded` (route + ms),
+  `route`, and `closed` events on stdout.
+- [ ] Renderer security is locked down: `contextIsolation: true`, `nodeIntegration: false`,
+  `sandbox: true`; preload exposes only `Object.freeze({ token })` on
+  `window.__ASTROMECH_SHELL__`; `webContents.setWindowOpenHandler` denies popups and
+  `will-navigate` blocks navigation outside `http://127.0.0.1:<http_port>`;
+  `render-process-gone` logs and reloads (or exits cleanly on repeated crash so the supervisor
+  can reopen).
 - [ ] The window enforces `DESIGN.md`'s minimum size (`1100 × 700` logical px, refitted down to
   the display work area on smaller screens and on display/DPI changes, matching
-  `app/src-tauri/src/window_size.rs`), dark Windows titlebar, external links delegated safely,
-  `--remote-debugging-port=<PORT>` forwarding when requested for CI smoke tests, and logs/reports
-  initial page load and active route so `ui_state` reports `{ window, page }` accurately.
-- [ ] Closing the window (`WM_CLOSE` / X) exits the Electron process cleanly with zero lingering
-  Chromium/Electron child processes; clicking "Open" or a second start while already open focuses
-  the existing window and navigates to the requested route without spawning a second window.
-- [ ] A Rust supervisor module (behind `Ui` or callable by the future GPUI host) manages
-  spawning, single-window focus/route dispatch, crash detection (detecting unexpected Electron
-  exit and allowing clean reopen), and clean shutdown on daemon `quit`, with automated unit /
-  integration tests.
+  `app/src-tauri/src/window_size.rs`), dark Windows titlebar, and `--remote-debugging-port`
+  forwarding when requested for CI smoke tests.
+- [ ] Closing the window (`WM_CLOSE` / X) exits Electron cleanly with zero lingering
+  Electron/Chromium child processes. Opening again while already open passes
+  `AllowSetForegroundWindow` along the process chain (second-start → daemon → Electron) and
+  focuses the existing window (verified by checking the Electron window becomes foreground).
+- [ ] `UiState` exposes `window_pid: Option<u32>` alongside `window`, `tray`, and `page`, and
+  the Rust supervisor detects unexpected Electron exit via stdout EOF so the daemon, tray,
+  voice, and Raw Input keep running and the next Open respawns cleanly. Covered by automated
+  supervisor protocol/lifecycle tests.
+- [ ] Electron licence files (`LICENSE`, `LICENSES.chromium.html`) are wired to travel with
+  the packaged `shell/` tree.
 
 ## Scope
 
-In: the Electron shell (`shell/`), preload bridge, window-size/DPI rules, CDP port plumbing,
-and the Rust Electron process supervisor.
+In: `shell/` Electron package, preload bridge, navigation/crash hardening, window-size/DPI
+rules, stdin/stdout JSON control protocol, `AllowSetForegroundWindow` chain, `UiState::window_pid`,
+and Rust supervisor module + tests.
 
-Out: removing Tauri (`astromech-swgv`), GPUI tray/HUD surfaces, NSIS installer packaging
-(`astromech-0enr`), or rewriting any Svelte page.
+Out: deleting Tauri or cutting over CI/NSIS/updater (`astromech-0enr`), GPUI surfaces
+(`astromech-swgv`, `astromech-4kli`), or rewriting Svelte screens.
 
 ## Context
 
-Owes mission `astromech-p6lu` the `electron-window-lifecycle` foundation so `astromech-swgv`
-can swap out Tauri in one clean step with a working full desktop window ready behind it.
-Detailed checklist may be refined by the mission lead after `astromech-ydr6` lands.
+Completes the Electron half of Phase 1 so `astromech-0enr` can switch `astromech-app`, CI,
+packaging, and smoke harnesses cleanly in one atomic cutover.

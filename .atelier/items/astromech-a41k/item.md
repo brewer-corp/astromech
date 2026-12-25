@@ -20,31 +20,30 @@ created_at: 2026-12-25T06:23:38.977Z
 
 ## Goal
 
-Align the journey test harness, local dev workflow, and project documentation with the new
-GPUI daemon + HTTP/SSE + on-demand Electron architecture so contributors, agents, and users
-have one accurate picture with no lingering Tauri or WebView2 references.
+Bring the project's architecture, design, contributor, and user documentation completely into
+line with the new GPUI-capable daemon + localhost HTTP/SSE + on-demand Electron architecture,
+removing all stale Tauri and WebView2 references.
 
 ## Ready for review
 
-- [ ] `app/journeys/` runs cleanly against the real core's localhost HTTP + SSE server (or
-  documents/simplifies the Vite dev bridge cleanly where HMR is desired), passes all journeys
-  in CI with zero sleeps/wall-clock reads/retries, and `scripts/preview-publish` +
-  `scripts/check-dist.py` continue to pass.
-- [ ] `docs/ARCHITECTURE.md` (recording the decision superseding `astromech-6i8s`),
-  `docs/V1-DESIGN.md`, `CONTRIBUTING.md`, `AGENTS.md`, `README.md`, and `docs/guide/` are
-  updated to describe the GPUI daemon, custom tray popover, in-flight corner callout popups,
-  localhost HTTP + SSE API, and on-demand Electron shell, with all stale Tauri/WebView2
-  references removed.
-- [ ] `scripts/check-guide.py` and the full CI suite pass cleanly at the mission's closing
-  commit.
+- [ ] `docs/ARCHITECTURE.md` records the decision superseding `astromech-6i8s`, documents the
+  daemon / HTTP+SSE / Electron / GPUI process model, security model, and split updater layout,
+  and explicitly notes that Spike S1 (`§17.4`), `crates/astromech-overlay` (egui), and its VR
+  backlog items (`astromech-d4p9`, `astromech-iw0s`, `astromech-um0g`) remain unchanged.
+- [ ] `docs/V1-DESIGN.md`, `CONTRIBUTING.md`, `AGENTS.md`, `README.md`, and `docs/guide/`
+  (including tray popover, in-flight corner popups setting, local dev workflow, and build
+  checks) reflect the shipped architecture with zero stale Tauri or WebView2 instructions.
+- [ ] `scripts/check-guide.py`, `scripts/preview-publish`, `scripts/check-dist.py`, and the
+  full CI suite pass cleanly at the mission's closing commit.
 
 ## Scope
 
-In: journey harness cleanup, `scripts/preview-publish` verification, and documentation updates.
+In: architecture, contributor, and user documentation updates and link/guide checks.
 
-Out: writing release notes for a future tag or implementing LAN/tablet pairing.
+Out: journey harness migration (completed in `astromech-ydr6`), release notes for a future tag,
+or LAN/tablet pairing docs.
 
 ## Context
 
-Final cleanup item for mission `astromech-p6lu` before end-to-end mission verification and
+Final wrap-up item for mission `astromech-p6lu` before end-to-end mission verification and
 close.

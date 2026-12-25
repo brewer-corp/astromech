@@ -19,43 +19,58 @@ created_at: 2026-12-25T06:23:27.673Z
 ## Goal
 
 Prove every GPUI platform assumption in `.atelier/missions/astromech-p6lu/architecture.md`
-before Tauri is touched: standalone `gpui` + tray dependency compatibility with `deny.toml`
-and Rust 1.90+, Linux headless builds staying completely free of GPU/display libraries, and
-Windows coexistence with `astromech-input`'s background Raw Input (`RIDEV_INPUTSINK`) and
-non-activating click-through popup windows.
+before Phase 2 builds on it: `gpui` 0.3.0 + `tray-icon` compatibility with `rust-toolchain.toml`
+and `deny.toml` (audited with the GPUI feature explicitly enabled), Linux headless gating,
+Windows CI (software WARP) rendering, D3D11 init-failure / device-loss containment so the kill
+switch can never abort on a driver reset, Raw Input coexistence, and real click-through +
+non-activating popup behaviour against `mockgame.exe`.
 
 ## Ready for review
 
-- [ ] A small workspace crate (or feature-gated module, e.g. `crates/astromech-gpui-probe` or a
-  minimal `crates/astromech-daemon` skeleton) pins the exact standalone `gpui` and tray crate
-  (`gpui-tray` or `tray-icon`, recording the choice in `decisions.md`) behind an opt-in Cargo
-  feature so default `--workspace` builds on Linux pull zero GPU/display/GTK libraries.
-- [ ] `cargo deny check` passes with no copyleft or unapproved licence exceptions; any needed
-  permissive font/transitive notes are documented in `deny.toml` and `architecture.md`.
-- [ ] `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`,
-  and `cargo test --workspace --locked` pass on Linux and Windows CI, and the GPUI feature
-  compiles cleanly on Windows MSVC (`x86_64-pc-windows-msvc`).
-- [ ] On Windows, a probe or integration test verifies and records in `architecture.md`:
-  1. Starting `astromech-input::listen::source` alongside GPUI's event loop still receives
-     background keyboard/mouse/HID Raw Input while another window (`mockgame.exe`) has focus,
-     documenting any required startup ordering.
-  2. Opening a `WindowKind::PopUp` + `WindowBackgroundAppearance::Transparent` window with
-     `WS_EX_NOACTIVATE | WS_EX_TOPMOST | WS_EX_TRANSPARENT` renders with Saira (recording
-     whether variable `font-stretch` or static Semi Condensed + `tnum` is used) and does not
-     steal foreground focus from `mockgame.exe`.
-  3. Idle private working set (MB) of a windowless `QuitMode::Explicit` GPUI process is
-     measured and recorded in `architecture.md`.
+- [ ] A small probe crate/module pins `gpui` 0.3.0 and `tray-icon` (not `gpui-tray`, which
+  targets `gpui` 0.2.2) behind an opt-in Cargo feature so default `--workspace` builds on Linux
+  pull zero GPU/display/GTK libraries.
+- [ ] `cargo deny --features <gpui-feature> --target x86_64-pc-windows-msvc check` (explicitly
+  excluding `astromech-voice`'s GPL `sherpa` feature, and not relying on `all-features = false`
+  which skips opt-in features) passes with zero copyleft or unapproved licence exceptions; CI
+  runs this check on every push.
+- [ ] On GitHub Actions `windows-latest` (Microsoft Basic Render Driver / software WARP), the
+  probe builds on `x86_64-pc-windows-msvc` and runs automated checks verifying and recording in
+  `architecture.md` and `decisions.md`:
+  1. **D3D11 init + WARP + teardown:** `QuitMode::Explicit` GPUI initializes cleanly on WARP,
+     opens and closes a `WindowKind::PopUp` transparent window cleanly with Saira font (recording
+     whether variable `font-stretch` or bundled static Semi Condensed + `tnum` is used), and
+     reports idle windowless and post-close private working set (MB).
+  2. **Device-loss / graphics-init containment:** Documents what `gpui_platform_windows` 0.3.0
+     does on graphics init failure and D3D11 device removal (`DXGI_ERROR_DEVICE_REMOVED`) and
+     decides containment in `decisions.md` Fork 6 (verified safe in-process recovery/fallback
+     OR isolating GPUI into a lightweight supervised helper `astromech-hud.exe` so
+     `astromech-core.exe` holding PTT and the kill switch stays 100% GPU-free and never aborts
+     on a driver reset).
+  3. **Raw Input coexistence:** Starting `astromech-input::listen::source` alongside GPUI still
+     delivers background keyboard/mouse/HID Raw Input while `mockgame.exe` has focus.
+  4. **Behavioural focus & click-through:** Opening a transparent popup styled for click-through
+     (`WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOPMOST` or verified
+     equivalent with GPUI's `WS_EX_NOREDIRECTIONBITMAP`) over `mockgame.exe` leaves
+     `mockgame.exe` as the foreground window **and** a synthetic mouse click at the popup's
+     screen coordinates lands in `mockgame.exe`.
+- [ ] The probe executable is uploaded as a Windows CI workflow artifact with a short README so
+  Sumeet can run a 10-minute FreeSync/VRR check beside Elite (Borderless) before
+  `astromech-4kli` starts.
+- [ ] Explicit stop gate recorded: if `gpui` 0.3.0 fails `rust-toolchain.toml`, `cargo-deny`,
+  or Windows WARP compatibility, record the finding in `decisions.md` and escalate Phase 2 to
+  Sumeet without blocking Phase 1 (`astromech-0enr`).
 
 ## Scope
 
-In: dependency pinning, `deny.toml` check, Linux headless gating, Windows Raw Input / focus /
-font / memory verification, and updating `architecture.md` with verified contracts.
+In: GPUI 0.3 + `tray-icon` pinning, explicit-feature `cargo-deny`, Linux headless gating,
+Windows CI (WARP) probe for D3D11/device-loss/Raw Input/focus/click-through/memory, CI probe
+artifact, and updating `architecture.md` / `decisions.md`.
 
-Out: removing Tauri, building the full tray popover UI, building the Electron shell, or
-changing production installers.
+Out: removing Tauri (`astromech-0enr`), building the full tray popover (`astromech-swgv`),
+building the Electron shell (`astromech-g5ba`), or VR OpenVR texture export.
 
 ## Context
 
-De-risks all four GPUI assumptions in `.atelier/missions/astromech-p6lu/architecture.md` so
-Items `astromech-swgv` and `astromech-4kli` build on verified Win32/GPUI facts rather than
-discovering incompatibilities mid-migration.
+Runs in parallel with Phase 1 (`astromech-ydr6`) and de-risks all Phase 2 assumptions before
+`astromech-swgv` and `astromech-4kli` start.

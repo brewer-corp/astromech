@@ -20,48 +20,65 @@ created_at: 2026-12-25T06:23:38.322Z
 
 ## Goal
 
-Rewire Windows packaging, the signed in-app updater, CI workflows, and Windows smoke/cost
-verification so the GPUI + Electron app installs cleanly per-user, upgrades cleanly from the
-previous Tauri release (`v1.0.0-alpha.6`), keeps routine update zips small, and proves all
-lifecycle and resource gates in CI.
+Complete Phase 1 in one atomic, green cutover: replace `app/src-tauri` with
+`crates/astromech-app` (a `tray-icon` Rust daemon supervising the on-demand Electron window,
+with embedded Svelte assets behind `embed-assets`), delete every Tauri/WebView2 dependency and
+migrate the three Tauri browser tests + six integration test suites, and rebuild Windows NSIS
+packaging, the backwards-compatible `latest.json` updater, CI workflows, and all Windows
+smoke/cost suites so `main` never loses buildability, installability, or smoke coverage.
 
 ## Ready for review
 
-- [ ] `.github/workflows/release.yml` builds an unsigned per-user Windows NSIS installer
-  without Tauri, installing `astromech-core.exe` (with GPUI + embedded Svelte assets),
-  `astromech-voice-worker.exe`, `astromech-shell.exe`, `starmap.db`, notices, and `shell/`
-  (pinned Electron runtime).
-- [ ] `scripts/pack-update.py` and `crates/astromech-core/src/update.rs` support incremental
-  routine updates (overlaying `astromech-core.exe` + worker + `shell/resources/app/` without
-  repacking unchanged Electron binaries) *and* cleanly handle missing/mismatched Electron
-  runtimes when upgrading from a pre-Electron Tauri release (`v1.0.0-alpha.6`), preserving
-  ed25519 signature + SHA-256 verification.
-- [ ] `scripts/onboarding_smoke.py` drives the installed Electron window over CDP and passes
-  end-to-end (install → onboarding wizard → live `gear down` vs `mockgame.exe` → every module
-  opened with zero broken calls → kill switch with window open and closed, under the 5-minute
-  budget).
-- [ ] `scripts/upgrade_smoke.py` passes upgrading from `v1.0.0-alpha.6` (Tauri) to the new
-  GPUI + Electron build via both the in-app signed updater and the NSIS installer, proving
-  clean quit, single daemon, working Electron window at `--route settings`, and working
-  `astromech-shell.exe` forwarder.
+- [ ] `crates/astromech-app` replaces `app/src-tauri` (preserving package name `astromech-app`,
+  binary name `astromech-core`, CLI flags, `Local\astromech-core` mutex, `astromech-shell.exe`
+  forwarder contract, and all six integration tests migrated from `app/src-tauri/tests/` to
+  `crates/astromech-app/tests/`). Uses `tray-icon` + native dark Win32 menu + the Electron
+  supervisor from `astromech-g5ba` + opt-in SSE `input` press-listener wiring, gated behind the
+  `window` feature (default features stay headless on Linux).
+- [ ] All Tauri and WebView2 artefacts are deleted: `app/src-tauri`, `tauri` / `wry` / `tao` /
+  `webview2-com` in `Cargo.toml` / `Cargo.lock`, `@tauri-apps/api` and `@tauri-apps/cli` in
+  `app/package.json`, and the Tauri branch of `app/src/lib/transport.ts`. Verified by `cargo
+  metadata`, `Cargo.lock`, `app/package.json`, and `scripts/check-deps.py`.
+- [ ] `app/src/lib/proxy.browser.test.ts`, `app/src/lib/ui/staleTauri.browser.test.ts`, and
+  `app/src/lib/ui/tauriFailure.browser.test.ts` are migrated onto the HTTP + SSE transport
+  without losing their regression coverage, and `pnpm test` passes.
+- [ ] `scripts/set-version.py`, `.github/workflows/ci.yml`, `.github/workflows/criteria.yml`,
+  and `.github/workflows/release.yml` are updated for `crates/astromech-app` + `shell/` with
+  zero `app/src-tauri` or `pnpm tauri` references. `release.yml` builds an unsigned per-user
+  Windows NSIS installer containing `astromech-core.exe` (with `embed-assets`),
+  `astromech-voice-worker.exe`, `astromech-shell.exe`, `starmap.db`, notices (`NOTICE.md`,
+  `THIRD_PARTY.md`, `LICENSE`, `COPYING-GPL-3.0.txt`, Electron `LICENSES.chromium.html`), and
+  `shell/`, with NSIS `PREINSTALL`/`PREUNINSTALL` stopping `astromech-window.exe` alongside the
+  core/worker/forwarder.
+- [ ] Backwards-compatible updater (`decisions.md` Fork 5): `scripts/pack-update.py` preserves
+  subdirectories (`shell/...`); `latest.json` keeps top-level `{ zip, sha256, url }` pointing
+  to the **full** zip (so frozen installs from the last Tauri release auto-update cleanly with
+  `shell/`) and adds optional `{ core_zip, core_sha256, core_url, shell_version }` that new
+  daemons prefer when `shell/astromech-window.exe` is present and matches `shell_version`;
+  `LOCKED_EXES` in `crates/astromech-core/src/update.rs` includes `astromech-window.exe`.
+- [ ] `scripts/onboarding_smoke.py` drives Electron over CDP (closing via `UiState::window_pid`)
+  and passes end-to-end under the 5-minute budget; `scripts/upgrade_smoke.py` is updated to
+  start from the one-process last Tauri release (`v1.0.0-alpha.6`+) and passes both the
+  in-app signed updater and NSIS installer routes.
 - [ ] `scripts/webview_cost.py` and `.github/workflows/webview-cost.yml` are replaced by
-  `scripts/app_cost.py` / `.github/workflows/app-cost.yml` measuring and gating: windowless
-  GPUI daemon with 0 Electron processes, open/route/close over 5 cycles with 0 Electron
-  processes left within 15 s of each close, Electron crash recovery (daemon/tray/Raw Input
-  stay alive and reopen cleanly), quit with window open, and idle CPU ≤ 1% windowless and open.
-- [ ] `.github/workflows/ci.yml` passes cleanly on both Linux (headless) and Windows (GPUI +
-  Electron build and tests).
+  `scripts/app_cost.py` / `.github/workflows/app-cost.yml` gating: windowless daemon with 0
+  Electron processes, open/route/focus (verified foreground) / close over 5 cycles with 0
+  Electron processes left within 15 s of each close, median window open `< 2.0 s`, Electron
+  crash recovery (daemon/tray/Raw Input survive and reopen cleanly), quit with window open, and
+  idle CPU ≤ 1% windowless and open.
+- [ ] `NOTICE.md` and `THIRD_PARTY.md` credit Electron/Chromium (including its dynamically
+  linked LGPL-2.1 `ffmpeg.dll`, flagged for Sumeet before tagging a release).
 
 ## Scope
 
-In: NSIS installer script/build, updater split/migration logic, `release.yml`, `ci.yml`,
-`app-cost.yml`, `onboarding_smoke.py`, `upgrade_smoke.py`, `app_cost.py`.
+In: `crates/astromech-app` (`tray-icon` host), Tauri/WebView2 removal, test migrations, NSIS
+installer, backwards-compatible `latest.json` (`zip` + `core_zip`), `pack-update.py`,
+`LOCKED_EXES`, CI/release/criteria/app-cost workflows, and onboarding/upgrade/cost scripts.
 
-Out: code signing, macOS/Linux desktop installers, or publishing a `v*` release tag (reserved
-for Sumeet).
+Out: GPUI surfaces (`astromech-swgv`, `astromech-4kli`), code signing, or publishing a `v*`
+release tag.
 
 ## Context
 
-Delivers `electron-window-lifecycle` and `install-and-upgrade` criteria for mission
-`astromech-p6lu`. Lead should verify `v1.0.0-alpha.6`'s `apply_update` subdirectory handling
-before finalizing the updater zip layout (Assumption 5 in `architecture.md`).
+Completes Phase 1 (`no-tauri`, `electron-window-lifecycle`, `install-and-upgrade`) as a fully
+shippable, Tauri-free release before Phase 2 adds GPUI on top.
