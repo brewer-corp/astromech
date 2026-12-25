@@ -67,7 +67,7 @@
 ## 1. Decisions already made (inputs)
 
 1. **All-Rust GPU-free daemon; on-demand Electron window; GPUI desktop HUD helper; egui for VR.** (v0.17, mission `astromech-p6lu`, superseding `astromech-6i8s` and v0.6/v0.7's Tauri shell; §18.) `astromech-core.exe` holds the domain services, voice, Raw Input, `tray-icon` (with native fallback menu), and the embedded `axum` localhost HTTP + SSE server, and stays 100% GPU-free. The **one comprehensive 25-screen app window** is a thin, on-demand pinned Electron shell (`shell/astromech-window.exe`) loading the Svelte 5 + TS frontend from the core's localhost HTTP server (zero Chromium processes when closed). Compact native desktop surfaces (branded tray popover and click-through in-flight corner callout cards) run in a separate supervised GPUI 0.3 helper (`astromech-hud.exe`) so GPU driver resets never abort the daemon. The SteamVR overlay remains **egui** (`crates/astromech-overlay`, Spike S1 §17.4 — unchanged).
-2. **Optional second-screen web dashboard.** The core serves it over a local WebSocket. **The dashboard is never required.** (v0.7: it shows modules of the same Svelte/TS frontend as the app window, §18.)
+2. **Optional second-screen web dashboard.** The core serves it over its localhost HTTP + SSE server (with opt-in LAN binding deferred to a follow-up). **The dashboard is never required.** (v0.7: it shows modules of the same Svelte/TS frontend as the app window, §18.)
 3. **The MVP's voice is local only.**
    - Speech-to-text: sherpa-onnx with **Parakeet**.
    - Speech output: **Kokoro**, coloured as a cockpit PA by default (v0.14, V1-DESIGN.md §6.4).
@@ -120,8 +120,6 @@
 ---
 
 ## 3. Component view
-
-![components](diagrams/01-components.png)
 
 ```mermaid
 flowchart TB
@@ -1748,9 +1746,22 @@ On top of the output-path slice (colour + mixer, V1-DESIGN §7.12):
 - `astromech` stays a neutral codename. Pick a product name later.
 
 ### 18.1 Process model: GPU-free daemon + on-demand Electron window + isolated GPUI HUD helper (mission `astromech-p6lu`, superseding decision `astromech-6i8s`)
-![app processes](diagrams/08-app-processes.png)
 
-On 25 Dec 2026 (mission `astromech-p6lu`, `.atelier/missions/astromech-p6lu/decisions.md`), astromech **removed Tauri v2 and WebView2 completely**, superseding decision `astromech-6i8s` (the single-process Tauri + WebView2 model). Keeping WebView2 inside `astromech-core.exe` meant fighting an OS-managed browser runtime (`tao` hijacking Raw Input registration, main-thread WebView2 creation deadlocks, raw `webview2-com` crash recovery, `uxtheme.dll` dark-menu ordinal hacks, Linux WebKitGTK feature gates, and WebView2 teardown leaks). Rewriting all 25 data-dense Svelte screens into GPUI would have discarded `DESIGN.md`'s CSS layout/typography, 63 browser tests, and standalone web previews. Each stack now owns what it excels at:
+```mermaid
+flowchart LR
+  CORE["astromech-core.exe<br/>(GPU-free daemon: tray-icon,<br/>Raw Input, HTTP+SSE, control API)"]
+  WIN["shell/astromech-window.exe<br/>(on-demand Electron shell;<br/>0 processes when closed)"]
+  HUD["astromech-hud.exe<br/>(isolated GPUI 0.3 helper:<br/>tray popover & corner callouts)"]
+  VOICE["astromech-voice-worker.exe<br/>(isolated GPL-3.0 sherpa-onnx)"]
+  FWD["astromech-shell.exe<br/>(shortcut forwarder)"]
+
+  CORE <-->|"stdin/stdout JSON<br/>+ 127.0.0.1 HTTP+SSE"| WIN
+  CORE <-->|"stdin/stdout JSON"| HUD
+  CORE <-->|"stdin/stdout JSON"| VOICE
+  FWD -->|"TCP open_window"| CORE
+```
+
+On 25 Dec 2026 (mission `astromech-p6lu`, `.atelier/missions/astromech-p6lu/decisions.md`), astromech **removed Tauri v2 and WebView2 completely**, superseding decision `astromech-6i8s` (the single-process Tauri + WebView2 model). Keeping WebView2 inside `astromech-core.exe` meant fighting an OS-managed browser runtime (`tao` hijacking Raw Input registration, main-thread WebView2 creation deadlocks, raw `webview2-com` crash recovery, Linux WebKitGTK feature gates, and WebView2 teardown leaks; `tray::dark_menus()` still uses `uxtheme.dll` for the native Win32 fallback menu when GPUI is unavailable). Rewriting all 25 data-dense Svelte screens into GPUI would have discarded `DESIGN.md`'s CSS layout/typography, 63 browser tests, and standalone web previews. Each stack now owns what it excels at:
 
 - **1. `astromech-core.exe` — always-on, 100% GPU-free daemon (`crates/astromech-app`, feature `window`):**
   - Holds the single-instance mutex (`Local\astromech-core`), Start with Windows (`--background`), journal/Status pipeline, game watcher, Raw Input (`RIDEV_INPUTSINK`) + `SendInput` executor, voice supervision, callouts, updater, `<data_dir>/ui-state.json` persistence, embedded `axum` localhost HTTP + SSE server (`crates/astromech-core/src/http/`), and the Windows `tray-icon` 0.29 tray icon (with a native Win32 menu kept as fallback).
@@ -1766,7 +1777,7 @@ On 25 Dec 2026 (mission `astromech-p6lu`, `.atelier/missions/astromech-p6lu/deci
   - **Surfaces (styled to `DESIGN.md` with bundled OFL-1.1 static Saira Semi Condensed + `tnum`):**
     1. **Branded tray popover** (`300 px` logical width, `WindowKind::PopUp`, anchored inside the display work area): opened on tray right-click (`AllowSetForegroundWindow(hud_pid)` passed by `astromech-core.exe` so `Esc` and click-away dismiss work cleanly). Shows status header, live ship/system/route context strip, attention rows (crash/setup/update), full-width `OPEN ASTROMECH`, Pause/Resume voice, Kill switch/Re-arm, Check for updates, and Quit.
     2. **In-flight corner callout card** (`340 px` logical width, `24 px` top-right inset on Elite's monitor work area via `MonitorFromWindow`): styled with `WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOPMOST` (preserving DirectComposition `WS_EX_NOREDIRECTIONBITMAP`), so it never steals foreground focus and mouse clicks pass straight through to the game. Replaces `WindowsNotifier` (PowerShell WinRT toasts) on desktop builds. Shown for 6 s (`crates/astromech-core/src/popups.rs`) on external-route arrivals (suppressing `route.from_game()` galaxy-map routes) and the non-HUD callout allowlist (`arrival`, `biology`, `discovery`, `prospector`, `docking`, `hge`, `materials_cap`), controlled by `[popups] corner` (**Settings → Callouts → In-flight corner popups**). Flat-screen Borderless/Windowed desktop play only (not DX11 Exclusive Fullscreen or VR headsets).
-  - When neither surface is visible, `astromech-hud.exe` drops to `WindowingRequest::Headless` to detach GPU surfaces and stop `VSyncProvider` wakeups (~5.7 MB PWS idle on Windows WARP).
+  - When neither surface is visible, `astromech-hud.exe` drops to `WindowingRequest::Headless` to detach GPU surfaces and stop `VSyncProvider` wakeups (~2.5 MB PWS idle headless before first popup, ~5.6 MB post-close GPU-detached on Windows WARP).
 - **4. `astromech-voice-worker.exe`** — separate supervised GPL-3.0 static sherpa-onnx process (§5.10, unchanged).
 - **5. `astromech-shell.exe`** — tiny forwarder kept under the pre-alpha.5 window exe name so old shortcuts and taskbar pins still open the window (decision `astromech-nade`, unchanged).
 - **Split in-app updater layout (Fork 5, `crates/astromech-core/src/update.rs`, `scripts/pack-update.py`):**

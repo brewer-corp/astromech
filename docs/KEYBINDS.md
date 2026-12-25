@@ -516,7 +516,7 @@ Svelte 5 + TypeScript + Vite. Hand-written SVG components with layout JSON; no d
 ---
 
 ## 12. Architecture (moved)
-The Tauri/WebView evaluation from v0.1 still stands. It now lives in **ARCHITECTURE.md §18**, widened from "Studio" to the **app window**: one Svelte 5 + TypeScript app shell in a Tauri v2 process, with keybinds as one module. That section also covers the module/domain-service design and the process model.
+The window architecture evaluation now lives in **ARCHITECTURE.md §18**, widened from "Studio" to the **app window**: one Svelte 5 + TypeScript app served by `astromech-core` over localhost HTTP + SSE and opened on demand in the thin Electron shell (`shell/astromech-window.exe`), with keybinds as one module. That section also covers the module/domain-service design and the process model.
 
 ---
 
@@ -529,7 +529,7 @@ The Tauri/WebView evaluation from v0.1 still stands. It now lives in **ARCHITECT
 | Two identical devices (same VID/PID; see §2.6) | ⚠ Unknown how Elite distinguishes them; K0 with Sumeet's hardware if he has a pair |
 | Image and layout licensing (EDRefCard JPGs, vendor art) | Own SVG art by default; EDRefCard is parked |
 | Frontier file redistribution | Only read the user's installed copies; never ship them |
-| WebView2 memory/GPU in game | Separate process; close it in game; S11 gate |
+| Browser memory/GPU in game | Separate on-demand Electron process; exits completely when closed (0 Chromium processes while flying); gated in CI (`app-cost.yml`) |
 | Two UI stacks | Small egui surface (VR overlay only); generated types; one web app for the app window and the dashboard |
 | Lossless XML round-trip bugs (encoding, ordering, unknown nodes) | Golden round-trip tests on all 152 EDRefCard sample files plus Sumeet's files: byte-identical when unedited |
 | Users editing in game after we warned | Snapshots make it recoverable; restore on exit |

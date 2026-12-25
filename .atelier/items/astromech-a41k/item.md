@@ -107,3 +107,16 @@ close.
 - `cd app && pnpm bridge-check`: PASS (`status_line: "Waiting for Elite"`)
 - `cd app && node --test 'journeys/*.journey.ts'`: PASS (9/9 journeys)
 - `scripts/preview-publish --page route --query route=exact`: PASS (`app/dist-preview/` built cleanly and removed afterward)
+
+### Lead merge note
+
+- Fixed conditional findings `1-j97v.1` and `1-j97v.2` (plus deferred `1-j97v.3` and `1-j97v.4`):
+  - Removed stale Tauri/WebView2 diagram embeds (`01-components.png`, `08-app-processes.png`) and
+    deleted the two stale `.mmd`/`.png` pairs, replacing §18.1's embed with an up-to-date inline
+    Mermaid process diagram.
+  - Updated `docs/V1-DESIGN.md` §2.1 and §2.2 to describe the GPUI tray popover (with native
+    menu fallback) matching §7.1.
+  - Fixed the three remaining stale Tauri/WebView2 lines in `docs/KEYBINDS.md` and
+    `docs/COMPETITORS.md`, and corrected the `uxtheme.dll` fallback note, idle helper memory
+    figures, and §1 HTTP+SSE wording in `docs/ARCHITECTURE.md`.
+  - Verified `scripts/check-guide.py` (0 problems) and `scripts/check-deps.py` pass.

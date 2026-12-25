@@ -175,7 +175,7 @@ Value and effort are relative (S ≈ ≤ 3 days, M ≈ 1–2 weeks, L ≈ 3+ wee
 | Switch / back up / restore a preset | Rare | Presets |
 | Change PTT, mic, voice responses | Rare | Settings |
 | Speak a command, hear a reply, hit the kill switch | **In session**, constantly | Voice + hardware buttons; **no screen** |
-| Check "is it running and listening?" | In session, at a glance | Tray icon + tray menu first line |
+| Check "is it running and listening?" | In session, at a glance | Tray icon + branded tray popover header (or native menu fallback) |
 | Debug something with me remotely | Rare | Diagnostics → Save diagnostics |
 
 The in-session tasks need no window at all, so the window can be optimised for calm, careful
@@ -201,7 +201,7 @@ setup work at a desk: big readable text, one thing at a time.
 | **Settings** | Every voice and control setting in **one list** | Calibration flows, press logs, live transcripts, anything that isn't a setting |
 | **Diagnostics** | Prove what the app sees: key tester (live press log), device list, health report, logs, "Save diagnostics" | Settings (except links to them) |
 | **Voice tester** (next to Diagnostics) | Try a voice command safely: type a phrase, or use push-to-talk while the page is open, and see the transcript, the matched intent and its confidence, what astromech would say and the keys it would send. Tests are dry runs; **Run live** sends the command through the policy like a spoken one, once Elite is the active window (it waits 5 s for you to switch, with a countdown; needs Elite running; it skips the confirmation a spoken command would ask). While the page is open and visible, push-to-talk only tests; closing, hiding or minimising it hands push-to-talk back within 3 s | Editing the grammar or aliases, the eval harness |
-| **Tray menu** (native, dark) | Is it running, open the window, pause voice, kill switch (while active), Check for updates, quit; one extra line only when something needs attention (crash, Finish setup, Restart to update) | Any status beyond one line; any webview; settings, update status, files (all in the window) |
+| **Tray popover** (GPUI, dark; native menu fallback) | Status header, optional live ship/system/route context strip, attention rows (crash, Finish setup, Restart to update), `OPEN ASTROMECH`, pause voice, kill switch (while active), Check for updates, quit (§7.1) | Any Chromium/Electron window; settings, file browsers, full logs (all in the window) |
 
 Navigation is plain text tabs in the window header, like the game's top-level options,
 each with its pages as sub-tabs: **Now** (Now, Station, Session, Mining; where the window opens),
