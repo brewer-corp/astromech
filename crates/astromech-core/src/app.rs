@@ -366,6 +366,8 @@ pub struct Core {
     pub cfg: std::sync::RwLock<Config>,
     /// Held across a whole setup edit (read, write the file, swap `cfg`).
     pub config_lock: Mutex<()>,
+    /// Held across a read-modify-write of `<data_dir>/ui-state.json`.
+    pub ui_state_lock: Mutex<()>,
     /// Kokoro for Settings' voice preview while no session runs (released when one starts, or
     /// after a minute unused).
     pub preview: crate::speech::PreviewSlot,
@@ -1300,6 +1302,25 @@ impl Core {
         add::<(), _>(&mut reg, self, &["window_settings"], Window, |c, _| {
             Done::new(WindowSettings { text_size: c.cfg().window.text_size })
         });
+        add::<(), Answer<crate::ui_state::WindowStateEntries>>(&mut reg, self, &["window_state"], Window, |c, _| {
+            crate::ui_state::load(&c.ui_state_lock, &c.data_dir())
+                .map(|entries| crate::ui_state::WindowStateEntries { entries })
+                .map_err(|e| format!("{e:#}"))
+                .into()
+        });
+        add::<crate::ui_state::SetWindowStateArgs, Answer<Nothing>>(
+            &mut reg,
+            self,
+            &["set_window_state"],
+            Window,
+            |c, r| match parsed::<crate::ui_state::SetWindowStateArgs, Nothing>(r, "bad window state") {
+                Ok(a) => crate::ui_state::set(&c.ui_state_lock, &c.data_dir(), &a.key, a.value.as_deref())
+                    .map(|()| Nothing {})
+                    .map_err(|e| format!("{e:#}"))
+                    .into(),
+                Err(e) => e,
+            },
+        );
         add::<(), _>(&mut reg, self, &["callouts"], Window, |c, _| crate::callouts::callouts_json(&c.cfg().callouts));
         add::<(), _>(&mut reg, self, &["edsm_status"], Window, |c, _| {
             let cfg = c.cfg();
@@ -2021,6 +2042,7 @@ pub(crate) fn assemble_with(
         config_path,
         onboarded: AtomicBool::new(onboarded),
         config_lock: Mutex::new(()),
+        ui_state_lock: Mutex::new(()),
         preview: Default::default(),
         cfg: std::sync::RwLock::new(cfg),
         config_watch: Mutex::new(config_watch),

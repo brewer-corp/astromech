@@ -114,6 +114,11 @@ struct Args {
     /// answers to this file in the world's net.json form, with keys and commander names redacted
     #[arg(long, value_name = "FILE", requires = "world")]
     record_net: Option<PathBuf>,
+    /// With --world: keep the world's working copy in this folder instead of a fresh temp
+    /// directory, and leave it behind on quit (restarting a world core against the same data
+    /// and bindings folders)
+    #[arg(long, value_name = "DIR", requires = "world")]
+    world_dir: Option<PathBuf>,
 }
 
 /// Every option `--world` can't be given with: those that act on the user's real core or files
@@ -222,7 +227,7 @@ pub fn main(app: fn(astromech_core::app::Opts) -> i32, built_in: astromech_core:
     }
     if let Some(world) = &args.world {
         let (session, record) = (args.session_opts(), args.record_net.as_deref());
-        std::process::exit(astromech_core::world::run(world, session, record, assets));
+        std::process::exit(astromech_core::world::run(world, session, record, assets, args.world_dir.as_deref()));
     }
     if !args.console_mode() {
         let code = app(astromech_core::app::Opts {

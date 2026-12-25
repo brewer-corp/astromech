@@ -9,6 +9,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import ships from "../../preview/fixtures/ships.json";
 import sample from "../../preview/fixtures/engineering.json";
 import { samePlan, type Compared, type Fleet, type Plan, type StatsComparison } from "../../lib/engineering";
+import { setWindowState } from "../../lib/windowState.svelte";
 import View from "./View.svelte";
 import { answer, previewAnswer, sent, startPreview } from "../../test/transport";
 
@@ -53,7 +54,6 @@ async function toPlan() {
 }
 
 beforeEach(() => {
-  localStorage.clear();
   asked.length = 0;
   override = null;
   fleet = null;
@@ -219,7 +219,7 @@ describe("a module in the side panel", () => {
   });
 
   it("ADD TO PLAN plans one grade up on the module's blueprint", async () => {
-    localStorage.setItem("astromech.engineering.plan.7", JSON.stringify({ ship_id: 7, targets: [], rolls: [1, 2, 3, 4, 5] }));
+    setWindowState("astromech.engineering.plan.7", JSON.stringify({ ship_id: 7, targets: [], rolls: [1, 2, 3, 4, 5] }));
     location.hash = "#/engineering/7";
     render(View);
     // The thrusters: Dirty drive tuning at grade 3 with Drag Drives.

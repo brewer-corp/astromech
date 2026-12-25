@@ -2,6 +2,7 @@ import { mount } from "svelte";
 import App from "./App.svelte";
 import "./design/tokens.css";
 import { bridged, inTauri, shelled } from "./lib/transport";
+import { hydrateWindowState } from "./lib/windowState.svelte";
 
 const target = document.getElementById("app");
 if (!target) throw new Error("#app missing");
@@ -19,7 +20,12 @@ if (start && !location.hash) history.replaceState(null, "", `#/${start}`);
 // says (scripts/check-dist.py).
 const preview = (import.meta.env.DEV || import.meta.env.VITE_PREVIEW) && !inTauri() && !bridged() && !shelled() ? import("./preview/transport") : Promise.resolve();
 
-const app = preview.then(() =>
+// Hydrate window state from the core before mounting when talking to a real core, so the first
+// frame draws with saved plans, picks, preset, activity filter and collapsed sidebar. Browser
+// preview doesn't block mount here so `?slow=never` still draws its loading states.
+const ready = preview.then(() => (inTauri() || bridged() || shelled() ? hydrateWindowState() : undefined));
+
+const app = ready.then(() =>
   location.hash.startsWith("#/mockup/") ? import("./mockups/Mockups.svelte").then((m) => mount(m.default, { target })) : mount(App, { target }),
 );
 

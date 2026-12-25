@@ -3,6 +3,9 @@
  * ship preset unless the user picked another), its rows, and the last control pressed.
  */
 import { api, onPress, type Press, type Row, type State, type View } from "./binds";
+import { getWindowState, setWindowState } from "./windowState.svelte";
+
+const PRESET_KEY = "astromech.preset";
 
 class Binds {
   state = $state<State | null>(null);
@@ -24,7 +27,7 @@ class Binds {
 
   get shownPath(): string | null {
     if (!this.state) return null;
-    const picked = localStorage.getItem("astromech.preset");
+    const picked = getWindowState(PRESET_KEY);
     if (picked && this.state.presets.some((p) => p.path === picked)) return picked;
     const ship = this.state.active[1];
     const p = this.state.presets.find((x) => x.name === ship && x.source === "yours") ?? this.state.presets.find((x) => x.name === ship);
@@ -37,13 +40,25 @@ class Binds {
       const p = this.shownPath;
       this.view = p ? await api.view(p) : null;
       this.error = null;
+      // If saved window state arrived while `api.view` was in flight, switch to the saved preset.
+      if (this.shownPath !== p) {
+        const next = this.shownPath;
+        this.view = next ? await api.view(next) : null;
+      }
     } catch (e) {
       this.error = String(e);
     }
   }
 
+  /** If saved window state arrived after `load` picked the default preset, reload to show it. */
+  syncShown() {
+    if (!this.state || !this.view) return;
+    const want = this.shownPath;
+    if (want && this.view.path !== want) void this.load();
+  }
+
   async show(path: string) {
-    localStorage.setItem("astromech.preset", path);
+    setWindowState(PRESET_KEY, path);
     await this.load();
   }
 

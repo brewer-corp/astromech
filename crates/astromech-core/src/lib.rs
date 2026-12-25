@@ -32,6 +32,7 @@
 //!   to it (Server-Sent Events);
 //! - [`window`]: the app's window, an Electron shell started when the window is asked for and
 //!   gone when it is closed, and its supervisor;
+//! - [`ui_state`]: remembered window choices persisted in `<data_dir>/ui-state.json`;
 //! - [`world`]: world mode (`--world`), the core headless against a scripted world;
 //! - [`logging`], [`crash`], [`diagnostics`], [`instance`], [`autostart`],
 //!   [`gamewatch`], [`update`]: the M0 infrastructure pieces.
@@ -73,6 +74,7 @@ pub mod summary;
 pub mod tester;
 pub mod trade;
 pub mod tray;
+pub mod ui_state;
 pub mod update;
 pub mod visits;
 pub mod watch;

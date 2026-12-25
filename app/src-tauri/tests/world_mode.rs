@@ -278,3 +278,57 @@ fn a_killed_test_process_ends_its_world_core() {
         assert!(!std::path::Path::new(app_dir).exists(), "the world core left its temp world {app_dir}: {err}");
     }
 }
+
+/// Window state written over the core's HTTP API (`set_window_state`) survives a core restart
+/// that binds a brand-new ephemeral HTTP port (`astromech-l7pn`).
+#[test]
+fn window_state_survives_a_core_restart_on_a_new_http_port() {
+    let keep = tempfile::Builder::new().prefix("astromech-restart-").tempdir().unwrap();
+    let plan = r#"{"ship_id":7,"targets":[{"slot":"FrameShiftDrive","blueprint":"FSD_LongRange","grade":5,"experimental":null}],"rolls":[1,2,3,4,5]}"#;
+    let picks = r#"[{"kind":"upgrade","gear":"maverick","from":1,"to":3}]"#;
+    let preset = "/bindings/Custom.4.2.binds";
+
+    let first = WorldCore::start_in(&world("minimal"), keep.path());
+    let port1 = first.http_port();
+    assert_eq!(first.call_window_http("window_state", None).unwrap()["entries"], json!({}));
+    for (key, value) in
+        [("astromech.engineering.plan.7", plan), ("astromech.odyssey.picks", picks), ("astromech.preset", preset)]
+    {
+        let r = first.call_window_http("set_window_state", Some(json!({ "key": key, "value": value }))).unwrap();
+        assert_eq!(r["ok"], true, "{key}: {r}");
+    }
+    assert!(first.quit().success());
+
+    // Hold the old port briefly so the restarted core must take a different ephemeral HTTP port.
+    let _hold = std::net::TcpListener::bind(("127.0.0.1", port1)).ok();
+    let second = WorldCore::start_in(&world("minimal"), keep.path());
+    drop(_hold);
+    assert_ne!(second.http_port(), port1, "restart must bind a new HTTP port");
+
+    let restored = second.call_window_http("window_state", None).unwrap();
+    assert_eq!(
+        restored["entries"],
+        json!({
+            "astromech.engineering.plan.7": plan,
+            "astromech.odyssey.picks": picks,
+            "astromech.preset": preset,
+        })
+    );
+
+    // Deleting a key with `value: null` persists across a subsequent restart too.
+    let r =
+        second.call_window_http("set_window_state", Some(json!({ "key": "astromech.preset", "value": null }))).unwrap();
+    assert_eq!(r["ok"], true, "{r}");
+    assert!(second.quit().success());
+
+    let third = WorldCore::start_in(&world("minimal"), keep.path());
+    let after_delete = third.call_window_http("window_state", None).unwrap();
+    assert_eq!(
+        after_delete["entries"],
+        json!({
+            "astromech.engineering.plan.7": plan,
+            "astromech.odyssey.picks": picks,
+        })
+    );
+    assert!(third.quit().success());
+}

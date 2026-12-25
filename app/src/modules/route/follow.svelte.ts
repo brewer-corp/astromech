@@ -6,16 +6,9 @@
 import { getContext, setContext } from "svelte";
 import { getRoute, watchRoute, type RouteView } from "../../lib/route";
 import { pollFailure } from "../../lib/ui/errors";
+import { getWindowState, setWindowState } from "../../lib/windowState.svelte";
 
 const COLLAPSED = "astromech.routeCollapsed";
-
-function readCollapsed(): boolean {
-  try {
-    return localStorage.getItem(COLLAPSED) === "1";
-  } catch {
-    return false;
-  }
-}
 
 export class RouteFollow {
   view = $state<RouteView | null>(null);
@@ -23,8 +16,6 @@ export class RouteFollow {
   readErr = $state<string | null>(null);
   /** The last poll failed while a route is shown: the route stays, with a line saying so. */
   stale = $state<string | null>(null);
-  /** The commander folded the docked sidebar to the strip; kept across runs. */
-  #collapsed = $state(readCollapsed());
   /** Below the dock width: the sidebar is open over the page. */
   overlay = $state(false);
   /** The window is at or above the dock width (the frame measures it). */
@@ -33,16 +24,12 @@ export class RouteFollow {
    * empty but for its plotter, instead of the no-route rail, until it is folded or a route comes. */
   asked = $state(false);
 
+  /** The commander folded the docked sidebar to the strip; kept across runs by the core. */
   get collapsed(): boolean {
-    return this.#collapsed;
+    return getWindowState(COLLAPSED) === "1";
   }
   set collapsed(v: boolean) {
-    this.#collapsed = v;
-    try {
-      localStorage.setItem(COLLAPSED, v ? "1" : "0");
-    } catch {
-      // Not kept past this run; the choice still holds now.
-    }
+    setWindowState(COLLAPSED, v ? "1" : "0");
   }
 
   /** Read the route again now. */

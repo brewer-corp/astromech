@@ -86,6 +86,7 @@ import type { SetFoldersArgs } from "./types/SetFoldersArgs";
 import type { SetMicArgs } from "./types/SetMicArgs";
 import type { SetVoiceArgs } from "./types/SetVoiceArgs";
 import type { SetWindowArgs } from "./types/SetWindowArgs";
+import type { SetWindowStateArgs } from "./types/SetWindowStateArgs";
 import type { ShellInfo } from "./types/ShellInfo";
 import type { ShipStatus } from "./types/ShipStatus";
 import type { Shopping } from "./types/Shopping";
@@ -111,6 +112,7 @@ import type { UnsoldData } from "./types/UnsoldData";
 import type { VoiceSettings } from "./types/VoiceSettings";
 import type { WantArg } from "./types/WantArg";
 import type { WindowSettings } from "./types/WindowSettings";
+import type { WindowStateEntries } from "./types/WindowStateEntries";
 
 /** Every command: what the window sends as `args` (a `string` is the request's text), the
  * reply's `value`, who may call it, and the progress values it sends before the reply. */
@@ -209,6 +211,7 @@ export type Commands = {
   set_search_filters: { args: SetFiltersArgs; reply: null; exposure: "window" };
   set_voice: { args: SetVoiceArgs; reply: Answer<Applies>; exposure: "window" };
   set_window: { args: SetWindowArgs; reply: Answer<Applies>; exposure: "window" };
+  set_window_state: { args: SetWindowStateArgs; reply: Answer<Nothing>; exposure: "window" };
   shell_info: { args: null; reply: ShellInfo; exposure: "window" };
   ship_status: { args: null; reply: Done<ShipStatus>; exposure: "window" };
   shopping_set: { args: string; reply: Answer<ShoppingSet>; exposure: "window" };
@@ -227,4 +230,5 @@ export type Commands = {
   voice_test_poll: { args: null; reply: Done<Poll>; exposure: "window" };
   voice_test_stop: { args: null; reply: Done<Nothing>; exposure: "window" };
   window_settings: { args: null; reply: Done<WindowSettings>; exposure: "window" };
+  window_state: { args: null; reply: Answer<WindowStateEntries>; exposure: "window" };
 };

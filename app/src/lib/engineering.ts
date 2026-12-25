@@ -1,6 +1,6 @@
 /**
- * Ship engineering planner: fleet loadouts from the journal, plans per ship (kept in
- * localStorage), and the materials and ship stats a plan gives, computed by the core.
+ * Ship engineering planner: fleet loadouts from the journal, plans per ship (kept by the core's
+ * window state), and the materials and ship stats a plan gives, computed by the core.
  */
 import type { Compared } from "./api/types/Compared";
 import type { Engineers } from "./api/types/Engineers";
@@ -15,6 +15,7 @@ import type { Ship } from "./api/types/Ship";
 import type { Trip } from "./api/types/Trip";
 import { coreCall } from "./core";
 import { call, previewOption } from "./transport";
+import { getWindowState, setWindowState } from "./windowState.svelte";
 
 export type { Applied } from "./api/types/Applied";
 export type { Fitted } from "./api/types/Fitted";
@@ -153,11 +154,11 @@ function planFrom(shipId: number, raw: string | null): Plan | null {
 /** The ship's plan kept here, else (the browser preview) the sample's, else an empty one. */
 export function savedPlan(shipId: number): Plan {
   const k = key(shipId);
-  return planFrom(shipId, localStorage.getItem(k)) ?? planFrom(shipId, previewOption(k)) ?? { ship_id: shipId, targets: [], rolls: DEFAULT_ROLLS };
+  return planFrom(shipId, getWindowState(k)) ?? planFrom(shipId, previewOption(k)) ?? { ship_id: shipId, targets: [], rolls: DEFAULT_ROLLS };
 }
 
 export function savePlan(plan: Plan): void {
-  localStorage.setItem(key(plan.ship_id), JSON.stringify(plan));
+  setWindowState(key(plan.ship_id), JSON.stringify(plan));
 }
 
 export async function loadEngineers(): Promise<Engineers> {

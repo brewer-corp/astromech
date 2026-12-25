@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import sample from "../../preview/fixtures/odyssey.json";
 import type { Pick, Shopping } from "../../lib/odyssey";
+import { getWindowState, setWindowState } from "../../lib/windowState.svelte";
 import { answer, previewAnswer } from "../../test/transport";
 import View from "./View.svelte";
 
@@ -24,14 +25,13 @@ answer("odyssey_shopping", (args: { picks: Pick[] }) => {
 });
 
 beforeEach(() => {
-  localStorage.clear();
   location.hash = "";
   shopping = null;
   sent = [];
 });
 afterEach(cleanup);
 
-const saved = () => JSON.parse(localStorage.getItem("astromech.odyssey.picks") ?? "[]") as Pick[];
+const saved = () => JSON.parse(getWindowState("astromech.odyssey.picks") ?? "[]") as Pick[];
 const panel = () => screen.getByRole("complementary", { name: "Details" });
 const row = (name: string) => screen.getByRole("button", { name });
 const cells = (t: HTMLElement) => [...t.querySelectorAll("[role=row]:not(.heads)")].map((r) => [...r.querySelectorAll("[role=cell]")].map((c) => c.textContent));
@@ -78,7 +78,7 @@ it("removes and adds picks, and keeps them", async () => {
 
 it("keeps every saved pick removable when the list can't be worked out", async () => {
   const stale: Pick = { kind: "mod", id: "renamedmod", maker: null };
-  localStorage.setItem("astromech.odyssey.picks", JSON.stringify([{ kind: "upgrade", gear: "maverick", from: 1, to: 3 }, stale]));
+  setWindowState("astromech.odyssey.picks", JSON.stringify([{ kind: "upgrade", gear: "maverick", from: 1, to: 3 }, stale]));
   shopping = async () => {
     throw new Error("journal folder not found");
   };
@@ -92,7 +92,7 @@ it("keeps every saved pick removable when the list can't be worked out", async (
 it("shows a pick the game data no longer has on its own line, and the rest of the list", async () => {
   const good = sample.picks[0] as Pick;
   const stale: Pick = { kind: "upgrade", gear: "oldsuit", from: 1, to: 2 };
-  localStorage.setItem("astromech.odyssey.picks", JSON.stringify([good, stale]));
+  setWindowState("astromech.odyssey.picks", JSON.stringify([good, stale]));
   const list = sample.shopping as unknown as Shopping;
   shopping = async (picks) => ({
     ...list,
@@ -180,7 +180,7 @@ it("adds a plan to the item selected, tied to it, and leaves the other of its ki
 
 it("ties a pick saved before picks had an item instead of adding a second", async () => {
   const old: Pick = { kind: "upgrade", gear: "maverick", from: 1, to: 3 };
-  localStorage.setItem("astromech.odyssey.picks", JSON.stringify([old]));
+  setWindowState("astromech.odyssey.picks", JSON.stringify([old]));
   const list = sample.shopping as unknown as Shopping;
   shopping = async (picks) => ({ ...list, picks: picks.map((pick) => ({ ...list.picks[0]!, pick })) });
   render(View);

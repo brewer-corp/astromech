@@ -24,7 +24,6 @@ beforeEach(async () => {
   binds.state = null;
   binds.view = null;
   binds.error = null;
-  localStorage.clear();
 });
 afterEach(cleanup);
 

@@ -47,7 +47,7 @@
 
   let view = $state<OdysseyView | null>(null);
   let error = $state<string | null>(null);
-  let picks = $state<Pick[]>(savedPicks());
+  const picks = $derived<Pick[]>(savedPicks());
   /** The last shopping list worked out, kept when a later one fails. */
   let shop = $state<Shopping | null>(null);
   let shopError = $state<string | null>(null);
@@ -146,8 +146,7 @@
   const where = (item: OwnedGear) => loadouts.filter((l) => l.suit.id === item.id || l.slots.some((s) => s.item.id === item.id)).map((l) => l.name);
 
   function setPicks(next: Pick[]) {
-    picks = next;
-    savePicks($state.snapshot(picks) as Pick[]);
+    savePicks(next);
   }
   const add = (p: Pick) => setPicks(addPick(picks, p));
   const remove = (p: Pick) => setPicks(picks.filter((x) => pickKey(x) !== pickKey(p)));

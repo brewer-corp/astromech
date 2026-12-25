@@ -22,7 +22,9 @@
  * observations (`wait`, `world_wait` with its own hang guard) or on the page (locator waits, or
  * `waitForFunction` with `polling: "mutation"`); timeouts only guard against a hang.
  */
-import { closeSync, copyFileSync, existsSync, globSync, mkdirSync, openSync, readFileSync, rmdirSync, rmSync, statSync } from "node:fs";
+import { closeSync, copyFileSync, existsSync, globSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmdirSync, rmSync, statSync } from "node:fs";
+import { createServer, type Server } from "node:net";
+import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { after, test } from "node:test";
 import { chromium, type Browser, type BrowserContext, type Page, type Request } from "playwright";
@@ -57,6 +59,8 @@ export interface Journey {
   core: Pick<WorldCore, "step" | "wait" | "observed" | "callWindow" | "openWindow">;
   /** The world's temp folder (`astromech-world-*`), which the core removes when it quits. */
   world: string;
+  /** The core's current ephemeral HTTP port. */
+  httpPort: number;
   /** Past onboarding (the window's `onboarding_done`, what Skip setup sends), then load the
    * page at `#/<route>`. Call it once: the page loads once per journey. */
   open(route: string): Promise<void>;
@@ -69,11 +73,18 @@ export interface Journey {
   subscribed(topic: string): Promise<void>;
   /** Resolves once every request the page made before it has reached the harness. */
   settled(): Promise<void>;
+  /** Quit the core and close the browser context, start a fresh core on the same world folder
+   * (guaranteed to bind a different ephemeral HTTP port) and open a brand-new browser context.
+   * Requires `{ persist: true }` on {@link JourneyOptions}. */
+  restart(): Promise<Journey>;
 }
 
 export interface JourneyOptions {
   /** The world, under the repository's worlds/ (`journeys/lookup-retry`). */
   world: string;
+  /** Keep the world's working folder across {@link Journey.restart} calls; removed when the
+   * journey ends. */
+  persist?: boolean;
 }
 
 let browser: Promise<Browser> | null = null;
@@ -123,6 +134,15 @@ export function journey(name: string, opts: JourneyOptions, fn: (j: Journey) => 
   test(name, { timeout: JOURNEY_GUARD_MS }, () => run(name, opts, fn));
 }
 
+/** Briefly occupy `port` on 127.0.0.1 so a restarted core must take a different ephemeral port. */
+async function holdPort(port: number): Promise<Server | null> {
+  const srv = createServer();
+  return new Promise((done) => {
+    srv.once("error", () => done(null));
+    srv.listen(port, "127.0.0.1", () => done(srv));
+  });
+}
+
 async function run(name: string, opts: JourneyOptions, fn: (j: Journey) => Promise<void>): Promise<void> {
   const world = resolve(ROOT, "worlds", opts.world);
   const start = worldStart(world);
@@ -130,35 +150,68 @@ async function run(name: string, opts: JourneyOptions, fn: (j: Journey) => Promi
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   const stderr = openSync(join(out, "core-stderr.log"), "w");
-  let core: WorldCore | null = null;
-  let context: BrowserContext | null = null;
-  let page: Page | null = null;
+  const keepDir = opts.persist ? mkdtempSync(join(tmpdir(), "astromech-journey-world-")) : undefined;
+  const active: { core: WorldCore | null; context: BrowserContext | null; page: Page | null } = {
+    core: null,
+    context: null,
+    page: null,
+  };
   const problems: string[] = [];
   let failure: unknown = null;
-  try {
-    core = await startWorld(world, { stderr, assets: builtPage() });
+
+  const boot = async (): Promise<Journey> => {
+    const started = await startWorld(world, { stderr, assets: builtPage(), ...(keepDir ? { worldDir: keepDir } : {}) });
+    active.core = started;
     const ctx = await (browser ??= chromium.launch()).then((b) => b.newContext({ viewport: WINDOW }));
-    context = ctx;
-    await ctx.addInitScript(shell, core.contact.token);
+    active.context = ctx;
+    await ctx.addInitScript(shell, started.contact.token);
     await ctx.tracing.start({ screenshots: true, snapshots: true });
-    page = await ctx.newPage();
-    await fn(driver(core, page, `http://127.0.0.1:${core.contact.http_port}`, start, problems));
+    const p = await ctx.newPage();
+    active.page = p;
+    return driver(started, p, `http://127.0.0.1:${started.contact.http_port}`, start, problems, restart);
+  };
+
+  const restart = async (): Promise<Journey> => {
+    if (!keepDir || !active.core) throw new Error("restart() requires { persist: true } on the journey");
+    const oldPort = active.core.contact.http_port;
+    const prevCore = active.core;
+    const prevCtx = active.context;
+    active.core = null;
+    active.context = null;
+    active.page = null;
+    await prevCtx?.tracing.stop();
+    await prevCtx?.close();
+    const ended = await endCore(prevCore, true);
+    if (ended) throw new Error(ended);
+    const held = await holdPort(oldPort);
+    try {
+      const next = await boot();
+      if (next.httpPort === oldPort) throw new Error(`restarted core reused HTTP port ${oldPort}`);
+      return next;
+    } finally {
+      await new Promise<void>((done) => (held ? held.close(() => done()) : done()));
+    }
+  };
+
+  try {
+    await fn(await boot());
   } catch (e) {
     failure = e;
   }
   if (problems.length) failure = new Error(problems.join("\n"), failure ? { cause: failure } : undefined);
   if (failure) {
-    if (page && !page.isClosed()) await page.screenshot({ path: join(out, "page.png") }).catch(() => {});
-    await context?.tracing.stop({ path: join(out, "trace.zip") }).catch(() => {});
-    const log = core && join(core.appDir, "logs", "astromech-core.log");
+    if (active.page && !active.page.isClosed()) await active.page.screenshot({ path: join(out, "page.png") }).catch(() => {});
+    await active.context?.tracing.stop({ path: join(out, "trace.zip") }).catch(() => {});
+    const log = active.core && join(active.core.appDir, "logs", "astromech-core.log");
     if (log && existsSync(log)) copyFileSync(log, join(out, "astromech-core.log"));
   } else {
     // Stopped with no path, the trace is dropped and its temp folder removed.
-    await context?.tracing.stop();
+    await active.context?.tracing.stop();
   }
-  await context?.close();
+  await active.context?.close();
   closeSync(stderr);
-  const ended = core && (await endCore(core));
+  const ended = active.core && (await endCore(active.core, Boolean(keepDir)));
+  if (keepDir) rmSync(keepDir, { recursive: true, force: true });
   if (failure) throw failure;
   if (ended) throw new Error(ended);
   rmSync(out, { recursive: true, force: true });
@@ -171,7 +224,7 @@ async function run(name: string, opts: JourneyOptions, fn: (j: Journey) => Promi
 
 /** The journey's view of its page and core. Fills `problems` with what fails the journey
  * whatever it waits on: an error the page throws, and a second load. */
-function driver(core: WorldCore, page: Page, base: string, start: number, problems: string[]): Journey {
+function driver(core: WorldCore, page: Page, base: string, start: number, problems: string[], restart: () => Promise<Journey>): Journey {
   page.setDefaultTimeout(PAGE_GUARD_MS);
   page.on("pageerror", (e) => problems.push(`the page threw: ${e.stack ?? e.message}`));
   let loads = 0;
@@ -191,6 +244,7 @@ function driver(core: WorldCore, page: Page, base: string, start: number, proble
     page,
     core,
     world: tempWorld(core),
+    httpPort: core.contact.http_port,
     async open(route) {
       if (opened) throw new Error("open() once per journey: the page loads once");
       opened = true;
@@ -215,6 +269,7 @@ function driver(core: WorldCore, page: Page, base: string, start: number, proble
       const path = `${BARRIER}${++barriers}`;
       await Promise.all([page.waitForRequest((r) => new URL(r.url()).pathname === path), page.evaluate((p) => void fetch(p).catch(() => {}), path)]);
     },
+    restart,
   };
 }
 
@@ -229,7 +284,7 @@ function tempWorld(core: WorldCore): string {
 }
 
 /** Quit the core; why that fails the journey, or null. */
-async function endCore(core: WorldCore): Promise<string | null> {
+async function endCore(core: WorldCore, keepDir = false): Promise<string | null> {
   const temp = tempWorld(core);
   let code: number | null;
   try {
@@ -239,6 +294,6 @@ async function endCore(core: WorldCore): Promise<string | null> {
     return `quitting the world core: ${e instanceof Error ? e.message : String(e)}`;
   }
   if (code !== 0) return `the world core exited ${code}, not 0`;
-  if (existsSync(temp)) return `the world core left its temp world ${temp}`;
+  if (!keepDir && existsSync(temp)) return `the world core left its temp world ${temp}`;
   return null;
 }

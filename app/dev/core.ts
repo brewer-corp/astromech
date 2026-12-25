@@ -112,6 +112,8 @@ export interface WorldOptions {
   /** The built page's folder (app/dist), which the core's HTTP server then serves
    * (`--assets-dir`). Without it that server has no page, only its API. */
   assets?: string;
+  /** Keep the world's working copy in this folder across restarts (`--world-dir`). */
+  worldDir?: string;
 }
 
 /** A running world core. */
@@ -173,7 +175,12 @@ export async function startWorld(world: string, opts: WorldOptions = {}): Promis
   for (const k of PROXY_VARS) delete env[k];
   for (const k of HOME_VARS) env[k] = home;
   Object.assign(env, opts.env);
-  const args = ["--world", resolve(world), ...(opts.assets ? ["--assets-dir", resolve(opts.assets)] : [])];
+  const args = [
+    "--world",
+    resolve(world),
+    ...(opts.assets ? ["--assets-dir", resolve(opts.assets)] : []),
+    ...(opts.worldDir ? ["--world-dir", resolve(opts.worldDir)] : []),
+  ];
   const child = spawn(core, args, { env, stdio: ["pipe", "pipe", opts.stderr ?? "inherit"] });
   const exited = new Promise<number | null>((done) => child.once("exit", (code) => done(code)));
   const spawned = new Promise<never>((_, fail) => child.once("error", (e) => fail(new Error(`starting ${core}: ${e.message}`))));
