@@ -175,3 +175,13 @@ Journeys run side by side crashed Chromium with "Disk quota exceeded" in its fon
 passed one file at a time. I ran the test commands above with `TMPDIR` set to a folder under
 `target/`; nothing in the change depends on it. Most of what fills `/tmp` belongs to other
 sessions, so I left it.
+
+### Lead merge note
+
+- Fixed conditional finding `1-i388.1` in `22ce46a9` (`$effect(() => binds.listen())` in
+  `BindDialog.svelte` + mount/unmount subscription browser test in `BindDialog.browser.test.ts`;
+  4/4 pass, plus `pnpm lint`, `pnpm check`, `pnpm build`, `scripts/check-dist.py`, and 8/8
+  journeys pass).
+- Full GitHub Actions CI (Linux + Windows MSVC build, tests, Raw Input test, gear-down mockgame
+  test, and Tauri `window` feature build + clippy) passed on `astromech-ydr6`:
+  https://github.com/brewer-corp/astromech/actions/runs/51747343587.
