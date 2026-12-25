@@ -20,7 +20,7 @@ created_at: 2026-12-25T04:38:10.574Z
 
 Finish the pre-v1.0.0-alpha.6 polish sweep across the Glow-up redesign, update the stale EDDN module list that has failed the weekly workflow since 15 December, and fix `scripts/check-release-notes.py` (astromech-xj3u) so release notes can be verified against `.atelier/items/*/item.md`.
 
-## Ready for review
+## Done when
 
 - [x] `data/catalog/eddn-outfitting.json` is regenerated from latest EDCD/FDevIDs and `scripts/gen-eddn-outfitting.py --check` + `scripts/test_gen_eddn_outfitting.py` pass.
 - [x] Clickable rows that open a side panel carry a quiet right-chevron cue on Ships (`Loadout.svelte`), Stored modules (`stored/View.svelte`), Suits (`suits/View.svelte`), System (`exploration/View.svelte`), and Finders/Colonisation (`SearchKit.svelte` when `detail` is present), while read-only rows carry none; `DESIGN.md` states the rule and `App.browser.test.ts` dock-width checks pass.
