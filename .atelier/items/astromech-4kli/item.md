@@ -2,7 +2,7 @@
 schema: atelier.item
 schema_version: 3
 id: astromech-4kli
-title: Add non-activating GPUI in-flight corner callout popups
+title: Add non-activating, click-through GPUI in-flight corner callout popups
 status: open
 mission: astromech-p6lu
 labels:
