@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-0enr
 title: Cut over from Tauri to tray-icon daemon + Electron shell with NSIS, updater, CI, and smoke/cost suites
-status: building
+status: in_review
 mission: astromech-p6lu
 labels:
 - infra
