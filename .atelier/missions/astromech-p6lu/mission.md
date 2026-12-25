@@ -5,7 +5,7 @@ id: astromech-p6lu
 title: Replace Tauri with a GPUI daemon and an on-demand Electron window
 status: open
 labels: []
-lead: null
+lead: mcp:launch:b03067fe5fed1d6047b5096b139c6951ab3f780416c526922695ecec7b4ca4d1
 planners:
 - 6b541844-bbf9-4d32-b2a5-487a21250ee5
 ready: null
