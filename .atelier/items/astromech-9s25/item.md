@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-9s25
 title: Pre-alpha.6 polish sweep, EDDN module list, and release-notes checker
-status: building
+status: in_review
 mission: null
 labels: []
 priority: medium
