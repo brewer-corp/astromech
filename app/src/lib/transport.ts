@@ -1,23 +1,31 @@
 /**
  * The window's one way to its backend. `call` sends a command and `subscribe` takes what the
- * backend pushes. In the app (Tauri) every command goes through the window's one Tauri command,
- * `call`, into the core's command registry in the same process, and pushes are Tauri events
- * ("input", "route") or a command's progress, published on the command's own name
- * ("neutron_download"). Outside Tauri, in `pnpm dev`, the tests and a
- * preview build (scripts/preview-publish sets VITE_PREVIEW), the browser preview's fake answers
- * (app/src/preview/): main.ts and the tests' setup files load it, and it registers itself here
- * (`usePreview`). This module never imports it: the preview imports the app's lib modules, so
- * that would be an import cycle, and a module imported while the cycle loaded could be handed
- * this one half-loaded. A plain `pnpm build` loads no preview, so the fake is dropped.
+ * backend pushes: one of the core's topics ("input", "route"), or a command's progress, published
+ * on the command's own name ("neutron_download"). Which backend answers is picked on each call,
+ * the first of these that applies (`transport`):
  *
- * `ASTROMECH_WORLD=<dir> pnpm dev` turns on the dev bridge instead (app/dev/bridge.ts, a Vite
- * plugin that defines `VITE_ASTROMECH_BRIDGE`): every call goes to the real core, headless on
- * that world, through the dev server (lib/bridge.ts), and a command's progress is published on
- * its name as here. The shell's own pushes ("input" from its raw-input listener, "route" from the
- * tray, "core-restarted") don't come through the bridge: a subscription to them never fires. Only
- * the dev server has the bridge, so `pnpm build` drops it too (scripts/check-dist.py).
+ * 1. a transport a test set (`setTransport`);
+ * 2. the dev bridge, in `ASTROMECH_WORLD=<dir> pnpm dev` (app/dev/bridge.ts, a Vite plugin that
+ *    defines `VITE_ASTROMECH_BRIDGE`): every call goes to the real core, headless on that world,
+ *    through the dev server (lib/bridge.ts). The core's own pushes don't come through the bridge:
+ *    a subscription to them never fires. Only the dev server has the bridge, so `pnpm build`
+ *    drops it (scripts/check-dist.py);
+ * 3. the core's own HTTP server, which also serves the page (lib/http.ts), when the page's shell
+ *    gave it the run's token as `window.__ASTROMECH_SHELL__`: the Electron shell's preload, and
+ *    the journeys' init script (app/journeys/harness.ts). Calls are `POST /api/call`, and the
+ *    core's pushes a Server-Sent Events stream;
+ * 4. the browser preview's fake answers (app/src/preview/), outside Tauri in `pnpm dev`, the tests
+ *    and a preview build (scripts/preview-publish sets VITE_PREVIEW): main.ts and the tests' setup
+ *    files load it, and it registers itself here (`usePreview`). This module never imports it:
+ *    the preview imports the app's lib modules, so that would be an import cycle, and a module
+ *    imported while the cycle loaded could be handed this one half-loaded. A plain `pnpm build`
+ *    loads no preview, so the fake is dropped;
+ * 5. Tauri, until the Tauri host is removed (astromech-0enr): every command goes through the
+ *    window's one Tauri command, `call`, into the core's command registry in the same process,
+ *    and pushes are Tauri events.
  */
 import type { Commands } from "./api/commands";
+import { httpTransport } from "./http";
 
 /** The commands the window may send (exposure `window`); a `local` one (`quit`) doesn't typecheck. */
 export type WindowCommand = { [K in keyof Commands]: Commands[K]["exposure"] extends "window" ? K : never }[keyof Commands];
@@ -52,6 +60,12 @@ const local = new Map<string, Set<(payload: unknown) => void>>();
 const publish = (topic: string, payload: unknown) => {
   for (const h of local.get(topic) ?? []) h(payload);
 };
+/** Take what is published here on `topic`; returns the unsubscribe. */
+const listen = (topic: string, handler: (payload: unknown) => void) => {
+  const set = local.get(topic) ?? new Set();
+  local.set(topic, set.add(handler));
+  return () => void set.delete(handler);
+};
 
 // Tauri's API loads on the first call or subscription, not with this module: the tests' setup
 // loads this module before a test that fakes Tauri replaces that API (vi.mock).
@@ -63,16 +77,15 @@ const tauri: Transport = {
   },
   subscribe(topic, handler) {
     // A command's progress (published above) or one of the shell's events.
-    const set = local.get(topic) ?? new Set();
-    local.set(topic, set.add(handler));
+    const unlisten = listen(topic, handler);
     let un: (() => void) | undefined;
     let dead = false;
     void import("@tauri-apps/api/event")
-      .then(({ listen }) => listen(topic, (e) => handler(e.payload)))
+      .then((tauri) => tauri.listen(topic, (e) => handler(e.payload)))
       .then((u) => (dead ? u() : (un = u)));
     return () => {
       dead = true;
-      set.delete(handler);
+      unlisten();
       un?.();
     };
   },
@@ -90,12 +103,8 @@ const bridge: Transport | null =
           const path = import.meta.env.VITE_ASTROMECH_BRIDGE!;
           return import("./bridge").then((b) => b.bridgeCall(path, cmd, args, (p) => publish(cmd, p)));
         },
-        subscribe(topic, handler) {
-          // A command's progress (published above); the shell's events never come.
-          const set = local.get(topic) ?? new Set();
-          local.set(topic, set.add(handler));
-          return () => void set.delete(handler);
-        },
+        // A command's progress (published above); the core's own pushes never come.
+        subscribe: listen,
         option: () => null,
       }
     : null;
@@ -103,9 +112,21 @@ const bridge: Transport | null =
 /** The page talks to the real core through the dev bridge (`ASTROMECH_WORLD=<dir> pnpm dev`). */
 export const bridged = (): boolean => bridge !== null;
 
+/** The core's HTTP server, once the page's shell is seen to have given its token. Looked for on
+ * each call until then, and kept: the shell sets it before any of the page's scripts run. */
+let http: Transport | null = null;
+const shell = (): Transport | null => {
+  const token = typeof window === "undefined" ? undefined : window.__ASTROMECH_SHELL__?.token;
+  return (http ??= token ? httpTransport(token, { publish, listen }) : null);
+};
+
+/** The page was loaded by a shell that gave it the core's token: it talks to the core's HTTP
+ * server, which served it. */
+export const shelled = (): boolean => shell() !== null;
+
 let current: Transport | null = null;
 let preview: Transport | null = null;
-const transport = () => current ?? bridge ?? (!inTauri() && preview ? preview : tauri);
+const transport = () => current ?? bridge ?? shell() ?? (!inTauri() && preview ? preview : tauri);
 
 /** The browser preview's fake answers outside Tauri (app/src/preview/transport.ts, when it loads). */
 export function usePreview(t: Transport): void {

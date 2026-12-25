@@ -5,6 +5,10 @@
 //! [`main`] with the app it runs: the Tauri host with the tray and the window, or
 //! [`crate::app::run`] headless without its `window` feature (decision astromech-nade). Console
 //! mode, world mode and `--apply-update` run before any of the app's setup.
+//!
+//! The app and world mode serve the window's built page over the core's HTTP server
+//! ([`crate::http`]): from `--assets-dir <app/dist>`, else from the page the binary was built
+//! with (app/src-tauri's `embed-assets` feature), which [`main`] is given.
 
 use crate as astromech_core;
 use anyhow::{bail, Context, Result};
@@ -95,10 +99,15 @@ struct Args {
     /// in a user's environment
     #[arg(long, value_name = "PORT")]
     webview_debug_port: Option<u16>,
+    /// Serve the window's built page from this folder (app/dist) over the local HTTP server,
+    /// instead of the page built into this executable: dev runs, world mode and the journeys
+    #[arg(long, value_name = "DIR")]
+    assets_dir: Option<PathBuf>,
     /// Run headless against the scripted world in this folder (tests and the dev bridge): a temp
     /// copy, fake processes, opener, clipboard and Start with Windows, no window or tray. Prints
-    /// the control API's port and token on stdout, then runs until `quit` or its stdin closes.
-    /// It takes no other option but `--record-net`, `--dry-run`, `--no-voice` and `--debug-input`
+    /// the control API's port and token and the HTTP server's port on stdout, then runs until
+    /// `quit` or its stdin closes. It takes no other option but `--assets-dir`, `--record-net`,
+    /// `--dry-run`, `--no-voice` and `--debug-input`
     #[arg(long, value_name = "DIR", conflicts_with_all = WORLD_CONFLICTS)]
     world: Option<PathBuf>,
     /// With --world: send the lookups and EDSM's reads to the real services, and write their
@@ -188,9 +197,12 @@ fn quit_running() -> i32 {
     1
 }
 
-/// Parse the command line and do what it asks; `app` runs the app itself. Never returns.
-pub fn main(app: fn(astromech_core::app::Opts) -> i32) -> ! {
+/// Parse the command line and do what it asks; `app` runs the app itself, and `built_in` is the
+/// window's page this executable was built with ([`astromech_core::http::Assets::None`] for a
+/// build without one). Never returns.
+pub fn main(app: fn(astromech_core::app::Opts) -> i32, built_in: astromech_core::http::Assets) -> ! {
     let args = Args::parse();
+    let assets = args.assets_dir.clone().map_or(built_in, astromech_core::http::Assets::Dir);
     if args.apply_update {
         let from = args.from.expect("--apply-update needs --from");
         let install = args.install_dir.expect("--apply-update needs --install-dir");
@@ -209,7 +221,8 @@ pub fn main(app: fn(astromech_core::app::Opts) -> i32) -> ! {
         std::process::exit(quit_running());
     }
     if let Some(world) = &args.world {
-        std::process::exit(astromech_core::world::run(world, args.session_opts(), args.record_net.as_deref()));
+        let (session, record) = (args.session_opts(), args.record_net.as_deref());
+        std::process::exit(astromech_core::world::run(world, session, record, assets));
     }
     if !args.console_mode() {
         let code = app(astromech_core::app::Opts {
@@ -218,6 +231,7 @@ pub fn main(app: fn(astromech_core::app::Opts) -> i32) -> ! {
             config: args.config.clone(),
             session: args.session_opts(),
             webview_debug_port: args.webview_debug_port,
+            assets,
         });
         std::process::exit(code);
     }
@@ -398,6 +412,7 @@ fn run_console(args: Args) -> Result<()> {
         None,
         &astromech_core::app::Http::real(),
         &session::Io::real(),
+        None,
     )?;
     log(&s.voice);
 
@@ -568,7 +583,12 @@ mod tests {
             let e = with(extra).map(|_| ()).unwrap_err();
             assert_eq!(e.kind(), clap::error::ErrorKind::ArgumentConflict, "--world {extra:?}: {e}");
         }
-        for extra in [&[][..], &["--dry-run", "--no-voice", "--debug-input"], &["--record-net", "net.json"]] {
+        for extra in [
+            &[][..],
+            &["--dry-run", "--no-voice", "--debug-input"],
+            &["--record-net", "net.json"],
+            &["--assets-dir", "app/dist"],
+        ] {
             let a = with(extra).unwrap();
             assert_eq!(a.world.as_deref(), Some(Path::new("w")), "{extra:?}");
         }

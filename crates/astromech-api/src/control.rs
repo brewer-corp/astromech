@@ -7,6 +7,10 @@
 //! A request is `{token, cmd, args?, text?, route?, origin?}`. The reply is zero or more
 //! `{"progress": V}` lines, then `{"ok": true, "value": V}` or `{"ok": false, "error": "…"}`.
 //! Each connection is served on its own thread, which runs the handler.
+//!
+//! The core's localhost HTTP server (astromech-core's `http` module) serves the same registry to
+//! the window's page. It shares this run's token, and its port is published here beside the
+//! control port ([`Endpoint::http_port`], [`serve_with`]).
 
 use crate::Registry;
 use anyhow::{Context, Result};
@@ -34,19 +38,27 @@ pub struct Endpoint {
     pub token: String,
     pub pid: u32,
     pub version: String,
+    /// The port of the core's localhost HTTP server, which takes the same token as a bearer
+    /// token. None in a `core.json` written before the core had one, or when it didn't start.
+    #[serde(default)]
+    pub http_port: Option<u16>,
 }
 
-/// Where a core's control API answers: its port on 127.0.0.1 and the run's token. World mode
-/// prints it on stdout (`{"control": Contact, "app_dir": …}`), and its callers use [`call_to`].
+/// Where a core's control API answers: its port on 127.0.0.1 and the run's token, and the port
+/// of its HTTP server when it has one. World mode prints it on stdout (`{"control": Contact,
+/// "app_dir": …}`), and its callers use [`call_to`].
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Contact {
     pub port: u16,
     pub token: String,
+    /// [`Endpoint::http_port`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub http_port: Option<u16>,
 }
 
 impl Endpoint {
     pub fn contact(&self) -> Contact {
-        Contact { port: self.port, token: self.token.clone() }
+        Contact { port: self.port, token: self.token.clone(), http_port: self.http_port }
     }
 }
 
@@ -106,12 +118,27 @@ impl Drop for Server {
 /// Listen on an ephemeral localhost port and publish it in `<app_dir>/core.json`. The token's
 /// time is read on `clock`.
 pub fn serve(app_dir: &Path, registry: Arc<Registry>, clock: &dyn Clock) -> Result<Server> {
+    serve_with(app_dir, registry, clock, |_| None)
+}
+
+/// [`serve`], with the core's HTTP server beside it: `http` is given the run's token, starts the
+/// HTTP server that takes it, and returns that server's port (None if it didn't start), which is
+/// published with the control port.
+pub fn serve_with(
+    app_dir: &Path,
+    registry: Arc<Registry>,
+    clock: &dyn Clock,
+    http: impl FnOnce(&str) -> Option<u16>,
+) -> Result<Server> {
     let l = TcpListener::bind(("127.0.0.1", 0)).context("binding the local control port")?;
+    let token = token(clock);
+    let http_port = http(&token);
     let endpoint = Endpoint {
         port: l.local_addr()?.port(),
-        token: token(clock),
+        token,
         pid: std::process::id(),
         version: env!("CARGO_PKG_VERSION").into(),
+        http_port,
     };
     std::fs::create_dir_all(app_dir)?;
     let file = app_dir.join(FILE);
@@ -291,6 +318,27 @@ mod tests {
         assert_eq!(call_short(d.path(), "open_window", None), Err("the core is not running".into()));
     }
 
+    /// A `core.json` from a release before the HTTP server still reads (a second start or
+    /// `--quit` of a newer build against an older running core), and a new one carries the port.
+    #[test]
+    fn an_endpoint_file_without_the_http_port_still_reads() {
+        let old: Endpoint = serde_json::from_str(r#"{"port":4000,"token":"t","pid":7,"version":"1.0.0"}"#).unwrap();
+        assert_eq!(old.http_port, None);
+        assert_eq!(serde_json::to_value(old.contact()).unwrap(), json!({"port": 4000, "token": "t"}));
+
+        let d = tempfile::tempdir().unwrap();
+        let mut given = None;
+        let srv = serve_with(d.path(), Arc::new(Registry::new()), &astromech_proto::SystemClock, |token| {
+            given = Some(token.to_string());
+            Some(4321)
+        })
+        .unwrap();
+        assert_eq!(given.as_deref(), Some(srv.endpoint.token.as_str()), "the HTTP server gets the run's token");
+        let read = read_endpoint(d.path()).unwrap();
+        assert_eq!(read.http_port, Some(4321));
+        assert_eq!(read.contact().http_port, Some(4321));
+    }
+
     #[test]
     fn optional_fields_may_be_absent_or_null() {
         let r: Request = serde_json::from_str(r#"{"token":"t","cmd":"voice_test","text":"gear down"}"#).unwrap();
@@ -464,7 +512,13 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         // A core that accepts the connection and reads the request but never answers.
         let l = TcpListener::bind(("127.0.0.1", 0)).unwrap();
-        let ep = Endpoint { port: l.local_addr().unwrap().port(), token: "t".into(), pid: 1, version: "x".into() };
+        let ep = Endpoint {
+            port: l.local_addr().unwrap().port(),
+            token: "t".into(),
+            pid: 1,
+            version: "x".into(),
+            http_port: None,
+        };
         std::fs::write(d.path().join(FILE), serde_json::to_string(&ep).unwrap()).unwrap();
         std::thread::spawn(move || {
             for s in l.incoming().flatten() {

@@ -19,6 +19,7 @@
     }
   }
   binds.start();
+  $effect(() => binds.listen());
   $effect(() => {
     void scan();
   });
