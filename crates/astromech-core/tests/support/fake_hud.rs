@@ -35,7 +35,7 @@ fn main() {
         serde_json::from_str(&line).ok()
     };
 
-    let Some(HudCmd::Init) = next() else {
+    let Some(HudCmd::Init { .. }) = next() else {
         std::process::exit(2);
     };
 
@@ -56,7 +56,7 @@ fn main() {
     let mut hang_on_quit = false;
     while let Some(cmd) = next() {
         match cmd {
-            HudCmd::Init => emit(&HudEvent::Ready { pid: std::process::id() }),
+            HudCmd::Init { .. } => emit(&HudEvent::Ready { pid: std::process::id() }),
             HudCmd::ShowPopover { anchor, state } => {
                 if state.check_label == "gpu_fail" {
                     emit(&HudEvent::Unavailable { reason: "simulated D3D11 init failed on show".into() });

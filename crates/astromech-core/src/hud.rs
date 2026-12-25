@@ -158,7 +158,7 @@ impl HudSupervisor {
             (child.stdin.take().expect("piped stdin"), child.stdout.take().expect("piped stdout"));
         let child_arc = Arc::new(Mutex::new(Some(child)));
 
-        if let Err(e) = send(&mut stdin, &HudCmd::Init) {
+        if let Err(e) = send(&mut stdin, &HudCmd::Init { core_pid: Some(std::process::id()) }) {
             kill_and_reap(&child_arc);
             let reason = format!("HUD helper took no init command: {e}");
             self.0.mark_unavailable(reason.clone());

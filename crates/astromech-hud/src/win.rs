@@ -11,13 +11,14 @@ use astromech_hud::{
 };
 use gpui::prelude::*;
 use gpui::{
-    div, point, px, rgba, size, App, Bounds, Context, FocusHandle, Focusable, FontFeatures, FontWeight,
+    div, point, px, rgba, size, App, Bounds, Context, DisplayId, FocusHandle, Focusable, FontFeatures, FontWeight,
     GraphicalEnvironment, KeyDownEvent, QuitMode, Subscription, Window, WindowBackgroundAppearance, WindowBounds,
     WindowHandle, WindowKind, WindowOptions, WindowingRequest,
 };
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use std::borrow::Cow;
 use std::io::{BufRead, Write};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -34,9 +35,10 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     MOUSEEVENTF_VIRTUALDESK, MOUSEINPUT,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetClientRect, GetSystemMetrics, GetWindowLongPtrW, IsWindowVisible, SetCursorPos, SetForegroundWindow,
-    SetWindowLongPtrW, SetWindowPos, GWL_EXSTYLE, HWND_TOPMOST, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN,
-    SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SWP_FRAMECHANGED, SWP_NOMOVE, SWP_NOSIZE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
+    AllowSetForegroundWindow, GetClientRect, GetSystemMetrics, GetWindowLongPtrW, IsWindowVisible, SetCursorPos,
+    SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, GWL_EXSTYLE, HWND_TOPMOST, SM_CXVIRTUALSCREEN,
+    SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SWP_FRAMECHANGED, SWP_NOMOVE, SWP_NOSIZE,
+    WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
 };
 
 const SAIRA_REGULAR: &[u8] = include_bytes!("../assets/fonts/SairaSemiCondensed-Regular.ttf");
@@ -91,22 +93,28 @@ fn monitor_scale(monitor: HMONITOR) -> f32 {
     }
 }
 
-fn monitor_work_area_and_scale(anchor: PopoverAnchor) -> (RECT, f32) {
+fn monitor_work_area_and_scale(anchor: PopoverAnchor) -> (Option<DisplayId>, RECT, f32) {
     unsafe {
         let monitor = MonitorFromPoint(POINT { x: anchor.x, y: anchor.y }, MONITOR_DEFAULTTONEAREST);
+        // Matches `gpui_platform_windows::display::WindowsDisplay::display_id_for_monitor`:
+        // `DisplayId::new(monitor.0 as u64)`. Passing this in `WindowOptions::display_id` ensures
+        // GPUI validates and scales the bounds against the clicked monitor rather than falling
+        // back to a centred 1536x1095 window on the primary monitor.
+        let display_id = (!monitor.is_null()).then(|| DisplayId::new(monitor as usize as u64));
         let scale = monitor_scale(monitor);
         let mut info: MONITORINFO = std::mem::zeroed();
         info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
         if GetMonitorInfoW(monitor, &mut info) != 0 {
-            return (info.rcWork, scale);
+            return (display_id, info.rcWork, scale);
         }
-        (RECT { left: 0, top: 0, right: 1280, bottom: 720 }, scale)
+        (display_id, RECT { left: 0, top: 0, right: 1280, bottom: 720 }, scale)
     }
 }
 
-fn popover_window_options(x: f32, y: f32, w: f32, h: f32) -> WindowOptions {
+fn popover_window_options(x: f32, y: f32, w: f32, h: f32, display_id: Option<DisplayId>) -> WindowOptions {
     WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(Bounds { origin: point(px(x), px(y)), size: size(px(w), px(h)) })),
+        display_id,
         titlebar: None,
         focus: true,
         show: true,
@@ -684,7 +692,18 @@ fn run_daemon(abort_on_show: bool) -> Result<(), String> {
                 eprintln!("astromech-hud: font load warning: {err}");
             }
 
-            let action_sink: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|id: &str| {
+            let core_pid = Arc::new(AtomicU32::new(0));
+            let core_pid_action = core_pid.clone();
+            let action_sink: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(move |id: &str| {
+                // Pass foreground activation rights back to `astromech-core.exe` while this
+                // process still holds them from the click, so `OPEN ASTROMECH` / `Finish setup`
+                // can forward them to `shell/astromech-window.exe`.
+                let pid = core_pid_action.load(Ordering::SeqCst);
+                if pid != 0 {
+                    unsafe {
+                        AllowSetForegroundWindow(pid);
+                    }
+                }
                 emit(&HudEvent::Action { id: id.to_string() });
             });
 
@@ -699,7 +718,10 @@ fn run_daemon(abort_on_show: bool) -> Result<(), String> {
                     let Ok(msg) = msg else { break };
 
                     match msg {
-                        LoopMsg::Cmd(HudCmd::Init) => {
+                        LoopMsg::Cmd(HudCmd::Init { core_pid: pid }) => {
+                            if let Some(pid) = pid {
+                                core_pid.store(pid, Ordering::SeqCst);
+                            }
                             emit(&HudEvent::Ready { pid: std::process::id() });
                         }
                         LoopMsg::Cmd(HudCmd::ShowPopover { anchor, state }) => {
@@ -729,7 +751,7 @@ fn run_daemon(abort_on_show: bool) -> Result<(), String> {
                                 });
                             }
 
-                            let (work, scale) = monitor_work_area_and_scale(anchor);
+                            let (display_id, work, scale) = monitor_work_area_and_scale(anchor);
                             let h = popover_height(&state);
                             let (x, y) = popover_logical_origin(
                                 anchor.x,
@@ -743,7 +765,7 @@ fn run_daemon(abort_on_show: bool) -> Result<(), String> {
                                 h,
                             );
 
-                            let opts = popover_window_options(x, y, POPOVER_WIDTH, h);
+                            let opts = popover_window_options(x, y, POPOVER_WIDTH, h, display_id);
                             let tx_view = tx.clone();
                             let sink_view = action_sink.clone();
                             match cx
@@ -1000,7 +1022,8 @@ fn run_ci_self_test() -> Result<(), String> {
                     // 2. Open full popover on screen and verify painted pixels via BitBlt.
                     let state = sample_full_popover_state();
                     let h = popover_height(&state);
-                    let opts = popover_window_options(120.0, 80.0, POPOVER_WIDTH, h);
+                    let (display_id, _, _) = monitor_work_area_and_scale(PopoverAnchor { x: 120, y: 80 });
+                    let opts = popover_window_options(120.0, 80.0, POPOVER_WIDTH, h, display_id);
                     let hwnd_cell = Arc::new(Mutex::new(0isize));
                     let hwnd_cap = hwnd_cell.clone();
                     let tx1 = tx.clone();
@@ -1103,7 +1126,7 @@ fn run_ci_self_test() -> Result<(), String> {
                         check_enabled: true,
                     };
                     let idle_h = popover_height(&idle);
-                    let opts2 = popover_window_options(120.0, 80.0, POPOVER_WIDTH, idle_h);
+                    let opts2 = popover_window_options(120.0, 80.0, POPOVER_WIDTH, idle_h, display_id);
                     let hwnd2_cell = Arc::new(Mutex::new(0isize));
                     let hwnd2_cap = hwnd2_cell.clone();
                     let tx2 = tx.clone();

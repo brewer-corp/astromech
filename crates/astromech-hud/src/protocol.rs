@@ -108,7 +108,12 @@ pub struct PopoverAnchor {
 #[serde(tag = "cmd", rename_all = "snake_case")]
 pub enum HudCmd {
     /// Handshake on startup; HUD replies with [`HudEvent::Ready`].
-    Init,
+    /// `core_pid` is `astromech-core.exe`'s PID so the helper can call
+    /// `AllowSetForegroundWindow(core_pid)` before emitting an action.
+    Init {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        core_pid: Option<u32>,
+    },
     /// Open (or reposition & refresh) the branded tray popover at `anchor`.
     ShowPopover { anchor: PopoverAnchor, state: PopoverState },
     /// Update an already-open tray popover in place without opening it if hidden.
@@ -276,7 +281,8 @@ mod tests {
         st.active = true;
 
         let cmds = [
-            HudCmd::Init,
+            HudCmd::Init { core_pid: Some(9876) },
+            HudCmd::Init { core_pid: None },
             HudCmd::ShowPopover { anchor: PopoverAnchor { x: 1850, y: 1060 }, state: st.clone() },
             HudCmd::UpdatePopover { state: st },
             HudCmd::HidePopover,
@@ -287,6 +293,7 @@ mod tests {
             let parsed: HudCmd = serde_json::from_str(&json).unwrap();
             assert_eq!(parsed, cmd);
         }
+        assert_eq!(serde_json::from_str::<HudCmd>(r#"{"cmd":"init"}"#).unwrap(), HudCmd::Init { core_pid: None });
 
         let events = [
             HudEvent::Ready { pid: 4242 },
@@ -350,12 +357,21 @@ mod tests {
         assert_eq!(x, 1920.0 - POPOVER_WIDTH - WORK_AREA_MARGIN);
         assert_eq!(y, 40.0 + WORK_AREA_MARGIN);
 
-        // 4. Negative-coordinate left monitor [-1920..0, 0..1040].
+        // 4. Negative-coordinate left monitor [-1920..0, 0..1040] at 100% DPI.
         let (x, y) = popover_logical_origin(-100, 1060, -1920, 0, 0, 1040, 1.0, POPOVER_WIDTH, h);
         assert_eq!(x, 0.0 - POPOVER_WIDTH - WORK_AREA_MARGIN);
         assert_eq!(y, 1040.0 - h - WORK_AREA_MARGIN);
 
-        // 5. Invalid/zero scale falls back safely to 1.0.
+        // 5. Negative-coordinate left monitor [-2560..0, 0..1400] at 150% DPI: verify physical
+        //    center (`center * display.scale_factor`) lands on the left monitor for GPUI's
+        //    `WindowsDisplay::check_given_bounds` once `display_id` selects that HMONITOR.
+        let (x, y) = popover_logical_origin(-120, 1420, -2560, 0, 0, 1400, 1.5, POPOVER_WIDTH, h);
+        let phys_cx = (x + POPOVER_WIDTH / 2.0) * 1.5;
+        let phys_cy = (y + h / 2.0) * 1.5;
+        assert!((-2560.0..0.0).contains(&phys_cx), "phys_cx={phys_cx}");
+        assert!((0.0..1400.0).contains(&phys_cy), "phys_cy={phys_cy}");
+
+        // 6. Invalid/zero scale falls back safely to 1.0.
         let (x, y) = popover_logical_origin(1850, 1060, 0, 0, 1920, 1040, 0.0, POPOVER_WIDTH, h);
         assert_eq!(x, 1920.0 - POPOVER_WIDTH - WORK_AREA_MARGIN);
         assert_eq!(y, 1040.0 - h - WORK_AREA_MARGIN);

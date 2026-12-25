@@ -95,7 +95,8 @@ fn handshake_show_update_action_and_clean_quit() {
     assert!(h.unavailable.lock().unwrap().is_empty());
 
     let log = std::fs::read_to_string(dir.path().join("logs").join("astromech-hud.log")).unwrap();
-    assert!(log.contains(r#""cmd":"init""#), "{log}");
+    let expected_init = format!(r#""cmd":"init","core_pid":{}"#, std::process::id());
+    assert!(log.contains(&expected_init), "{log}");
     assert!(log.contains(r#""cmd":"show_popover""#), "{log}");
     assert!(log.contains(r#""cmd":"update_popover""#), "{log}");
     assert!(log.contains(r#""cmd":"hide_popover""#), "{log}");
