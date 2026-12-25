@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-2mfo
 title: "Enabler: verify GPUI 0.3 on Windows WARP, cargo-deny, device-loss containment, Raw Input, and click-through popups"
-status: building
+status: in_review
 mission: astromech-p6lu
 labels:
 - enabler
