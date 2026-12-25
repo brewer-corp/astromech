@@ -146,6 +146,8 @@ struct WorkerGpuiReport {
     d3d_feature_level: Option<String>,
     tray_icon_created: bool,
     quit_mode_explicit_survived_close: bool,
+    add_fonts_error: Option<String>,
+    saira_matching_names: Vec<String>,
     saira_loaded: bool,
     saira_resolved_distinct_from_fallback: bool,
     saira_weights_distinct: bool,
@@ -877,7 +879,11 @@ fn run_worker_gpui_checks(mock_hwnd_raw: isize, mock_log: &Path, click_x: i32, c
     gpui_platform::application().with_quit_mode(QuitMode::Explicit).with_windowing(WindowingRequest::Headless).run(
         move |cx: &mut App| {
             let font_res = load_saira_fonts(cx);
-            let saira_loaded = font_res.is_ok() && cx.text_system().all_font_names().iter().any(|n| n == SAIRA_FAMILY);
+            let add_fonts_error = font_res.as_ref().err().cloned();
+            let all_names = cx.text_system().all_font_names();
+            let saira_matching_names: Vec<String> =
+                all_names.iter().filter(|n| n.to_ascii_lowercase().contains("saira")).cloned().collect();
+            let saira_loaded = font_res.is_ok() && all_names.iter().any(|n| n == SAIRA_FAMILY);
 
             let menu = Menu::new();
             let _ = menu.append(&MenuItem::new("Probe running", false, None));
@@ -1044,6 +1050,8 @@ fn run_worker_gpui_checks(mock_hwnd_raw: isize, mock_log: &Path, click_x: i32, c
                         d3d_feature_level,
                         tray_icon_created,
                         quit_mode_explicit_survived_close,
+                        add_fonts_error,
+                        saira_matching_names,
                         saira_loaded,
                         saira_resolved_distinct_from_fallback,
                         saira_weights_distinct,
