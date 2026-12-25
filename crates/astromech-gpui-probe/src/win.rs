@@ -12,8 +12,10 @@ use gpui::{
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
+use std::cell::RefCell;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
+use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -511,14 +513,14 @@ fn run_demo(start_persistent: bool) -> Result<(), String> {
         _ => {}
     })));
 
-    let tray_holder: Arc<Mutex<Option<TrayIcon>>> = Arc::new(Mutex::new(None));
+    let tray_holder: Rc<RefCell<Option<TrayIcon>>> = Rc::new(RefCell::new(None));
 
     gpui_platform::application().with_quit_mode(QuitMode::Explicit).run(move |cx: &mut App| {
         if let Err(err) = load_saira_fonts(cx) {
             eprintln!("font load error: {err}");
         }
         match build_orange_tray_icon(menu) {
-            Ok(tray) => *tray_holder.lock().unwrap() = Some(tray),
+            Ok(tray) => *tray_holder.borrow_mut() = Some(tray),
             Err(err) => eprintln!("tray icon error: {err}"),
         }
         let (gpu, fl) = logged_gpu_info();
@@ -541,7 +543,7 @@ fn run_demo(start_persistent: bool) -> Result<(), String> {
                     if let Some(win) = active.take() {
                         let _ = win.update(cx, |_, window, _| window.remove_window());
                     }
-                    let _ = tray_for_drop.lock().unwrap().take();
+                    let _ = tray_for_drop.borrow_mut().take();
                     cx.update(|cx| cx.quit());
                     break;
                 }
@@ -857,7 +859,7 @@ fn run_worker_gpui_checks(mock_hwnd_raw: isize, mock_log: &Path, click_x: i32, c
     let report_out = report_slot.clone();
     let err_slot: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
     let err_out = err_slot.clone();
-    let tray_slot: Arc<Mutex<Option<TrayIcon>>> = Arc::new(Mutex::new(None));
+    let tray_slot: Rc<RefCell<Option<TrayIcon>>> = Rc::new(RefCell::new(None));
 
     // Start in Headless windowing mode first so we prove non-panicking `request_windowing` GPU
     // attach/detach and measure both headless and GPU-attached idle working sets.
@@ -870,7 +872,7 @@ fn run_worker_gpui_checks(mock_hwnd_raw: isize, mock_log: &Path, click_x: i32, c
             let _ = menu.append(&MenuItem::new("Probe running", false, None));
             let tray_icon_created = match build_orange_tray_icon(menu) {
                 Ok(t) => {
-                    *tray_slot.lock().unwrap() = Some(t);
+                    *tray_slot.borrow_mut() = Some(t);
                     true
                 }
                 Err(err) => {
@@ -1049,7 +1051,7 @@ fn run_worker_gpui_checks(mock_hwnd_raw: isize, mock_log: &Path, click_x: i32, c
                     Ok(report) => *report_out.lock().unwrap() = Some(report),
                     Err(err) => *err_out.lock().unwrap() = Some(err),
                 }
-                let _ = tray_drop.lock().unwrap().take();
+                let _ = tray_drop.borrow_mut().take();
                 cx.update(|cx| cx.quit());
             })
             .detach();
