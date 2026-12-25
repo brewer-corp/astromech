@@ -24,12 +24,15 @@ use tray_icon::menu::{Menu, MenuEvent, MenuItem};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 use windows_sys::Win32::Foundation::{HWND, POINT, RECT};
 use windows_sys::Win32::Graphics::Gdi::{
-    ClientToScreen, GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTOPRIMARY,
+    BitBlt, ClientToScreen, CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, GetDC, GetMonitorInfoW,
+    MonitorFromWindow, ReleaseDC, SelectObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, CAPTUREBLT, DIB_RGB_COLORS,
+    HMONITOR, MONITORINFO, MONITOR_DEFAULTTOPRIMARY, SRCCOPY,
 };
 use windows_sys::Win32::System::ProcessStatus::{
     K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX, PROCESS_MEMORY_COUNTERS_EX2,
 };
 use windows_sys::Win32::System::Threading::GetCurrentProcess;
+use windows_sys::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     MapVirtualKeyW, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT, KEYEVENTF_KEYUP,
     MAPVK_VK_TO_VSC, MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MOVE,
@@ -159,7 +162,14 @@ struct WorkerGpuiReport {
     popup_visible: bool,
     popup_has_noredirectionbitmap: bool,
     popup_has_layered_transparent: bool,
+    used_set_layered_window_attributes: bool,
     popup_covers_click_point: bool,
+    screen_capture_ok: bool,
+    mock_bg_rgb: Option<[u8; 3]>,
+    accent_bar_scan_rgb: Vec<[u8; 3]>,
+    accent_bar_is_orange: bool,
+    card_body_rgb: Option<[u8; 3]>,
+    card_body_differs_from_mock_bg: bool,
     foreground_before_open_is_mock: bool,
     foreground_after_open_is_mock: bool,
     foreground_after_click_is_mock: bool,
@@ -420,16 +430,119 @@ fn build_orange_tray_icon(menu: Menu) -> Result<TrayIcon, String> {
         .map_err(|e| format!("TrayIconBuilder::build: {e}"))
 }
 
-fn primary_work_area() -> RECT {
+fn monitor_scale(monitor: HMONITOR) -> f32 {
+    let mut dpi_x = 96u32;
+    let mut dpi_y = 96u32;
+    let hr = unsafe { GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y) };
+    if hr >= 0 && dpi_x > 0 {
+        dpi_x as f32 / 96.0
+    } else {
+        1.0
+    }
+}
+
+fn primary_work_area_and_scale() -> (RECT, f32) {
     unsafe {
         let monitor = MonitorFromWindow(std::ptr::null_mut(), MONITOR_DEFAULTTOPRIMARY);
+        let scale = monitor_scale(monitor);
         let mut info: MONITORINFO = std::mem::zeroed();
         info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
         if GetMonitorInfoW(monitor, &mut info) != 0 {
-            return info.rcWork;
+            return (info.rcWork, scale);
         }
-        RECT { left: 0, top: 0, right: 1280, bottom: 720 }
+        (RECT { left: 0, top: 0, right: 1280, bottom: 720 }, scale)
     }
+}
+
+fn monitor_scale_for_hwnd(hwnd: HWND) -> f32 {
+    unsafe {
+        let monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTOPRIMARY);
+        monitor_scale(monitor)
+    }
+}
+
+struct ScreenCapture {
+    origin_x: i32,
+    origin_y: i32,
+    width: i32,
+    height: i32,
+    rgb: Vec<[u8; 3]>,
+}
+
+impl ScreenCapture {
+    fn pixel(&self, screen_x: i32, screen_y: i32) -> Option<[u8; 3]> {
+        let lx = screen_x - self.origin_x;
+        let ly = screen_y - self.origin_y;
+        if lx < 0 || ly < 0 || lx >= self.width || ly >= self.height {
+            return None;
+        }
+        self.rgb.get((ly * self.width + lx) as usize).copied()
+    }
+}
+
+/// Captures a screen rectangle via `BitBlt(SRCCOPY | CAPTUREBLT)` into a top-down 32-bit BGRA
+/// DIB section so `WS_EX_LAYERED` / DirectComposition popups are included in the readback.
+fn capture_screen_rgb(rect: RECT) -> Result<ScreenCapture, String> {
+    let width = rect.right - rect.left;
+    let height = rect.bottom - rect.top;
+    if width <= 0 || height <= 0 {
+        return Err(format!("invalid capture rect {}x{}", width, height));
+    }
+    unsafe {
+        let screen_dc = GetDC(std::ptr::null_mut());
+        if screen_dc.is_null() {
+            return Err("GetDC(NULL) returned null".into());
+        }
+        let mem_dc = CreateCompatibleDC(screen_dc);
+        if mem_dc.is_null() {
+            ReleaseDC(std::ptr::null_mut(), screen_dc);
+            return Err("CreateCompatibleDC failed".into());
+        }
+        let mut bmi: BITMAPINFO = std::mem::zeroed();
+        bmi.bmiHeader = BITMAPINFOHEADER {
+            biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: width,
+            biHeight: -height, // top-down DIB
+            biPlanes: 1,
+            biBitCount: 32,
+            biCompression: BI_RGB,
+            ..std::mem::zeroed()
+        };
+        let mut bits: *mut core::ffi::c_void = std::ptr::null_mut();
+        let bmp = CreateDIBSection(mem_dc, &bmi, DIB_RGB_COLORS, &mut bits, std::ptr::null_mut(), 0);
+        if bmp.is_null() || bits.is_null() {
+            DeleteDC(mem_dc);
+            ReleaseDC(std::ptr::null_mut(), screen_dc);
+            return Err("CreateDIBSection failed".into());
+        }
+        let old = SelectObject(mem_dc, bmp);
+        let blt_ok = BitBlt(mem_dc, 0, 0, width, height, screen_dc, rect.left, rect.top, SRCCOPY | CAPTUREBLT);
+        let count = (width as usize) * (height as usize);
+        let mut rgb = Vec::with_capacity(count);
+        if blt_ok != 0 {
+            let slice = std::slice::from_raw_parts(bits.cast::<u8>(), count * 4);
+            for px_bgra in slice.chunks_exact(4) {
+                rgb.push([px_bgra[2], px_bgra[1], px_bgra[0]]);
+            }
+        }
+        SelectObject(mem_dc, old);
+        DeleteObject(bmp);
+        DeleteDC(mem_dc);
+        ReleaseDC(std::ptr::null_mut(), screen_dc);
+        if blt_ok == 0 {
+            return Err("BitBlt(SRCCOPY | CAPTUREBLT) failed".into());
+        }
+        Ok(ScreenCapture { origin_x: rect.left, origin_y: rect.top, width, height, rgb })
+    }
+}
+
+fn is_elite_orange(rgb: [u8; 3]) -> bool {
+    // Target: #ff7100 = (255, 113, 0), allowing small DWM/compositor rounding.
+    rgb[0] >= 245 && (105..=121).contains(&rgb[1]) && rgb[2] <= 12
+}
+
+fn max_channel_diff(a: [u8; 3], b: [u8; 3]) -> u8 {
+    a[0].abs_diff(b[0]).max(a[1].abs_diff(b[1])).max(a[2].abs_diff(b[2]))
 }
 
 fn measure_tnum(window: &Window) -> (f32, f32, f32, f32) {
@@ -558,11 +671,19 @@ fn run_demo(start_persistent: bool) -> Result<(), String> {
                     || (!is_persistent && active.is_none() && last_cycle.elapsed() >= Duration::from_secs(9));
 
                 if should_open && active.is_none() {
-                    let work = primary_work_area();
+                    let (work, scale) = primary_work_area_and_scale();
                     let w = 340.0_f32;
                     let h = 104.0_f32;
-                    let x = (work.right as f32 - w - 24.0).max(0.0);
-                    let y = (work.top as f32 + 24.0).max(0.0);
+                    let (x, y) = crate::top_right_logical_origin(
+                        work.left,
+                        work.top,
+                        work.right,
+                        work.bottom,
+                        scale,
+                        w,
+                        h,
+                        24.0,
+                    );
                     let stop_line = format!("ROUTE · STOP {stop_num} OF 12 · 4 JUMPS LEFT");
                     stop_num = if stop_num >= 12 { 1 } else { stop_num + 1 };
                     let opts = popup_window_options(x, y, w, h);
@@ -798,6 +919,15 @@ fn run_ci(mockgame: &Path) -> Result<(), String> {
     if !g.popup_covers_click_point {
         failures.push("GPUI popup screen rect did not cover the click target point");
     }
+    if !g.screen_capture_ok {
+        failures.push("BitBlt screen capture failed on Windows CI");
+    }
+    if !g.accent_bar_is_orange {
+        failures.push("screen pixel readback did not find Orange #ff7100 2px accent bar inside click-through popup");
+    }
+    if !g.card_body_differs_from_mock_bg {
+        failures.push("screen pixel readback showed card body identical to mockgame background (popup did not paint)");
+    }
     if !g.foreground_before_open_is_mock {
         failures.push("mockgame was not foreground before popup open");
     }
@@ -934,12 +1064,10 @@ fn run_worker_gpui_checks(mock_hwnd_raw: isize, mock_log: &Path, click_x: i32, c
 
                     let popup_w = 340.0_f32;
                     let popup_h = 110.0_f32;
-                    let opts = popup_window_options(
-                        click_x as f32 - popup_w / 2.0,
-                        click_y as f32 - popup_h / 2.0,
-                        popup_w,
-                        popup_h,
-                    );
+                    let mock_scale = monitor_scale_for_hwnd(mock_hwnd);
+                    let (popup_x, popup_y) =
+                        crate::centered_logical_origin(click_x, click_y, mock_scale, popup_w, popup_h);
+                    let opts = popup_window_options(popup_x, popup_y, popup_w, popup_h);
 
                     let handle = cx
                         .open_window(opts, move |window, cx| {
@@ -993,6 +1121,43 @@ fn run_worker_gpui_checks(mock_hwnd_raw: isize, mock_log: &Path, click_x: i32, c
                         && click_x < popup_rect.right
                         && click_y >= popup_rect.top
                         && click_y < popup_rect.bottom;
+
+                    // Capture composited desktop pixels over mockgame's client area (which
+                    // encloses popup_rect) to prove the click-through popup actually paints:
+                    //   - mock_bg_rgb: mockgame client pixel outside popup_rect
+                    //   - accent_bar_scan_rgb: x = popup_rect.left .. +8 at mid-height (2px #ff7100 bar)
+                    //   - card_body_rgb: solid Void region inside the card away from text
+                    let mock_client_screen = unsafe {
+                        let mut cr: RECT = std::mem::zeroed();
+                        GetClientRect(mock_hwnd, &mut cr);
+                        let mut tl = POINT { x: cr.left, y: cr.top };
+                        let mut br = POINT { x: cr.right, y: cr.bottom };
+                        ClientToScreen(mock_hwnd, &mut tl);
+                        ClientToScreen(mock_hwnd, &mut br);
+                        RECT { left: tl.x, top: tl.y, right: br.x, bottom: br.y }
+                    };
+                    let mut screen_capture_ok = false;
+                    let mut mock_bg_rgb = None;
+                    let mut accent_bar_scan_rgb = Vec::new();
+                    let mut accent_bar_is_orange = false;
+                    let mut card_body_rgb = None;
+                    let mut card_body_differs_from_mock_bg = false;
+                    if let Ok(cap) = capture_screen_rgb(mock_client_screen) {
+                        screen_capture_ok = true;
+                        mock_bg_rgb = cap.pixel(mock_client_screen.left + 12, mock_client_screen.top + 12);
+                        let mid_y = (popup_rect.top + popup_rect.bottom) / 2;
+                        for dx in 0..8 {
+                            if let Some(px_rgb) = cap.pixel(popup_rect.left + dx, mid_y) {
+                                accent_bar_scan_rgb.push(px_rgb);
+                            }
+                        }
+                        accent_bar_is_orange =
+                            accent_bar_scan_rgb.windows(2).any(|w| is_elite_orange(w[0]) && is_elite_orange(w[1]));
+                        card_body_rgb = cap.pixel(popup_rect.right - 20, popup_rect.bottom - 10);
+                        if let (Some(bg), Some(body)) = (mock_bg_rgb, card_body_rgb) {
+                            card_body_differs_from_mock_bg = max_channel_diff(bg, body) >= 15;
+                        }
+                    }
 
                     let foreground_after_open_is_mock = unsafe { GetForegroundWindow() == mock_hwnd };
                     let hit_hwnd = unsafe { WindowFromPoint(POINT { x: click_x, y: click_y }) };
@@ -1063,7 +1228,14 @@ fn run_worker_gpui_checks(mock_hwnd_raw: isize, mock_log: &Path, click_x: i32, c
                         popup_visible,
                         popup_has_noredirectionbitmap,
                         popup_has_layered_transparent,
+                        used_set_layered_window_attributes: false,
                         popup_covers_click_point,
+                        screen_capture_ok,
+                        mock_bg_rgb,
+                        accent_bar_scan_rgb,
+                        accent_bar_is_orange,
+                        card_body_rgb,
+                        card_body_differs_from_mock_bg,
                         foreground_before_open_is_mock,
                         foreground_after_open_is_mock,
                         foreground_after_click_is_mock,

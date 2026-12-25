@@ -123,6 +123,38 @@ fn main() {
     }
 }
 
+/// Computes the logical-pixel top-right corner origin `(x, y)` for a GPUI `WindowOptions`
+/// card of size `(card_w, card_h)` inset by `inset` logical pixels inside a Win32 physical
+/// monitor work area `(work_left, work_top, work_right, work_bottom)` at `scale` (DPI / 96).
+#[cfg_attr(not(all(windows, feature = "gpui")), allow(dead_code))]
+pub(crate) fn top_right_logical_origin(
+    work_left: i32,
+    work_top: i32,
+    work_right: i32,
+    work_bottom: i32,
+    scale: f32,
+    card_w: f32,
+    card_h: f32,
+    inset: f32,
+) -> (f32, f32) {
+    let s = if scale.is_finite() && scale > 0.0 { scale } else { 1.0 };
+    let left = work_left as f32 / s;
+    let top = work_top as f32 / s;
+    let right = work_right as f32 / s;
+    let bottom = work_bottom as f32 / s;
+    let x = (right - card_w - inset).max(left);
+    let y = (top + inset).min((bottom - card_h).max(top));
+    (x, y)
+}
+
+/// Computes the logical-pixel origin `(x, y)` centering a `(card_w, card_h)` GPUI popup over a
+/// physical screen point `(phys_cx, phys_cy)` on a display with scale factor `scale`.
+#[cfg_attr(not(all(windows, feature = "gpui")), allow(dead_code))]
+pub(crate) fn centered_logical_origin(phys_cx: i32, phys_cy: i32, scale: f32, card_w: f32, card_h: f32) -> (f32, f32) {
+    let s = if scale.is_finite() && scale > 0.0 { scale } else { 1.0 };
+    (phys_cx as f32 / s - card_w / 2.0, phys_cy as f32 / s - card_h / 2.0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -136,5 +168,20 @@ mod tests {
             Ok(Mode::Ci { mockgame: PathBuf::from("C:\\mockgame.exe") })
         );
         assert!(parse_args(["gpui-probe", "--ci"]).is_err());
+    }
+
+    #[test]
+    fn top_right_corner_converts_physical_work_area_to_logical_at_150_percent_scale() {
+        // 2560x1440 monitor with 40 px taskbar at 150% DPI scaling (scale = 1.5).
+        let (x, y) = top_right_logical_origin(0, 0, 2560, 1400, 1.5, 340.0, 104.0, 24.0);
+        let expected_x = 2560.0 / 1.5 - 340.0 - 24.0;
+        let expected_y = 24.0;
+        assert!((x - expected_x).abs() < 0.01, "expected x={expected_x}, got {x}");
+        assert!((y - expected_y).abs() < 0.01, "expected y={expected_y}, got {y}");
+        // Verify GPUI's `WindowsDisplay::check_given_bounds` physical center check stays on-monitor.
+        let center_phys_x = (x + 340.0 / 2.0) * 1.5;
+        let center_phys_y = (y + 104.0 / 2.0) * 1.5;
+        assert!((0.0..2560.0).contains(&center_phys_x), "physical center x={center_phys_x} fell off 2560px monitor");
+        assert!((0.0..1400.0).contains(&center_phys_y), "physical center y={center_phys_y} fell off 1400px work area");
     }
 }
