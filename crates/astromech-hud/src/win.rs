@@ -42,7 +42,7 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     MOUSEEVENTF_VIRTUALDESK, MOUSEINPUT,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    AllowSetForegroundWindow, EnumWindows, FindWindowW, GetAncestor, GetClientRect, GetForegroundWindow,
+    AllowSetForegroundWindow, EnumWindows, FindWindowW, GetAncestor, GetClientRect, GetCursorPos, GetForegroundWindow,
     GetSystemMetrics, GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, IsWindowVisible, SetCursorPos,
     SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, WindowFromPoint, GA_ROOT, GWL_EXSTYLE, HWND_TOPMOST,
     SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SWP_FRAMECHANGED, SWP_NOACTIVATE,
@@ -1828,9 +1828,27 @@ fn run_ci_callout_test(mockgame: &Path) -> Result<(), String> {
         return Err("the window under the card's centre is not mockgame: the card is not click-through".into());
     }
     send_left_click(click_x, click_y);
-    let landed = format!("click button=left x={} y={}", click_x - client.left, click_y - client.top);
-    wait_for(Duration::from_secs(5), || log_has(&landed).then_some(()))
-        .ok_or_else(|| format!("mockgame never logged \"{landed}\": the click did not pass through the card"))?;
+    // Checked against where the pointer ends up: SendInput's 0..65535 coordinates can round a
+    // pixel away from the point asked for, and the claim is that the click lands in the game
+    // where the pointer is, on the card.
+    let pointer = || {
+        let mut at = POINT { x: 0, y: 0 };
+        (unsafe { GetCursorPos(&mut at) } != 0).then_some(at)
+    };
+    let landed = wait_for(Duration::from_secs(5), || {
+        let at = pointer()?;
+        let line = format!("click button=left x={} y={} ", at.x - client.left, at.y - client.top);
+        let on_card = at.x >= rect.left && at.x < rect.right && at.y >= rect.top && at.y < rect.bottom;
+        (on_card && log_has(&line)).then_some(line)
+    })
+    .ok_or_else(|| {
+        let log = std::fs::read_to_string(&keys_log).unwrap_or_default();
+        let clicks: Vec<&str> = log.lines().filter(|l| l.contains("click")).collect();
+        format!(
+            "the click did not pass through the card to mockgame: the pointer is at {:?} and mockgame logged {clicks:?}",
+            pointer().map(|at| (at.x, at.y))
+        )
+    })?;
     if !in_front() {
         return Err("clicking on the card took the foreground from mockgame".into());
     }
