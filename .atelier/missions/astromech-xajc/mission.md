@@ -5,7 +5,7 @@ id: astromech-xajc
 title: 'Glow-up: every page reads at a glance and fills the window'
 status: open
 labels: []
-lead: 65a8ff7c-e901-48a1-be52-323bbbd8e80c
+lead: mcp:launch:a3e10a57d02477eedee85024d924da48c4fda6afae4ab3f81416d6019379109d
 planners:
 - 65a8ff7c-e901-48a1-be52-323bbbd8e80c
 created_at: 2026-11-10T05:54:16.662362547Z
