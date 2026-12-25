@@ -18,15 +18,12 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # The commit of spadaval/atelier that is installed: the v0.7.0 tag, the release the records
-  # are written with. Move it with the Atelier you run locally (`atelier --version`): an older
-  # one fails records a newer one wrote, as 7f499285 failed `status: open` missions from
-  # e4a16611 on.
-  ATELIER_REV: 24a00e836b7bd6cedbda3d6bd1b1ab2d60650896
-  # The toolchain Atelier's rust-toolchain.toml names. `cargo install --git`
-  # does not read that file, so it is given here.
-  ATELIER_TOOLCHAIN: 1.95.0
-  CARGO_TERM_COLOR: always
+  # The commit of spadaval/atelier that is installed: 0.13.0 (the Bun build in ts/), matching the
+  # Atelier run locally (`atelier --version`). Move it with the local Atelier: an older one fails
+  # records a newer one wrote (`## Ready for review`, `verdict: conditional`).
+  ATELIER_REV: c035faa61c513d44b541c644adc5b2d289cf9159
+  # The Bun version Atelier's ts/.bun-version names.
+  ATELIER_BUN_VERSION: 1.4.5
 
 jobs:
   check:
@@ -40,14 +37,23 @@ jobs:
       - uses: actions/cache@v4
         id: cache
         with:
-          path: ~/.cargo/bin/atelier
-          key: atelier-${{ runner.os }}-${{ env.ATELIER_REV }}-${{ env.ATELIER_TOOLCHAIN }}
+          path: ~/.local/bin/atelier
+          key: atelier-${{ runner.os }}-${{ env.ATELIER_REV }}-${{ env.ATELIER_BUN_VERSION }}
+      - uses: oven-sh/setup-bun@v2
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          bun-version: ${{ env.ATELIER_BUN_VERSION }}
       - name: Install Atelier
         if: steps.cache.outputs.cache-hit != 'true'
         working-directory: ${{ runner.temp }}
         run: |
-          rustup toolchain install "$ATELIER_TOOLCHAIN" --profile minimal
-          cargo "+$ATELIER_TOOLCHAIN" install --locked \
-            --git https://github.com/spadaval/atelier --rev "$ATELIER_REV" atelier-cli
+          git init atelier-src
+          git -C atelier-src remote add origin https://github.com/spadaval/atelier.git
+          git -C atelier-src fetch --depth 1 origin "$ATELIER_REV"
+          git -C atelier-src checkout FETCH_HEAD
+          mkdir -p "$HOME/.local/bin"
+          (cd atelier-src/ts && bun install --frozen-lockfile && bun scripts/build.ts atelier --outdir "$HOME/.local/bin")
+          "$HOME/.local/bin/atelier" --version
       - name: atelier check
-        run: atelier check
+        run: |
+          "$HOME/.local/bin/atelier" check --at HEAD
