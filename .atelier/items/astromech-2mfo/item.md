@@ -186,3 +186,4 @@ probe-feature crates not linked by shipped binaries.)
 ### Responses
 
 - 1-olfr.1: fixed in b2f59d7ec7cae5c7bc6c59a4f98d78c2deedd7c9
+- 1-olfr.2: fixed in b2f59d7ec7cae5c7bc6c59a4f98d78c2deedd7c9
