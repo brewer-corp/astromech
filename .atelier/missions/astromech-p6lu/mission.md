@@ -186,3 +186,7 @@ findings land.
   guarantee, or shipping mocked passes in Windows smoke/lifecycle checks.
 
 ## Result
+
+## Plan responses
+
+- 1-20xx.1: fixed in 26f245367dade40a13c276858a521d9f50a0894e
