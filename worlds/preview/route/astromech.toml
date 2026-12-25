@@ -1,4 +1,4 @@
-# The browser preview's route timeline (app/src-tauri/tests/preview_fixtures.rs, route.json):
+# The browser preview's route timeline (crates/astromech-app/tests/preview_fixtures.rs, route.json):
 # Jameson docked at Abraham Lincoln in Sol in an Asp (the game folder of worlds/preview/sol) on
 # 12 Nov 2026's clock. Elite runs; the window plots a neutron route to Colonia (Spansh's recorded
 # job: Sol, 10 jumps to the neutron star PSR J1752-2806, 1 jump on to Colonia). Then the

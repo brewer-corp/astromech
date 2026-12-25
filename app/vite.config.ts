@@ -5,9 +5,9 @@ import { svelteTesting } from "@testing-library/svelte/vite";
 import { astromechBridge } from "./dev/bridge.ts";
 import pkg from "./package.json" with { type: "json" };
 
-// The app's window (astromech-core.exe, app/src-tauri) loads dist/ (production) or this dev
-// server (tauri dev). `ASTROMECH_WORLD=<dir> pnpm dev` adds the dev bridge to the headless core
-// (dev/bridge.ts).
+// The app's window loads dist/, served by astromech-core.exe (crates/astromech-app embeds it in a
+// release, `--assets-dir` names it otherwise). `pnpm dev` is the browser preview, and
+// `ASTROMECH_WORLD=<dir> pnpm dev` adds the dev bridge to the headless core (dev/bridge.ts).
 export default defineConfig({
   plugins: [svelte(), svelteTesting({ resolveBrowser: false }), astromechBridge()],
   // The window's version (lib/core.ts WINDOW_VERSION), shown by Diagnostics: the bundle ships
@@ -25,7 +25,7 @@ export default defineConfig({
       // UI behaviour: pages rendered in headless Chromium behind the fake transport (CONTRIBUTING.md, Tests).
       {
         extends: true,
-        // The dev server's strictPort above is for `tauri dev`, which needs 5173. The browser
+        // The dev server's strictPort above keeps `pnpm dev` at 5173. The browser
         // tests' server listens on 63315 and must move to a free port when another worktree's
         // run holds it.
         server: { strictPort: false },
@@ -38,7 +38,7 @@ export default defineConfig({
             headless: true,
             provider: playwright(),
             instances: [{ browser: "chromium" }],
-            // The app window's opening size (src-tauri/src/host.rs), not Vitest's phone-sized default.
+            // The app window's opening size (shell/src/window-size.js), not Vitest's phone-sized default.
             viewport: { width: 1200, height: 800 },
             screenshotFailures: false,
           },

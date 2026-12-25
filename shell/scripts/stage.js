@@ -27,8 +27,8 @@ const repo = path.join(shell, "..");
 
 /** The files that must travel with the shell: Electron's and Chromium's licences. */
 export const LICENCES = ["LICENSE", "LICENSES.chromium.html"];
-/** The window's icons, until the Tauri host goes (astromech-0enr) and they move. */
-const ICONS = path.join(repo, "app", "src-tauri", "icons");
+/** The app's icons, which the core's executable carries too (crates/astromech-app/build.rs). */
+const ICONS = path.join(repo, "crates", "astromech-app", "icons");
 
 /** @param {string} message */
 function fail(message) {

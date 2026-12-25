@@ -1,5 +1,5 @@
 //! What the app window needs from the keybinds code, as one object with JSON-friendly results
-//! (the Tauri shell exposes each method as a command). Everything that writes goes through
+//! (the core exposes each method as a window command). Everything that writes goes through
 //! [`crate::edit`] (backups first).
 
 use crate::devices::Inventory;

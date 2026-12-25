@@ -1,9 +1,10 @@
 //! The always-running core (M0, docs/V1-DESIGN.md §7): single instance, start with Windows,
 //! game detection with idle/active, crash marker and diagnostics. The core itself is built by
 //! [`assemble`] from its [`Boundaries`] and started by [`start`]. The installed app's steps
-//! around them are [`begin`], [`boot`] and [`shutdown`]: the Tauri host in app/src-tauri runs
-//! them around its tray and window (decision astromech-6i8s), and [`run`] runs them headless,
-//! as the binary built without the `window` feature does (Linux, CI, scripts).
+//! around them are [`begin`], [`boot`] and [`shutdown`]: the Windows host in crates/astromech-app
+//! runs them around its tray icon, and [`run`] runs them with no tray, as the binary built
+//! without the `window` feature does (Linux, CI, scripts). Either way the window is the Electron
+//! shell ([`crate::window`]), started when it is asked for.
 
 use crate::config::Config;
 use crate::gamewatch::{self, Change, Game};
@@ -32,17 +33,17 @@ pub struct Opts {
     pub route: Option<String>,
     pub config: Option<PathBuf>,
     pub session: session::Opts,
-    /// `--webview-debug-port`: the window's DevTools port (CI's onboarding smoke): WebView2's in
-    /// the Tauri host, Chromium's in the Electron shell.
+    /// `--webview-debug-port`: the DevTools port of the window's Chromium (CI's smoke tests).
     pub webview_debug_port: Option<u16>,
     /// The window's built page, which the HTTP server serves: `--assets-dir`, else the page
     /// built into the executable, if it has one.
     pub assets: crate::http::Assets,
 }
 
-/// The app's user interface, which the core asks for: the tray and the window in the Tauri host
-/// (app/src-tauri), or [`Headless`], whose window is the Electron shell when one is installed.
-/// The core calls it from any thread, holding none of its locks.
+/// The app's user interface, which the core asks for: the tray icon and the window of the
+/// Windows host (crates/astromech-app), or [`Headless`], which has the window and no tray. The
+/// window is the Electron shell when one is installed. The core calls it from any thread,
+/// holding none of its locks.
 pub trait Ui: Send + Sync {
     /// What the tray shows changed: update it soon, without waiting.
     fn refresh(&self);
@@ -51,7 +52,7 @@ pub trait Ui: Send + Sync {
     fn open_window(&self, route: Option<&str>) -> Result<(), String>;
     /// Whether the window is open.
     fn window_open(&self) -> bool;
-    /// The window and the tray, for the `ui_state` command (scripts/webview_cost.py).
+    /// The window and the tray, for the `ui_state` command (scripts/app_cost.py).
     fn state(&self) -> UiState;
     /// Quit the app: the host ends its loop and then calls [`shutdown`].
     fn quit(&self);
@@ -67,27 +68,17 @@ pub fn is_page_name(route: &str) -> bool {
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 pub struct UiState {
     pub window: WindowState,
-    /// The tray icon is in the notification area (Tauri's `TrayIcon::rect` has a rectangle).
+    /// The tray icon is in the notification area (Windows has a rectangle for it).
     pub tray: bool,
     /// The page the window shows (its URL's `#/` route, such as `settings`); none when it is
-    /// closed, on the start page, or before its first page has loaded (WebView2 reports
-    /// `about:blank` until the first navigation commits: wait for the `window: page loaded` log
-    /// line before reading it). The upgrade smoke checks an update's `--route settings`.
+    /// closed, on the start page, or before its first page has loaded (wait for the `window:
+    /// page loaded` log line before reading it). The upgrade smoke checks an update's `--route
+    /// settings`.
     pub page: Option<String>,
-    /// The process that owns the window, while it is open: the Electron shell's main process
-    /// (this app's own in the Tauri host). The smoke and cost scripts find the window by it, to
-    /// close it as a click on X would and to check it has the foreground.
+    /// The process that owns the window, while it is open: the Electron shell's main process.
+    /// The smoke and cost scripts find the window by it, to close it as a click on X would and
+    /// to check it has the foreground.
     pub window_pid: Option<u32>,
-}
-
-/// [`UiState::page`] from the window's URL (WebView2's `Source`: `http://tauri.localhost/…` on
-/// Windows, `tauri://localhost/…` elsewhere): `…#/settings` → `settings`, and nothing for the
-/// start page or a window that hasn't loaded a page yet (`about:blank`).
-pub fn page_of(url: &str) -> Option<String> {
-    let (_, fragment) = url.split_once('#')?;
-    let page = fragment.trim_start_matches('/');
-    let page = page.split('?').next().unwrap_or_default();
-    (!page.is_empty()).then(|| page.to_string())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, TS)]
@@ -97,8 +88,9 @@ pub enum WindowState {
     Closed,
 }
 
-/// No tray: the binary built without the `window` feature. Its window is the Electron shell
-/// ([`crate::window`]) when it has one ([`Headless::with_window`]), and otherwise it has none.
+/// No tray: the binary built without the `window` feature, and every build off Windows. Its
+/// window is the Electron shell ([`crate::window`]) when it has one ([`Headless::with_window`]),
+/// and otherwise it has none.
 /// `quit` ends [`Headless::wait`].
 #[derive(Default)]
 pub struct Headless {
@@ -823,8 +815,12 @@ impl Core {
                 }
                 self.set_update(|h| h.snap.status = UpStatus::Downloading);
                 let work = self.paths.app_dir().join("updates");
-                let zip = (self.http.downloads)(&update::zip_url(&m));
-                match update::stage(&m, &work, &zip, self.http.proxy_from_env, |p| log(&format!("update: {p}"))) {
+                let pick = update::pick(&m, self.paths.exe_dir());
+                log(&format!("update: {} is {}", m.version, pick.zip));
+                let zip = (self.http.downloads)(&pick.url);
+                match update::stage(&m.version, &pick, &work, &zip, self.http.proxy_from_env, |p| {
+                    log(&format!("update: {p}"))
+                }) {
                     Ok(payload) => {
                         self.set_update(|h| {
                             h.payload = Some(payload);
@@ -1195,7 +1191,7 @@ impl Core {
             call.after_reply(move || ui.quit());
             Ok(Done::empty())
         });
-        // The window and the tray, for scripts/webview_cost.py and the upgrade smoke.
+        // The window and the tray, for scripts/app_cost.py and the upgrade smoke.
         add::<(), _>(&mut reg, self, &["ui_state"], Local, |c, _| c.ui.state());
         add::<(), _>(&mut reg, self, &["check_update"], Window, |c, _| {
             c.check_update_in_background();
@@ -2075,7 +2071,7 @@ pub(crate) fn assemble_with(
 }
 
 /// What [`start`] started that its caller keeps: the control API and the HTTP server, while
-/// they are held, and the command registry they serve, which the Tauri window calls in process.
+/// they are held, and the command registry they serve, which the window's HTTP calls reach in process.
 /// Dropping it removes `core.json`, then stops the HTTP server and waits for its thread. The
 /// other threads are detached.
 pub struct Started {
@@ -2297,12 +2293,18 @@ pub fn shutdown(core: &Core) {
 
 /// Run the core with no tray until `quit`. Returns the exit code. What the binary built without
 /// the `window` feature does: Linux, CI and the scripts. Its window is the Electron shell staged
-/// beside it (`shell/`, [`crate::window`]); without one an open is refused, as before.
+/// beside it (`shell/`, [`crate::window`]); without one an open is refused.
 pub fn run(opts: Opts) -> i32 {
     let Some(begun) = begin(&opts) else { return 0 };
+    run_headless(&opts, begun)
+}
+
+/// [`run`] from after [`begin`]: also what the Windows host falls back to when it can't make
+/// its tray.
+pub fn run_headless(opts: &Opts, begun: Begun) -> i32 {
     let ui = Arc::new(Headless::with_window(crate::window::Shell::installed(&begun.paths, opts.webview_debug_port)));
-    let booted = boot(&opts, &begun, ui.clone());
-    open_at_start(&opts, &booted.core);
+    let booted = boot(opts, &begun, ui.clone());
+    open_at_start(opts, &booted.core);
     log("no tray in this build; running headless (quit via the control API or Ctrl+C)");
     ui.wait();
     // Before a staged update is applied: it replaces the shell's files.
@@ -2315,19 +2317,6 @@ pub fn run(opts: Opts) -> i32 {
 #[allow(clippy::disallowed_methods)] // tests are exempt for now (astromech-c7lc)
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_window_page_is_its_url_route() {
-        // Windows (wry's custom-protocol workaround) and elsewhere.
-        assert_eq!(page_of("http://tauri.localhost/index.html#/settings").as_deref(), Some("settings"));
-        assert_eq!(page_of("tauri://localhost/index.html#/settings").as_deref(), Some("settings"));
-        assert_eq!(page_of("http://tauri.localhost/#/engineering/7/plan").as_deref(), Some("engineering/7/plan"));
-        assert_eq!(page_of("http://tauri.localhost/index.html#/settings?x=1").as_deref(), Some("settings"));
-        assert_eq!(page_of("http://tauri.localhost/index.html#/"), None);
-        assert_eq!(page_of("http://tauri.localhost/index.html"), None);
-        // A window whose first navigation hasn't committed (what the upgrade job read).
-        assert_eq!(page_of("about:blank"), None);
-    }
 
     /// `ship_status`'s hold for the finders' demand colours: unknown until a Cargo.json is read,
     /// then what the commander may sell (the preview sol world's mixed hold: mission gold,

@@ -732,13 +732,14 @@ skip the guide. A new rule's lines go in that test.
   `astromech-core.exe` beside it with its arguments and exits, so old Start-menu shortcuts and
   taskbar pins still open the window. It is kept, not removed later (decision astromech-nade). Speech models download on first run (≈ 700 MB,
   SHA-256 checked, as now) so the installer stays small.
-- The installer's hooks (`app/src-tauri/installer-hooks.nsh`) run before Tauri's own check for
-  a running app, which force-closes it: first `astromech-core.exe --quit` (it returns once the
-  app has released held keys and removed `core.json`), then an old window
-  (`astromech-shell.exe`) is ended, then whatever didn't answer. Over a two-process install
-  they also keep the forwarder, which Tauri's template would otherwise delete as the old main
-  binary.
-- WebView2: use the bootstrapper (`webviewInstallMode: downloadBootstrapper`); Windows 11 already has it.
+- Since the Electron window (mission astromech-p6lu) the installer is the project's own NSIS
+  script (`installer/astromech.nsi`), not Tauri's template, and also carries `shell\`, the
+  window's Electron runtime. Before it replaces or removes files it stops the app: first
+  `astromech-core.exe --quit` (it returns once the app has released held keys and removed
+  `core.json`), then the window (`astromech-window.exe`) and an old window
+  (`astromech-shell.exe`) are ended, then whatever didn't answer. `uninstall.exe` is one of the
+  release's files, so an install that updates itself gets the uninstaller of the files it has.
+- The window needs no WebView2: Electron brings its own Chromium.
 - Uninstall removes the program; user data (`%LOCALAPPDATA%\astromech\data`) stays unless the
   "remove my data" box is ticked.
 

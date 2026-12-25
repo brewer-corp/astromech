@@ -1,6 +1,6 @@
 /**
  * Loading and changing a lookup's remembered filters without losing the search when storage
- * fails. Pure (storage is passed in) so it runs outside Svelte and Tauri.
+ * fails. Pure (storage is passed in) so it runs outside Svelte and the window.
  */
 import type { Filters } from "./search";
 

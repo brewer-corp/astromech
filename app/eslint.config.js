@@ -61,15 +61,12 @@ const PREVIEW = {
   group: ["**/preview", "**/preview/*", "**/fakecore", "**/previewquery", "**/fixtures/*"],
   message: "Reach the browser preview through lib/transport.ts (call, subscribe, previewOption).",
 };
-const TAURI = { group: ["@tauri-apps/api", "@tauri-apps/api/*"], message: "Reach the shell through lib/transport.ts (call, subscribe)." };
 const BACKDOORS = [
   // The same paths as no-restricted-imports, which doesn't see import().
   {
-    selector: "ImportExpression[source.value=/preview|fakecore|fixtures|^@tauri-apps/]",
-    message: "Reach the browser preview and the shell through lib/transport.ts (call, subscribe, previewOption).",
+    selector: "ImportExpression[source.value=/preview|fakecore|fixtures/]",
+    message: "Reach the browser preview through lib/transport.ts (call, subscribe, previewOption).",
   },
-  { selector: "Literal[value='__TAURI_INTERNALS__']", message: "Only lib/transport.ts tells the app from the browser preview." },
-  { selector: "MemberExpression[property.name='__TAURI_INTERNALS__']", message: "Only lib/transport.ts tells the app from the browser preview." },
   { selector: "Literal[value='__ASTROMECH_SHELL__']", message: "Only lib/transport.ts reads what the page's shell gave it (shelled())." },
   { selector: "MemberExpression[property.name='__ASTROMECH_SHELL__']", message: "Only lib/transport.ts reads what the page's shell gave it (shelled())." },
 ];
@@ -80,7 +77,6 @@ export default ts.config(
       "dist/",
       "dist-preview/",
       "dist-shots/",
-      "src-tauri/",
       "node_modules/",
       // ts-rs's output (astromech-se44): generated from the Rust command layer, not hand-written.
       // src/lib/api/commands.ts, generated beside it, is linted.
@@ -97,12 +93,12 @@ export default ts.config(
   },
   {
     // The window reaches its backend only through lib/transport.ts: the browser preview's fake
-    // (src/preview/) and Tauri's API stay behind it, so a release build carries none of the fake.
+    // (src/preview/) stays behind it, so a release build carries none of the fake.
     files: ["src/**/*.ts", "src/**/*.svelte"],
-    // main.ts loads the preview outside Tauri in `pnpm dev` and a preview build.
+    // main.ts loads the preview in `pnpm dev` and a preview build.
     ignores: ["src/preview/**", "src/lib/transport.ts", "src/main.ts", "src/test/**", "src/**/*.test.ts"],
     rules: {
-      "no-restricted-imports": ["error", { patterns: [PREVIEW, TAURI] }],
+      "no-restricted-imports": ["error", { patterns: [PREVIEW] }],
       "no-restricted-syntax": ["error", ...BACKDOORS],
     },
   },
@@ -110,17 +106,12 @@ export default ts.config(
     // Tests reach the fake through src/test/transport.ts too (answer, watch, previewAnswer,
     // startPreview). They may read its fixtures (recorded inputs, as data) and drive the fake
     // world's own events: a jump in game, a galaxy-map plot, a refused clipboard, the voice
-    // previews played. The preview's own tests (src/preview/) and the three that fake Tauri's
-    // invoke to test the app's side of the transport (the shell's proxy) are exempt, and so is
-    // lib/transport.test.ts, which loads the preview and lib/transport together.
+    // previews played. The preview's own tests (src/preview/) are exempt, and so is
+    // lib/transport.test.ts, which loads the preview and lib/transport together. The three that
+    // test what the app makes of the real core's answers fake its HTTP server through
+    // src/test/core.ts and need no exemption.
     files: ["src/**/*.test.ts"],
-    ignores: [
-      "src/preview/**",
-      "src/lib/proxy.browser.test.ts",
-      "src/lib/transport.test.ts",
-      "src/lib/ui/staleTauri.browser.test.ts",
-      "src/lib/ui/tauriFailure.browser.test.ts",
-    ],
+    ignores: ["src/preview/**", "src/lib/transport.test.ts"],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -128,7 +119,6 @@ export default ts.config(
           patterns: [
             { group: ["**/preview/fakecore"], allowImportNames: ["fakeJump", "fakePlotInGame", "fakeClipboard", "fakePreviews", "Scenario"], message: "Reach the fake through src/test/transport.ts (answer, watch, previewAnswer, startPreview)." },
             { group: ["**/preview/transport", "**/preview/shell", "**/preview/binds", "**/preview/query", "**/previewquery"], message: "Reach the fake through src/test/transport.ts (answer, watch, previewAnswer, startPreview)." },
-            TAURI,
           ],
         },
       ],

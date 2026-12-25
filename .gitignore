@@ -4,7 +4,6 @@ node_modules/
 app/dist/
 app/dist-preview/
 app/dist-shots/
-app/src-tauri/gen/
 *.pdb
 # Spike/tool outputs: never commit personal results (device paths, window titles)
 results/
@@ -13,9 +12,10 @@ results/
 .DS_Store
 .vscode/
 .idea/
-app/src-tauri/binaries/
-# Star map preload: published by .github/workflows/starmap.yml, downloaded by release builds; not committed
-app/src-tauri/resources/starmap.db
+# A release built by hand, as release.yml builds it: the inputs, the install tree, what ships
+/release-in/
+/release-tree/
+/dist-release/
 
 # Atelier local runtime state
 /.atelier/agent.json

@@ -1,5 +1,5 @@
 /**
- * Recorded cores for the browser preview and component tests (no Tauri, no Windows): what the
+ * Recorded cores for the browser preview and component tests (no core, no Windows): what the
  * core's control API answers on a PC in one of three states, picked with `?core=<scenario>`.
  * - `empty`: Elite never ran here, no sticks, no microphone, nothing set up;
  * - `new`: a fresh install on a PC with Elite, two sticks and two microphones;

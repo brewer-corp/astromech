@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 // With the dev bridge's plugin on (it defines VITE_ASTROMECH_BRIDGE), lib/transport.ts sends every
 // call to the dev server, which streams the core's lines back: a command's progress is published
-// on its name, as the Tauri path does, and the envelope settles the call. The dev server is faked
+// on its name, as the core's own HTTP server's is, and the envelope settles the call. The dev server is faked
 // at fetch, with lines split across chunks as a stream may deliver them.
 function streamed(...chunks: string[]): Response {
   const body = new ReadableStream<Uint8Array>({

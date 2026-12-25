@@ -2,6 +2,11 @@
 //!
 //!   cargo run -p astromech-core --bin sign-update -- --gen
 //!   cargo run -p astromech-core --bin sign-update -- --key $ASTROMECH_UPDATE_KEY latest.json
+//!   cargo run -p astromech-core --bin sign-update -- --verify latest.json
+//!
+//! `--verify` checks `latest.json.sig` against the public key built into every install
+//! (`update::PUBLIC_KEY_HEX`), as an install does before it trusts the manifest: a release signed
+//! with another key is one no install would take.
 
 use anyhow::{bail, Result};
 use astromech_core::update;
@@ -17,6 +22,9 @@ struct Args {
     /// 32-byte secret seed as hex (`ASTROMECH_UPDATE_KEY`)
     #[arg(long)]
     key: Option<String>,
+    /// Check `<file>.sig` against the installs' public key instead of signing
+    #[arg(long)]
+    verify: bool,
     /// `latest.json` to sign; writes `<file>.sig`
     file: Option<PathBuf>,
 }
@@ -29,6 +37,14 @@ fn main() -> Result<()> {
         let hex = update::hex(&seed);
         println!("ASTROMECH_UPDATE_KEY={hex}");
         println!("public={}", update::verifying_hex_from_secret(&hex)?);
+        return Ok(());
+    }
+    if args.verify {
+        let Some(file) = args.file else { bail!("pass the latest.json path") };
+        let sig_file = file.with_file_name(format!("{}.sig", file.file_name().unwrap_or_default().to_string_lossy()));
+        let sig = std::fs::read_to_string(&sig_file)?;
+        update::verify_manifest_bytes(&update::public_key()?, &std::fs::read(&file)?, sig.trim())?;
+        eprintln!("{} is signed with the key every install has", file.display());
         return Ok(());
     }
     let key = args

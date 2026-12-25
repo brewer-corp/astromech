@@ -9,6 +9,10 @@ import type { Transport } from "./transport";
 // time, imports a page's loader and calls it, until the load is done. The load starts at
 // lib/transport alone (as a page's loader starts it), or at lib/transport and the preview, as the
 // app (main.ts) and the tests' setup load them; the second is the long one, so it must take rounds.
+// Every round loads everything again, so the rounds are spaced wider the further in they start
+// (20 microtasks apart at first, then a quarter further each time): spaced evenly, their number
+// grew with the preview (239 rounds by the time the window's saved state joined it) and the test
+// with its square, past its 5 s on CI.
 const starts: [string, () => Promise<unknown>, number][] = [
   ["lib/transport", () => import("./transport"), 0],
   [
@@ -27,7 +31,7 @@ it.each(starts)("hands a module imported while %s loads a whole lib/transport", 
   const stub: Transport = { call: () => Promise.resolve({ kinds: [], other: [] }), subscribe: () => () => {}, option: () => null };
   const failures: string[] = [];
   let rounds = 0;
-  for (let step = 0; ; step += 20) {
+  for (let step = 0; ; step = Math.max(step + 20, Math.ceil(step * 1.25))) {
     vi.resetModules();
     let loaded = false;
     const load = start().then(() => (loaded = true));

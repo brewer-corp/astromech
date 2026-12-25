@@ -89,6 +89,8 @@ mod tests {
         let logs = d.path().join("logs");
         std::fs::create_dir_all(&logs).unwrap();
         std::fs::write(logs.join("astromech-core.log"), "hello\n").unwrap();
+        // The Electron window's own log, which the core puts beside its own (window::Shell).
+        std::fs::write(logs.join("astromech-window.log"), "window\n").unwrap();
         std::fs::write(d.path().join("health.json"), "{}").unwrap();
         std::fs::write(d.path().join(crate::crash::MARKER), "boom").unwrap();
         let p = save(&Inputs {
@@ -103,6 +105,9 @@ mod tests {
         let mut z = zip::ZipArchive::new(std::fs::File::open(p).unwrap()).unwrap();
         let mut names: Vec<String> = (0..z.len()).map(|i| z.by_index(i).unwrap().name().unwrap().to_string()).collect();
         names.sort();
-        assert_eq!(names, ["crash.marker", "health.json", "logs/astromech-core.log", "system.txt"]);
+        assert_eq!(
+            names,
+            ["crash.marker", "health.json", "logs/astromech-core.log", "logs/astromech-window.log", "system.txt"]
+        );
     }
 }

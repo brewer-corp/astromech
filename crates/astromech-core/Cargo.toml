@@ -11,7 +11,7 @@ publish.workspace = true
 [lints]
 workspace = true
 
-# The `astromech-core` executable is built by app/src-tauri (decision astromech-nade); its
+# The `astromech-core` executable is built by crates/astromech-app (decision astromech-nade); its
 # command line is the `cli` module here. src/bin/sign-update.rs is this package's own binary.
 
 # A stand-in for the window's Electron shell, which tests/window.rs starts in its place. Not

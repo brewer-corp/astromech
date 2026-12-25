@@ -42,7 +42,7 @@ impl Paths {
     }
 
     /// Per-user data folder: `%LOCALAPPDATA%\astromech\data`. The installer puts the program in
-    /// `%LOCALAPPDATA%\astromech` (Tauri's per-user default); config, logs, models and data live
+    /// `%LOCALAPPDATA%\astromech` (installer/astromech.nsi); config, logs, models and data live
     /// in its `data` subfolder, which upgrades and uninstalls leave alone unless "Delete the
     /// application data" is ticked. Off Windows: `$XDG_DATA_HOME` or `~/.local/share`. It also
     /// holds the core's endpoint file (`core.json`), whatever the layout.

@@ -1,26 +1,21 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/svelte";
 import type { Component } from "svelte";
+import { fakeCore } from "../../test/core";
 import { loadFleet } from "../engineering";
 import { loadMaterials } from "../materials";
 import Ships from "../../modules/engineering/View.svelte";
 import Materials from "../../modules/materials/View.svelte";
 
-// The real app (Tauri) with the shell's calls failing the way it fails with no journal folder.
-// The pages must say so, never fall back to the sample fleet or inventory (astromech-32i6).
-const invoke = vi.hoisted(() => {
-  // Before any import: the transport checks for Tauri on each call.
-  (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {};
-  return vi.fn();
-});
-vi.mock("@tauri-apps/api/core", () => ({ invoke, Channel: class {} }));
-vi.mock("@tauri-apps/api/event", () => ({ listen: () => Promise.resolve(() => {}) }));
+// The real app, with the core's calls failing the way they fail with no journal folder. The
+// pages must say so, never fall back to the sample fleet or inventory (astromech-32i6).
 
 const REASON = "journal folder not found: C:\\Users\\cmdr\\Saved Games\\Frontier Developments\\Elite Dangerous";
 
 beforeEach(() => {
-  invoke.mockReset();
-  invoke.mockRejectedValue(REASON);
+  fakeCore(() => {
+    throw REASON;
+  });
 });
 afterEach(cleanup);
 

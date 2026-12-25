@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Screenshot every app screen in the browser preview (example fixture, no Tauri) with headless
+# Screenshot every app screen in the browser preview (example fixture, no core) with headless
 # Chrome. Usage: scripts/app-shots.sh [out dir]   (default /workspace/m1-screens)
 # Builds the preview (VITE_PREVIEW) into app/dist-shots, so app/dist stays a release build.
 set -euo pipefail

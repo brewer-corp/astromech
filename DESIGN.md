@@ -748,7 +748,7 @@ the calmer colours in [tone5-sell-2560.png](docs/design/nav-spike/tone5-sell-256
 
 Side margins 16 to 40 px (3 % of the window's width); minimum window 1100 × 700 at 100
 percent Text size. The window enforces it: it cannot be made smaller
-(`app/src-tauri/src/window_size.rs`). Only a display whose work area leaves less room than
+(`shell/src/window-size.js`). Only a display whose work area leaves less room than
 1100 x 700 gets a smaller window, at the room it has, and there the page scrolls. Every size here is CSS px at 100 percent and in rem in `tokens.css` ([The
 Text Size Rule](#named-rules-1)), so the widths at which the frame changes (the header's
 second row, the dock width) are widths in rem and come sooner at a larger step.

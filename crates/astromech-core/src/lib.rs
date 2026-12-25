@@ -1,7 +1,7 @@
 //! # astromech-core
 //!
 //! The always-running core of the one app (ARCHITECTURE.md §18, V1-DESIGN.md §7; decision
-//! astromech-6i8s). The executable, `astromech-core.exe`, is built by app/src-tauri around it.
+//! astromech-6i8s). The executable, `astromech-core.exe`, is built by crates/astromech-app around it.
 //! - [`cli`]: the executable's command line (the app, the console preview, `--quit`, the update
 //!   helper);
 //! - [`app`]: the always-running core (M0): single instance, start with Windows, game

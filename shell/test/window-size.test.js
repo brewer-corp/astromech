@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fit, MINIMUM, sizesOn } from "../src/window-size.js";
 
-// The cases of app/src-tauri/src/window_size.rs: the two hosts fit a window the same way.
 test("a display with room keeps the design's minimum", () => {
   assert.deepEqual(fit([1920, 1009]), { min: [1100, 700], start: [1200, 800] });
 });
