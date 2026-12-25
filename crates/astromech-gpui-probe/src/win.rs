@@ -43,7 +43,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     WS_EX_TRANSPARENT,
 };
 
-const SAIRA_FAMILY: &str = "Saira Semi Condensed";
+const SAIRA_FAMILY: &str = "Saira SemiCondensed";
 const SAIRA_REGULAR: &[u8] = include_bytes!("../assets/fonts/SairaSemiCondensed-Regular.ttf");
 const SAIRA_MEDIUM: &[u8] = include_bytes!("../assets/fonts/SairaSemiCondensed-Medium.ttf");
 const SAIRA_SEMIBOLD: &[u8] = include_bytes!("../assets/fonts/SairaSemiCondensed-SemiBold.ttf");
@@ -147,6 +147,8 @@ struct WorkerGpuiReport {
     tray_icon_created: bool,
     quit_mode_explicit_survived_close: bool,
     saira_loaded: bool,
+    saira_resolved_distinct_from_fallback: bool,
+    saira_weights_distinct: bool,
     tnum_11111_px: f32,
     tnum_88888_px: f32,
     prop_11111_px: f32,
@@ -771,7 +773,10 @@ fn run_ci(mockgame: &Path) -> Result<(), String> {
         failures.push("QuitMode::Explicit did not stay alive after closing popup");
     }
     if !g.saira_loaded {
-        failures.push("Saira Semi Condensed font was not registered in DirectWrite");
+        failures.push("Saira SemiCondensed font was not registered in DirectWrite");
+    }
+    if !g.saira_resolved_distinct_from_fallback {
+        failures.push("Saira SemiCondensed fell back to .SystemUIFont instead of resolving bundled TTF");
     }
     if !g.tnum_equal_width {
         failures.push("OpenType tnum did not produce equal digit widths for 11111 vs 88888");
@@ -907,11 +912,13 @@ fn run_worker_gpui_checks(mock_hwnd_raw: isize, mock_log: &Path, click_x: i32, c
                     let popup_hwnd_cell = Arc::new(Mutex::new(0isize));
                     let ex_after_cell = Arc::new(Mutex::new(0isize));
                     let tnum_cell = Arc::new(Mutex::new((0.0f32, 0.0f32, 0.0f32, 0.0f32)));
+                    let font_check_cell = Arc::new(Mutex::new((false, false)));
 
                     let clicks_view = clicks.clone();
                     let hwnd_cap = popup_hwnd_cell.clone();
                     let ex_cap = ex_after_cell.clone();
                     let tnum_cap = tnum_cell.clone();
+                    let font_cap = font_check_cell.clone();
 
                     let popup_w = 340.0_f32;
                     let popup_h = 110.0_f32;
@@ -930,6 +937,16 @@ fn run_worker_gpui_checks(mock_hwnd_raw: isize, mock_log: &Path, click_x: i32, c
                                 *ex_cap.lock().unwrap() = after;
                             }
                             *tnum_cap.lock().unwrap() = measure_tnum(window);
+                            let ts = window.text_system();
+                            let sys_id = ts.resolve_font(&gpui::font(".SystemUIFont"));
+                            let reg_id = ts.resolve_font(&gpui::font(SAIRA_FAMILY));
+                            let mut med_font = gpui::font(SAIRA_FAMILY);
+                            med_font.weight = FontWeight::MEDIUM;
+                            let med_id = ts.resolve_font(&med_font);
+                            let mut sb_font = gpui::font(SAIRA_FAMILY);
+                            sb_font.weight = FontWeight::SEMIBOLD;
+                            let sb_id = ts.resolve_font(&sb_font);
+                            *font_cap.lock().unwrap() = (reg_id != sys_id, reg_id != med_id && med_id != sb_id);
                             cx.new(|_| CalloutCardView {
                                 stop_line: "ROUTE · STOP 3 OF 12 · 4 JUMPS LEFT".to_string(),
                                 next_system: "COL 285 SECTOR YF-M C8-8".to_string(),
@@ -948,6 +965,8 @@ fn run_worker_gpui_checks(mock_hwnd_raw: isize, mock_log: &Path, click_x: i32, c
                     let popup_hwnd = *popup_hwnd_cell.lock().unwrap() as HWND;
                     let ex_after = *ex_after_cell.lock().unwrap();
                     let (tnum_11111_px, tnum_88888_px, prop_11111_px, prop_88888_px) = *tnum_cell.lock().unwrap();
+                    let (saira_resolved_distinct_from_fallback, saira_weights_distinct) =
+                        *font_check_cell.lock().unwrap();
                     let tnum_equal_width = tnum_11111_px > 0.0 && (tnum_11111_px - tnum_88888_px).abs() < 0.05;
 
                     let popup_visible = !popup_hwnd.is_null() && unsafe { IsWindowVisible(popup_hwnd) != 0 };
@@ -1020,6 +1039,8 @@ fn run_worker_gpui_checks(mock_hwnd_raw: isize, mock_log: &Path, click_x: i32, c
                         tray_icon_created,
                         quit_mode_explicit_survived_close,
                         saira_loaded,
+                        saira_resolved_distinct_from_fallback,
+                        saira_weights_distinct,
                         tnum_11111_px,
                         tnum_88888_px,
                         prop_11111_px,
