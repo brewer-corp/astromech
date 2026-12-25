@@ -53,3 +53,4 @@ Swept all 40 pages of the running browser preview at 2560 x 1440 (145%) and 3840
 ### Responses
 
 - 1-6zg4.1: fixed in 62e174029921b32881fbbc18177f01658a65201a
+- 1-6zg4.2: fixed in 62e174029921b32881fbbc18177f01658a65201a
