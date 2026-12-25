@@ -43,11 +43,11 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     AllowSetForegroundWindow, EnumWindows, FindWindowW, GetAncestor, GetClientRect, GetForegroundWindow,
-    GetSystemMetrics, GetWindowLongPtrW, GetWindowThreadProcessId, IsWindowVisible, SetCursorPos, SetForegroundWindow,
-    SetWindowLongPtrW, SetWindowPos, WindowFromPoint, GA_ROOT, GWL_EXSTYLE, HWND_TOPMOST, SM_CXVIRTUALSCREEN,
-    SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-    SWP_NOZORDER, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
-    WS_EX_TRANSPARENT,
+    GetSystemMetrics, GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, IsWindowVisible, SetCursorPos,
+    SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, WindowFromPoint, GA_ROOT, GWL_EXSTYLE, HWND_TOPMOST,
+    SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SWP_FRAMECHANGED, SWP_NOACTIVATE,
+    SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW,
+    WS_EX_TOPMOST, WS_EX_TRANSPARENT,
 };
 
 const SAIRA_REGULAR: &[u8] = include_bytes!("../assets/fonts/SairaSemiCondensed-Regular.ttf");
@@ -210,12 +210,32 @@ struct CalloutWindow {
     place: CalloutPlace,
 }
 
-/// Give the card's window the height of a card `h` logical px tall. Not `Window::resize`, whose
+/// Put the card's client area exactly at logical `(x, y)`, [`CALLOUT_WIDTH`] wide and `h` tall,
+/// on a monitor at `scale`. GPUI alone gets this wrong: its popup keeps an unseen frame on the
+/// left, right and bottom, and GPUI splits that frame's height evenly above and below the
+/// bounds it was given, so the card lands half a frame (4 px at 100%) too high. So the frame is
+/// measured here and the window set around the client area. Not `Window::resize` either, whose
 /// `SetWindowPos` has no `SWP_NOACTIVATE` and would take the foreground from the game.
-fn resize_callout(hwnd: HWND, scale: f32, h: f32) {
-    let (w_px, h_px) = ((CALLOUT_WIDTH * scale).round() as i32, (h * scale).round() as i32);
+fn place_callout(hwnd: HWND, place: CalloutPlace, h: f32) {
+    let px = |logical: f32| (logical * place.scale).round() as i32;
+    let (x, y, w, h) = (px(place.x), px(place.y), px(CALLOUT_WIDTH), px(h));
     unsafe {
-        SetWindowPos(hwnd, std::ptr::null_mut(), 0, 0, w_px, h_px, SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOZORDER);
+        let mut outer: RECT = std::mem::zeroed();
+        if GetWindowRect(hwnd, &mut outer) == 0 {
+            return;
+        }
+        let client = client_rect_on_screen(hwnd);
+        let (left, top) = (client.left - outer.left, client.top - outer.top);
+        let (right, bottom) = (outer.right - client.right, outer.bottom - client.bottom);
+        SetWindowPos(
+            hwnd,
+            std::ptr::null_mut(),
+            x - left,
+            y - top,
+            w + left + right,
+            h + top + bottom,
+            SWP_NOACTIVATE | SWP_NOZORDER,
+        );
     }
 }
 
@@ -1004,7 +1024,7 @@ fn run_daemon(abort_on_show: bool) -> Result<(), String> {
                                     cx.notify();
                                 });
                                 if updated.is_ok() {
-                                    resize_callout(open.hwnd as HWND, scale, h);
+                                    place_callout(open.hwnd as HWND, place, h);
                                     shown = Some(open.hwnd);
                                 }
                             }
@@ -1018,6 +1038,7 @@ fn run_daemon(abort_on_show: bool) -> Result<(), String> {
                                     .open_window(callout_window_options(x, y, h, display_id), move |window, cx| {
                                         if let Ok(hwnd) = hwnd_from_window(window) {
                                             make_click_through(hwnd);
+                                            place_callout(hwnd, place, h);
                                             hwnd_set.store(hwnd as isize, Ordering::SeqCst);
                                         }
                                         cx.new(|_| CalloutView { card })
