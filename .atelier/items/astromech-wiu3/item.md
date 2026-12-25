@@ -18,6 +18,41 @@ created_at: 2026-12-25T21:41:40.249Z
 
 ## Goal
 
+Remove `muda` from `deny.toml`'s global exclude list so Windows menu crates (`muda`, `dpi`,
+`keyboard-types`) are audited by `cargo-deny`, correct the one-sentence `ffmpeg.dll` note in
+`docs/releases/electron-cutover.md`, and write the `v1.0.0-alpha.7` release notes (updating
+`README.md`'s release-notes link) ahead of tagging `v1.0.0-alpha.7`.
+
 ## Ready for review
 
+- [x] `deny.toml` no longer excludes `muda`, and both `cargo deny check` and
+  `cargo deny --features astromech-hud/gpui,astromech-gpui-probe/gpui,astromech-app/window --target x86_64-pc-windows-msvc check` pass.
+- [x] `docs/releases/electron-cutover.md` accurately states that stock Electron's bundled
+  `ffmpeg.dll` is already open-codecs-only (LGPL-2.1-or-later).
+- [x] `docs/releases/v1.0.0-alpha.7.md` documents the `astromech-p6lu` Electron + GPUI cutover
+  (including the Fork 7 one-time reset of the five window settings), `README.md` links to it,
+  and `python3 scripts/check-release-notes.py docs/releases/v1.0.0-alpha.7.md` +
+  `python3 scripts/check-guide.py` pass with 0 problems.
+
 ## Scope
+
+In: `deny.toml`, `docs/releases/electron-cutover.md`, `docs/releases/v1.0.0-alpha.7.md`, and
+`README.md`.
+
+Out: changing application code or modifying `Cargo.lock`.
+
+## Report
+
+- Removed `"muda"` from `[graph].exclude` in `deny.toml` so `muda`, `dpi`, and `keyboard-types`
+  are audited on Windows alongside `tray-icon` (matching `THIRD_PARTY.md`).
+- Fixed the `ffmpeg.dll` codec wording in `docs/releases/electron-cutover.md`.
+- Added `docs/releases/v1.0.0-alpha.7.md` (covering all `astromech-p6lu` changes, Fork 7
+  one-time reset callout, split updater, Electron/Chromium licences, all 47 open `needs-human`
+  checks updated for Electron + GPUI, and known limits) and pointed `README.md` at it.
+
+Checks:
+- `cargo deny check`: PASS (`advisories ok, bans ok, licenses ok, sources ok`)
+- `cargo deny --features astromech-hud/gpui,astromech-gpui-probe/gpui,astromech-app/window --target x86_64-pc-windows-msvc check`: PASS (`advisories ok, bans ok, licenses ok, sources ok`)
+- `python3 scripts/check-release-notes.py docs/releases/v1.0.0-alpha.7.md`: PASS (47 open needs-human issues, 0 problems)
+- `python3 scripts/check-guide.py`: PASS (23 pages, 0 problems)
+- `python3 scripts/check-deps.py`: PASS (35 workspace crates, 809 packages, no Tauri)
