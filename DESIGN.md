@@ -1294,9 +1294,9 @@ Prose Grey, actions as the primary button and text actions. *Why:* the game's ri
 panel (white item name, its facts, the key price brightest) and the Controls "About this
 setting" panel.
 
-A row that opens a side panel (Ships, Stored modules, Suits, System, and Places finders inside
-List with detail) carries a quiet 12 px right-pointing chevron at its trailing end: Label Grey at
-rest, Orange Mid on hover, Orange Lit when selected. Read-only rows carry none.
+A row that opens a side panel (Ships Loadout and Plan, Stored modules, Suits, System, and Places
+finders inside List with detail) carries a quiet 12 px right-pointing chevron at its trailing end:
+Label Grey at rest, Orange Mid on hover, Orange Lit when selected. Read-only rows carry none.
 
 ### States
 
