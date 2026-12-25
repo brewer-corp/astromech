@@ -74,7 +74,6 @@ VIAddVersionKey "LegalCopyright" "MIT; the speech worker is GPL-3.0 (see NOTICE.
 !define MUI_ICON "${ICON}"
 !define MUI_UNICON "${ICON}"
 !ifdef INNER
-  SetCompress off
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_UNPAGE_COMPONENTS
 !insertmacro MUI_UNPAGE_INSTFILES
