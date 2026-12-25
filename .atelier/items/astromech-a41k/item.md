@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-a41k
 title: Update developer docs, architecture docs, and user guide
-status: building
+status: in_review
 mission: astromech-p6lu
 labels:
 - docs
