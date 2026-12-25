@@ -8,7 +8,7 @@
  * It needs a display: `xvfb-run -a pnpm e2e` on a Linux machine without one. ASTROMECH_SHELL_ARGS
  * adds Chromium switches for the machine, such as `--no-sandbox` where Chromium's sandbox can't
  * start (GitHub's Ubuntu runners) or `--ozone-platform=headless`; the core never passes any.
- * ASTROMECH_SHELL names a tree already staged, instead of staging one under target/.
+ * ASTROMECH_SHELL names a tree already staged, instead of staging one here.
  */
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -28,7 +28,10 @@ const ARGS = (process.env.ASTROMECH_SHELL_ARGS ?? "").split(" ").filter(Boolean)
 /** Ends a run that would hang; no test waits on it. */
 const LIMIT = { timeout: 120_000 };
 
-const staged = process.env.ASTROMECH_SHELL ?? stage(path.join(import.meta.dirname, "..", "..", "target", "shell-e2e")).out;
+// Staged under node_modules, which nothing else keeps or prunes. Not under target/: CI's Rust
+// cache saves that folder and prunes what it doesn't know there, and a tree it had half removed
+// is one the stage script won't replace.
+const staged = process.env.ASTROMECH_SHELL ?? stage(path.join(import.meta.dirname, "..", "node_modules", ".cache", "astromech-window-e2e")).out;
 
 /** Things as they arrive, for a test to wait on: each is handed out once, in order. */
 class Feed {
