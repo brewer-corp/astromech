@@ -2,14 +2,15 @@
 schema: atelier.item
 schema_version: 3
 id: astromech-a41k
-title: Update journey harness, developer docs, and architecture docs
+title: Update developer docs, architecture docs, and user guide
 status: open
 mission: astromech-p6lu
 labels:
 - docs
 priority: medium
 blocked_by:
-- astromech-0enr
+- astromech-swgv
+- astromech-4kli
 implementers: []
 ready: null
 trivial: null
