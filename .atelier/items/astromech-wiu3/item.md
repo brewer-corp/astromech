@@ -60,3 +60,7 @@ Checks:
 - `python3 scripts/check-release-notes.py docs/releases/v1.0.0-alpha.7.md`: PASS (47 open needs-human issues, 0 problems)
 - `python3 scripts/check-guide.py`: PASS (23 pages, 0 problems)
 - `python3 scripts/check-deps.py`: PASS (35 workspace crates, 809 packages, no Tauri)
+
+### Responses
+
+- 1-yqmp.1: fixed in d6d7d9650fd2c81afc561b2953230ca257f8066c
