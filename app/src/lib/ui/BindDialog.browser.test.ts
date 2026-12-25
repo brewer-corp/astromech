@@ -46,4 +46,21 @@ describe("Bind dialog capture", () => {
     expect(screen.getByText("Mouse 4")).toBeTruthy();
     expect((screen.getByText("Save") as HTMLButtonElement).disabled).toBe(false);
   });
+
+  it("subscribes to input presses on mount and unsubscribes on unmount", async () => {
+    const view = await open();
+    await fireEvent.keyDown(window, { key: "l" });
+    await tick();
+
+    expect(screen.getByText("L")).toBeTruthy();
+    expect((screen.getByText("Save") as HTMLButtonElement).disabled).toBe(false);
+
+    const before = binds.presses;
+    view.unmount();
+    await tick();
+    await fireEvent.keyDown(window, { key: "g" });
+    await tick();
+
+    expect(binds.presses).toBe(before);
+  });
 });
