@@ -102,13 +102,14 @@ app.on("web-contents-created", (_event, contents) => {
 /** The outer minimum the window has now, as last set. */
 let outerMin = [0, 0];
 
-/** The window's sizes on the display it is on now (src/window-size.js). */
+/** The window's sizes on the display it is on now (src/window-size.js); null with no display. */
 function sizes() {
   const w = /** @type {BrowserWindow} */ (win);
   const display = screen.getDisplayMatching(w.getBounds());
   const [ow = 0, oh = 0] = w.getSize();
   const [cw = 0, ch = 0] = w.getContentSize();
-  return { ...sizesOn(display.workArea, [ow, oh], [cw, ch]), corner: display.workArea };
+  const fitted = sizesOn(display.workArea, [ow, oh], [cw, ch]);
+  return fitted && { ...fitted, corner: display.workArea };
 }
 
 /**
@@ -117,8 +118,9 @@ function sizes() {
  * the minimum: the window keeps its size and place.
  */
 function refitMinimum() {
-  if (!win) return;
-  const { min, outerMin: next } = sizes();
+  const fitted = win && sizes();
+  if (!win || !fitted) return;
+  const { min, outerMin: next } = fitted;
   if (next[0] === outerMin[0] && next[1] === outerMin[1]) return;
   outerMin = next;
   win.setMinimumSize(next[0], next[1]);
@@ -131,9 +133,10 @@ function refitMinimum() {
  * screen. On a display with the room, only the minimum is set.
  */
 function fitDisplay() {
-  if (!win) return;
   refitMinimum();
-  const { room, start, corner } = sizes();
+  const fitted = win && sizes();
+  if (!win || !fitted) return;
+  const { room, start, corner } = fitted;
   if (room[0] >= START[0] && room[1] >= START[1]) return;
   log(`the display leaves ${room[0]} x ${room[1]}, below the design's size`);
   win.setContentSize(start[0], start[1]);

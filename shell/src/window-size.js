@@ -29,15 +29,24 @@ export function fit(room) {
 }
 
 /**
+ * A work area smaller than this either way isn't a display to fit a window to: a session with
+ * none (a headless run, a remote session going away) reports one of a pixel or so, and fitting
+ * to it would shrink the window to nothing.
+ */
+const NO_DISPLAY = 200;
+
+/**
  * The window's sizes on the display it is on, from that display's work area and the window's
  * own outer and content sizes: the room for its content, its content's minimum and opening
- * size, and the minimum as Electron sets one, which is of the outer size.
+ * size, and the minimum as Electron sets one, which is of the outer size. Null when the work
+ * area is no display's, and the window is then left as it is.
  * @param {{ width: number, height: number }} workArea
  * @param {Size} outer
  * @param {Size} content
- * @returns {{ room: Size, min: Size, start: Size, outerMin: Size }}
+ * @returns {{ room: Size, min: Size, start: Size, outerMin: Size } | null}
  */
 export function sizesOn(workArea, outer, content) {
+  if (workArea.width < NO_DISPLAY || workArea.height < NO_DISPLAY) return null;
   /** @type {Size} */
   const frame = [Math.max(0, outer[0] - content[0]), Math.max(0, outer[1] - content[1])];
   /** @type {Size} */

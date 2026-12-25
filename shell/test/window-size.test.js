@@ -21,7 +21,7 @@ test("the minimum follows the display the window is on", () => {
     [2560, 1408],
     [1296, 696],
   ];
-  const mins = frame.map(([width, height]) => sizesOn({ width, height }, [1216, 839], [1200, 800]).min);
+  const mins = frame.map(([width, height]) => sizesOn({ width, height }, [1216, 839], [1200, 800])?.min);
   assert.deepEqual(mins, [[1100, 697], MINIMUM, MINIMUM, [1100, 657]]);
 });
 
@@ -38,4 +38,10 @@ test("Electron's minimum is of the outer size: the content's minimum plus the fr
     start: [1200, 689],
     outerMin: [1116, 728],
   });
+});
+
+test("a work area that is no display's leaves the window as it is", () => {
+  // What a session without a display reports (a headless run).
+  assert.equal(sizesOn({ width: 1, height: 1 }, [1200, 800], [1200, 800]), null);
+  assert.equal(sizesOn({ width: 0, height: 0 }, [1216, 839], [1200, 800]), null);
 });
