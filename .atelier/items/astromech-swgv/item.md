@@ -2,7 +2,7 @@
 schema: atelier.item
 schema_version: 3
 id: astromech-swgv
-title: Replace Tauri host with GPUI daemon and branded tray popover
+title: Add GPUI branded tray popover with GPU device-loss containment
 status: open
 mission: astromech-p6lu
 labels:
@@ -10,8 +10,7 @@ labels:
 priority: high
 blocked_by:
 - astromech-2mfo
-- astromech-ydr6
-- astromech-g5ba
+- astromech-0enr
 implementers: []
 ready: null
 trivial: null
