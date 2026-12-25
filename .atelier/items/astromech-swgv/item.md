@@ -161,3 +161,4 @@ once `astromech-2mfo` records its device-loss containment finding.
 ### Responses
 
 - 1-enqd.1: fixed in cfc89e23602cb3f3dc8184e2a27273f84da27af4
+- 1-enqd.2: fixed in cfc89e23602cb3f3dc8184e2a27273f84da27af4
