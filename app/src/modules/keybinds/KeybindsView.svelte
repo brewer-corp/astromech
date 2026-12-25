@@ -28,6 +28,7 @@
   let search: HTMLInputElement | HTMLTextAreaElement | undefined = $state();
 
   binds.start();
+  $effect(() => binds.listen());
 
   const issues = (r: Row) => r.issues.filter((i) => i.level !== "info");
   const mark = (i: Issue) =>

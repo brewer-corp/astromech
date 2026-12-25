@@ -23,6 +23,7 @@
   let saved = $state<string | null>(null);
 
   binds.start();
+  $effect(() => binds.listen());
 
   function capture(w: Which) {
     capturing = w;

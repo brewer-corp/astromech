@@ -34,6 +34,9 @@ pub struct Opts {
     pub session: session::Opts,
     /// `--webview-debug-port`: the window's WebView2 DevTools port (CI's onboarding smoke).
     pub webview_debug_port: Option<u16>,
+    /// The window's built page, which the HTTP server serves: `--assets-dir`, else the page
+    /// built into the executable, if it has one.
+    pub assets: crate::http::Assets,
 }
 
 /// The app's user interface, which the core asks for: the tray and the window in the Tauri host
@@ -51,6 +54,12 @@ pub trait Ui: Send + Sync {
     fn state(&self) -> UiState;
     /// Quit the app: the host ends its loop and then calls [`shutdown`].
     fn quit(&self);
+}
+
+/// Whether `route` is a page's name as the window takes one from outside (`--route`, the tray):
+/// letters, digits and dashes.
+pub fn is_page_name(route: &str) -> bool {
+    !route.is_empty() && route.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
 }
 
 /// The `ui_state` reply.
@@ -251,6 +260,9 @@ pub struct Boundaries {
     pub io: session::Io,
     /// The tray and the window.
     pub ui: Arc<dyn Ui>,
+    /// The press listener behind the HTTP server's `input` topic, which runs only while a page
+    /// is subscribed to it.
+    pub input_feed: Arc<dyn crate::http::InputFeed>,
 }
 
 impl Boundaries {
@@ -273,6 +285,7 @@ impl Boundaries {
             settle: None,
             io: session::Io::real(),
             ui: Arc::new(Headless::default()),
+            input_feed: Arc::new(crate::http::presses::Presses::default()),
         }
     }
 }
@@ -368,6 +381,10 @@ pub struct Core {
     pub settle: Option<Arc<crate::world::Settle>>,
     /// [`Boundaries::io`].
     pub io: session::Io,
+    /// What the core pushes to the page over the HTTP server (`GET /api/events`).
+    pub events: Arc<crate::http::Events>,
+    /// Wakes the thread that publishes `status` ([`start`] starts it; before that, nothing does).
+    status_changed: Mutex<Option<std::sync::mpsc::Sender<()>>>,
 }
 
 /// The command layer's state over `core`'s live config: its folders are read on every call,
@@ -418,8 +435,14 @@ impl Core {
     }
 
     /// Something the tray shows changed.
+    /// The core's state changed: the tray refreshes, and a page subscribed to `status` is sent
+    /// the new one. Both read the state later, on their own threads, so this is safe to call
+    /// anywhere.
     pub fn notify(&self) {
         self.ui.refresh();
+        if let Some(changed) = self.status_changed.lock().recover().as_ref() {
+            let _ = changed.send(());
+        }
     }
 
     pub fn active(&self) -> bool {
@@ -655,6 +678,7 @@ impl Core {
             self.settle.as_ref().map(|s| s.files.clone()),
             &self.http,
             &self.io,
+            self.toast_push(),
         )
         .and_then(|mut s| {
             s.start_buttons(&cfg, &self.paths, &self.opts.session)?;
@@ -874,6 +898,10 @@ impl Core {
         match self.ui.open_window(route) {
             Ok(()) => {
                 log(&format!("opening the app window{}", route.map(|r| format!(" at {r}")).unwrap_or_default()));
+                // A page already open over HTTP switches to it.
+                if let Some(page) = route.filter(|r| is_page_name(r)) {
+                    self.events.publish(crate::http::Topic::Route, &json!(page));
+                }
                 Ok(())
             }
             Err(e) => {
@@ -926,6 +954,14 @@ impl Core {
             return Answer::ok(Applies { applies_next_session: false });
         }
         self.edit_config(r)
+    }
+
+    /// Where a session's toasts also go: to the pages subscribed to `callout`.
+    fn toast_push(&self) -> Option<crate::callouts::OnToast> {
+        let events = self.events.clone();
+        Some(Arc::new(move |t: &crate::callouts::Toast| {
+            events.publish(crate::http::Topic::Callout, &serde_json::to_value(t).unwrap_or_default());
+        }))
     }
 
     /// Speak the next line in the configured voice: the running session's and the preview's.
@@ -1982,19 +2018,24 @@ pub(crate) fn assemble_with(
         clock: b.clock,
         settle: b.settle,
         io: b.io,
+        events: crate::http::Events::new(b.input_feed),
+        status_changed: Mutex::new(None),
     });
     Assembled { core }
 }
 
-/// What [`start`] started that its caller keeps: the control API, while it is held, and the
-/// command registry it serves, which the window calls in process. The threads are detached.
+/// What [`start`] started that its caller keeps: the control API and the HTTP server, while
+/// they are held, and the command registry they serve, which the Tauri window calls in process.
+/// Dropping it removes `core.json`, then stops the HTTP server and waits for its thread. The
+/// other threads are detached.
 pub struct Started {
     pub server: Option<control::Server>,
+    pub http: Option<crate::http::Server>,
     pub commands: Arc<Registry>,
 }
 
 /// Start an assembled core: set the process-wide EDDN and EDSM switches from its config, serve
-/// the control API, replace a retired speech model, follow the journal history, and start the
+/// the control API and the HTTP server, replace a retired speech model, follow the journal history, and start the
 /// game watch and the idle reaper. The installed app ([`run`]) and world mode both do this.
 pub fn start(core: &Arc<Core>) -> Started {
     let cfg = core.cfg();
@@ -2002,16 +2043,46 @@ pub fn start(core: &Arc<Core>) -> Started {
     apply_edsm_switch(&cfg, &core.data_dir(), core.secrets.as_ref(), &*core.clock);
 
     let commands = Arc::new(core.commands());
-    let server = match control::serve(core.paths.app_dir(), commands.clone(), &*core.clock) {
+    let assets = core.opts.assets.clone();
+    if let Err(e) = assets.check() {
+        log(&format!("HTTP API: {e}"));
+    }
+    // The HTTP server takes the control API's token, and its port goes in `core.json` with the
+    // control port.
+    let mut http = None;
+    let serve_http = |token: &str| {
+        let cfg = crate::http::Config {
+            token: token.into(),
+            registry: commands.clone(),
+            events: core.events.clone(),
+            assets: assets.clone(),
+        };
+        match crate::http::serve(cfg) {
+            Ok(s) => {
+                log(&format!("HTTP API on 127.0.0.1:{}, with {}", s.port(), assets.describe()));
+                let port = s.port();
+                http = Some(s);
+                Some(port)
+            }
+            Err(e) => {
+                log(&format!("HTTP API unavailable: {e:#}"));
+                None
+            }
+        }
+    };
+    let server = match control::serve_with(core.paths.app_dir(), commands.clone(), &*core.clock, serve_http) {
         Ok(s) => {
             log(&format!("control API on 127.0.0.1:{}", s.endpoint.port));
             Some(s)
         }
         Err(e) => {
             log(&format!("control API unavailable: {e:#}"));
+            // Its token and port were never published, so nothing could reach it.
+            http = None;
             None
         }
     };
+    push_status(core);
 
     // An update from Kokoro v0.19: fetch v1.0 (the old model can't serve v1.0 voices), and
     // remove v0.19 once v1.0 is there.
@@ -2053,7 +2124,30 @@ pub fn start(core: &Arc<Core>) -> Started {
         })
         .expect("spawn preview reaper");
 
-    Started { server, commands }
+    Started { server, http, commands }
+}
+
+/// Start the thread that sends the core's state to the pages subscribed to `status`, each time
+/// [`Core::notify`] says it changed: changes that arrive together are sent as one. It reads the
+/// state on its own thread, as the tray does, so a caller of `notify` never waits on the locks
+/// `status` takes. It ends when the core is dropped.
+fn push_status(core: &Arc<Core>) {
+    use crate::http::Topic;
+    let (tx, changed) = std::sync::mpsc::channel::<()>();
+    let weak = Arc::downgrade(core);
+    let spawned = std::thread::Builder::new().name("status-push".into()).spawn(move || {
+        while changed.recv().is_ok() {
+            while changed.try_recv().is_ok() {}
+            let Some(core) = weak.upgrade() else { return };
+            if core.events.wanted(Topic::Status) {
+                core.events.publish(Topic::Status, &core.status_json());
+            }
+        }
+    });
+    match spawned {
+        Ok(_) => *core.status_changed.lock().recover() = Some(tx),
+        Err(e) => log(&format!("HTTP API: no status pushes, the thread didn't start: {e}")),
+    }
 }
 
 /// What [`begin`] holds for the rest of the run: the paths, and the single-instance lock.
@@ -2255,6 +2349,7 @@ mod tests {
             settle: None,
             io: session::Io::real(),
             ui: Arc::new(Headless::default()),
+            input_feed: Arc::new(crate::http::NoInput),
         }
     }
 

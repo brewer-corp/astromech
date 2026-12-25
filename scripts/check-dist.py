@@ -15,7 +15,7 @@ MARKERS = [
     "failed on purpose",  # preview/fakecore.ts, ?fail=
     "preview: no fake for",  # preview/transport.ts
     "/__astromech/call",  # dev/bridge.ts, the bridge's path
-    "the dev bridge closed before",  # lib/bridge.ts
+    "the dev bridge",  # lib/bridge.ts, who it says answered
 ]
 
 

@@ -24,6 +24,7 @@
   const acts = catalog.activities as Act[];
 
   binds.start();
+  $effect(() => binds.listen());
   let dev = $state(previewOption("device") ?? maps[0]!.device_id);
   const m = $derived(maps.find((x) => x.device_id === dev) ?? maps[0]!);
   const ov = $derived(binds.state?.overrides ?? {});

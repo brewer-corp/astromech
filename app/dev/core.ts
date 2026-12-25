@@ -2,7 +2,7 @@
 /**
  * A local control client for the headless core in a world (`astromech-core --world <dir>`,
  * crates/astromech-core/src/world.rs), in Node: the dev bridge (bridge.ts) and the journey
- * driver use it. It speaks the core's control wire (crates/astromech-api/src/control.rs): one
+ * harness use it. It speaks the core's control wire (crates/astromech-api/src/control.rs): one
  * JSON request line per TCP connection to 127.0.0.1, then zero or more `{"progress": V}` lines
  * and the envelope, `{"ok": true, "value": V}` or `{"ok": false, "error": "…"}`.
  *
@@ -22,10 +22,15 @@ import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
-/** Where a world core's control API answers (the stdout line's `control`). */
+/** Where a world core answers (the stdout line's `control`). */
 export interface Contact {
+  /** The control API's port. */
   port: number;
+  /** The run's token, for the control API and the HTTP server alike. */
   token: string;
+  /** The HTTP server's port (crates/astromech-core/src/http): the page with `assets`, the
+   * window's calls and the core's pushes. */
+  http_port: number;
 }
 
 /** One request (control.rs `Request`, less the token, which the client adds). */
@@ -104,6 +109,9 @@ export interface WorldOptions {
   /** Where the core's stderr goes: this process's (the default), nowhere, or an open file
    * descriptor (the journey harness's log file). */
   stderr?: "inherit" | "ignore" | number;
+  /** The built page's folder (app/dist), which the core's HTTP server then serves
+   * (`--assets-dir`). Without it that server has no page, only its API. */
+  assets?: string;
 }
 
 /** A running world core. */
@@ -123,6 +131,9 @@ export interface WorldCore {
   wait(match: Record<string, unknown>, since?: number): Promise<unknown>;
   /** `world_observed` from `since`: `{observed, next}`. */
   observed(since?: number): Promise<{ observed: Record<string, unknown>[]; next: number }>;
+  /** `open_window` at the page `route`, as the tray or a second start asks: the world opens no
+   * window, and a page that is open is pushed the route. */
+  openWindow(route: string): Promise<unknown>;
   /** `quit`, then wait for the exit. Rejects if the core wrote into its home. */
   quit(): Promise<number | null>;
   /** End the core at once: its stdin closes, which quits it, and it is killed if still running. */
@@ -162,7 +173,8 @@ export async function startWorld(world: string, opts: WorldOptions = {}): Promis
   for (const k of PROXY_VARS) delete env[k];
   for (const k of HOME_VARS) env[k] = home;
   Object.assign(env, opts.env);
-  const child = spawn(core, ["--world", resolve(world)], { env, stdio: ["pipe", "pipe", opts.stderr ?? "inherit"] });
+  const args = ["--world", resolve(world), ...(opts.assets ? ["--assets-dir", resolve(opts.assets)] : [])];
+  const child = spawn(core, args, { env, stdio: ["pipe", "pipe", opts.stderr ?? "inherit"] });
   const exited = new Promise<number | null>((done) => child.once("exit", (code) => done(code)));
   const spawned = new Promise<never>((_, fail) => child.once("error", (e) => fail(new Error(`starting ${core}: ${e.message}`))));
   const lines = createInterface({ input: child.stdout!, crlfDelay: Infinity })[Symbol.asyncIterator]();
@@ -179,7 +191,7 @@ export async function startWorld(world: string, opts: WorldOptions = {}): Promis
   try {
     if (text === null) throw new Error(`astromech-core --world ${world} printed no endpoint line; it exited ${await exited}`);
     line = JSON.parse(text) as { control: Contact; app_dir: string };
-    if (!line.control?.port || !line.control.token) throw new Error(`astromech-core --world printed ${JSON.stringify(text)}, not its endpoint line`);
+    if (!line.control?.port || !line.control.token || !line.control.http_port) throw new Error(`astromech-core --world printed ${JSON.stringify(text)}, not its endpoint line`);
   } catch (e) {
     child.kill();
     await exited;
@@ -204,6 +216,7 @@ export async function startWorld(world: string, opts: WorldOptions = {}): Promis
     step: (to) => local("world_step", to == null ? null : { to }),
     wait: (match, since) => local("world_wait", since == null ? { match } : { match, since }),
     observed: (since) => local("world_observed", since == null ? null : { since }) as Promise<{ observed: Record<string, unknown>[]; next: number }>,
+    openWindow: (route) => call(contact, { cmd: "open_window", route }),
     async quit() {
       quitting = true;
       try {

@@ -28,6 +28,8 @@
 //! - [`setup`]: onboarding's checks and the config edits the window makes;
 //! - [`config`]: the `astromech.toml` file (PTT and kill-switch buttons, folders, timings);
 //! - [`app::eddn_log`]: the EDDN send log for the Diagnostics page (`astromech-eddn`);
+//! - [`http`]: the localhost HTTP server: the window's page, its calls and the core's pushes
+//!   to it (Server-Sent Events);
 //! - [`world`]: world mode (`--world`), the core headless against a scripted world;
 //! - [`logging`], [`crash`], [`diagnostics`], [`instance`], [`autostart`],
 //!   [`gamewatch`], [`update`]: the M0 infrastructure pieces.
@@ -52,6 +54,7 @@ pub mod exploration;
 pub mod gamewatch;
 pub mod health;
 pub mod history;
+pub mod http;
 pub mod hub;
 pub mod instance;
 pub mod known_bodies;

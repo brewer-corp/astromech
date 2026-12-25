@@ -70,6 +70,8 @@ const BACKDOORS = [
   },
   { selector: "Literal[value='__TAURI_INTERNALS__']", message: "Only lib/transport.ts tells the app from the browser preview." },
   { selector: "MemberExpression[property.name='__TAURI_INTERNALS__']", message: "Only lib/transport.ts tells the app from the browser preview." },
+  { selector: "Literal[value='__ASTROMECH_SHELL__']", message: "Only lib/transport.ts reads what the page's shell gave it (shelled())." },
+  { selector: "MemberExpression[property.name='__ASTROMECH_SHELL__']", message: "Only lib/transport.ts reads what the page's shell gave it (shelled())." },
 ];
 
 export default ts.config(

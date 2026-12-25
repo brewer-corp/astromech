@@ -15,6 +15,8 @@ class Binds {
   capturing = $state(false);
   log = $state<Press[]>([]);
   private started = false;
+  private listeners = 0;
+  private unlisten: (() => void) | null = null;
 
   get rows(): Row[] {
     return this.view?.groups.flatMap((g) => g.rows) ?? [];
@@ -45,11 +47,27 @@ class Binds {
     await this.load();
   }
 
+  /** Load the keybinds, once. */
   start() {
     if (this.started) return;
     this.started = true;
     void this.load();
-    onPress((p) => this.press(p));
+  }
+
+  /**
+   * Take presses until the returned function runs. A page that shows presses calls this from an
+   * effect, so the core listens for every key and stick only while such a page is open.
+   */
+  listen(): () => void {
+    if (this.listeners++ === 0) this.unlisten = onPress((p) => this.press(p));
+    let done = false;
+    return () => {
+      if (done) return;
+      done = true;
+      if (--this.listeners > 0) return;
+      this.unlisten?.();
+      this.unlisten = null;
+    };
   }
 
   press(p: Press) {

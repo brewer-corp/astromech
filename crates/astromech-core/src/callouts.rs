@@ -236,10 +236,15 @@ pub struct Toast {
     pub time: String,
 }
 
+/// Told of each toast as it is made ([`Toasts::pushing`]).
+pub type OnToast = Arc<dyn Fn(&Toast) + Send + Sync>;
+
 /// The last few toasts, each stamped on `clock`.
 pub struct Toasts {
     inner: Mutex<(u64, VecDeque<Toast>)>,
     clock: Arc<dyn Clock>,
+    /// Where each new toast also goes: the HTTP server's `callout` topic.
+    on_push: Option<OnToast>,
 }
 
 impl Default for Toasts {
@@ -252,22 +257,33 @@ const TOASTS_KEPT: usize = 20;
 
 impl Toasts {
     pub fn new(clock: Arc<dyn Clock>) -> Self {
-        Self { inner: Mutex::default(), clock }
+        Self { inner: Mutex::default(), clock, on_push: None }
+    }
+
+    /// Also give each new toast to `on_push`, once it is kept.
+    pub fn pushing(self, on_push: OnToast) -> Self {
+        Self { on_push: Some(on_push), ..self }
     }
 
     pub fn push(&self, rule: &str, text: &str) {
-        let mut g = self.inner.lock().recover();
-        g.0 += 1;
-        let t = Toast {
-            id: g.0,
-            rule: rule.into(),
-            text: text.into(),
-            time: chrono::DateTime::<chrono::Local>::from(self.clock.utc())
-                .to_rfc3339_opts(chrono::SecondsFormat::Secs, false),
+        let t = {
+            let mut g = self.inner.lock().recover();
+            g.0 += 1;
+            let t = Toast {
+                id: g.0,
+                rule: rule.into(),
+                text: text.into(),
+                time: chrono::DateTime::<chrono::Local>::from(self.clock.utc())
+                    .to_rfc3339_opts(chrono::SecondsFormat::Secs, false),
+            };
+            g.1.push_back(t.clone());
+            while g.1.len() > TOASTS_KEPT {
+                g.1.pop_front();
+            }
+            t
         };
-        g.1.push_back(t);
-        while g.1.len() > TOASTS_KEPT {
-            g.1.pop_front();
+        if let Some(f) = &self.on_push {
+            f(&t);
         }
     }
 

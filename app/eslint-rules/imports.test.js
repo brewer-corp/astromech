@@ -1,8 +1,8 @@
 import { RuleTester } from "eslint";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, it } from "vitest";
+import { afterAll, describe, it } from "vitest";
 import plugin from "./imports.js";
 
 RuleTester.describe = describe;
@@ -14,6 +14,7 @@ const dir = mkdtempSync(join(tmpdir(), "astromech-imports-"));
 mkdirSync(join(dir, "layout"));
 for (const f of ["layout/ListDetail.svelte", "layout/listDetail.svelte.ts", "layout/Split.svelte"]) writeFileSync(join(dir, f), "");
 const filename = join(dir, "Page.ts");
+afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 tester.run("no-case-clash", plugin.rules["no-case-clash"], {
   valid: [
