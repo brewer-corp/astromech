@@ -117,8 +117,10 @@ those problems; see §3 for why this beats a pictorial main view.
 | "Where should I sell my cargo?" (best station for the whole load, total credits, how much of the load it takes; a commodity no market takes whole gets the best partial buyer) | `Cargo.json` and Ardent Insight, with the Trade page's My cargo filters |
 
 **Shell.**
-- A native tray menu (status, open, pause voice, kill switch, check for updates, quit), one
-  settings list, first-run onboarding, Diagnostics (key tester, health report, logs, bundle).
+- A branded GPUI tray popover (`astromech-hud.exe`, with a native `tray-icon` fallback menu if
+  GPU surfaces are unavailable: status, live ship/route context, open, pause voice, kill switch,
+  check for updates, quit), one settings list, first-run onboarding, Diagnostics (key tester,
+  health report, logs, bundle).
 - Autostart at login, wakes when Elite runs, signed in-app updates from GitHub Releases (§7.3).
 
 ### 1.3 Later (with the reason)
@@ -173,7 +175,7 @@ Value and effort are relative (S ≈ ≤ 3 days, M ≈ 1–2 weeks, L ≈ 3+ wee
 | Switch / back up / restore a preset | Rare | Presets |
 | Change PTT, mic, voice responses | Rare | Settings |
 | Speak a command, hear a reply, hit the kill switch | **In session**, constantly | Voice + hardware buttons; **no screen** |
-| Check "is it running and listening?" | In session, at a glance | Tray icon + tray menu first line |
+| Check "is it running and listening?" | In session, at a glance | Tray icon + branded tray popover header (or native menu fallback) |
 | Debug something with me remotely | Rare | Diagnostics → Save diagnostics |
 
 The in-session tasks need no window at all, so the window can be optimised for calm, careful
@@ -199,7 +201,7 @@ setup work at a desk: big readable text, one thing at a time.
 | **Settings** | Every voice and control setting in **one list** | Calibration flows, press logs, live transcripts, anything that isn't a setting |
 | **Diagnostics** | Prove what the app sees: key tester (live press log), device list, health report, logs, "Save diagnostics" | Settings (except links to them) |
 | **Voice tester** (next to Diagnostics) | Try a voice command safely: type a phrase, or use push-to-talk while the page is open, and see the transcript, the matched intent and its confidence, what astromech would say and the keys it would send. Tests are dry runs; **Run live** sends the command through the policy like a spoken one, once Elite is the active window (it waits 5 s for you to switch, with a countdown; needs Elite running; it skips the confirmation a spoken command would ask). While the page is open and visible, push-to-talk only tests; closing, hiding or minimising it hands push-to-talk back within 3 s | Editing the grammar or aliases, the eval harness |
-| **Tray menu** (native, dark) | Is it running, open the window, pause voice, kill switch (while active), Check for updates, quit; one extra line only when something needs attention (crash, Finish setup, Restart to update) | Any status beyond one line; any webview; settings, update status, files (all in the window) |
+| **Tray popover** (GPUI, dark; native menu fallback) | Status header, optional live ship/system/route context strip, attention rows (crash, Finish setup, Restart to update), `OPEN ASTROMECH`, pause voice, kill switch (while active), Check for updates, quit (§7.1) | Any Chromium/Electron window; settings, file browsers, full logs (all in the window) |
 
 Navigation is plain text tabs in the window header, like the game's top-level options,
 each with its pages as sub-tabs: **Now** (Now, Station, Session, Mining; where the window opens),
@@ -708,60 +710,85 @@ skip the guide. A new rule's lines go in that test.
 ## 7. Infrastructure
 
 ### 7.1 Process and tray model
-**One process, with a native tray menu** (decision astromech-6i8s; ARCHITECTURE §18.1).
-- `astromech-core.exe` is a Tauri v2 app and the only process that's always running: the tray
-  icon and its **native context menu** (Tauri's tray, dark via uxtheme: status line, Open
-  astromech, Pause voice, Kill switch while active, Check for updates, Quit, plus a crash /
-  Finish setup / Restart to update line when relevant), the game watcher, journal pipeline,
-  input listener, voice and the local API, and, when asked, the window. Idle memory target
-  about 20–40 MB; models load only while Elite runs (§7.6). The speech worker is its one
-  supervised helper process.
-- The window (Svelte, in WebView2) is built when you open it (the tray, the Start-menu
-  shortcut, a second start) and calls the core in the same process. Closing it destroys it and
-  frees WebView2 (typically 100–200 MB across its processes); astromech stays in the tray.
-  Start with Windows (`--background`) builds no window.
-- Revision 1's webview tray popover is dropped: a native menu is instant, needs no WebView2,
-  and works with the window closed.
+**GPU-free daemon + on-demand Electron window + isolated GPUI HUD helper** (mission
+`astromech-p6lu`, superseding decision `astromech-6i8s`; ARCHITECTURE §18.1).
+- `astromech-core.exe` (`crates/astromech-app`) is the always-on, **100% GPU-free** Rust daemon:
+  the Windows tray icon (`tray-icon` 0.29, keeping a native Win32 menu as fallback), the game
+  watcher, journal pipeline, Raw Input listener, voice supervision, callouts, updater,
+  `<data_dir>/ui-state.json` persistence, TCP control API, and an embedded `axum` localhost HTTP
+  + SSE server (`127.0.0.1:0`) serving `astromech-api` and the built Svelte bundle. Models load
+  only while Elite runs (§7.6).
+- **The desk window (`shell\astromech-window.exe`)** is a thin, pinned Electron shell spawned on
+  demand when you open the window (left-click tray icon, **Open astromech**, Start Menu shortcut,
+  a second start, or the `astromech-shell.exe` forwarder) and supervised over stdin/stdout JSON
+  lines. It loads the 25-screen Svelte 5 app from the daemon's localhost HTTP server with a
+  sandboxed preload injecting the per-run bearer token. Closing the window exits Electron
+  completely (**0 Chromium processes and 0 browser GPU memory** while flying); astromech stays in
+  the tray. Start with Windows (`--background`) launches no Electron process.
+- **The native desktop HUD helper (`astromech-hud.exe`)** is a lightweight supervised GPUI 0.3
+  process (`crates/astromech-hud`, isolated from `astromech-core.exe` so a D3D11 init failure or
+  driver reset never aborts push-to-talk or the kill switch). It draws two compact `DESIGN.md`
+  surfaces: the **branded tray popover** (right-click tray icon: status header, live ship/route
+  context, attention rows, `OPEN ASTROMECH`, Pause/Resume voice, Kill switch/Re-arm, Check for
+  updates, Quit) and the **non-activating, click-through in-flight corner callout cards** (§7.15).
+  When neither surface is visible it drops to headless mode; if `astromech-hud.exe` is missing or
+  unavailable, the tray automatically falls back to its native `tray-icon` menu.
+- **The speech worker (`astromech-voice-worker.exe`)** stays a separate supervised process
+  (GPL-3.0 static sherpa-onnx, §7.9).
 
 ### 7.2 Packaging
-- **Tauri bundler, NSIS installer, `installMode: "currentUser"`** → installs to
-  `%LOCALAPPDATA%\astromech` (Tauri's per-user default; M0 note: the template has no install-dir option, so user data moved to its `data\` subfolder), no admin, no UAC prompt. One installer carries
-  `astromech-core.exe` (the app), `astromech-voice-worker.exe` and `astromech-shell.exe` (both
-  as Tauri `externalBin`), resources and the OFL fonts. `astromech-shell.exe` was the window of
-  the two-process releases (up to v1.0.0-alpha.4) and is now a tiny forwarder: it starts
-  `astromech-core.exe` beside it with its arguments and exits, so old Start-menu shortcuts and
-  taskbar pins still open the window. It is kept, not removed later (decision astromech-nade). Speech models download on first run (≈ 700 MB,
-  SHA-256 checked, as now) so the installer stays small.
-- Since the Electron window (mission astromech-p6lu) the installer is the project's own NSIS
-  script (`installer/astromech.nsi`), not Tauri's template, and also carries `shell\`, the
-  window's Electron runtime. Before it replaces or removes files it stops the app: first
-  `astromech-core.exe --quit` (it returns once the app has released held keys and removed
-  `core.json`), then the window (`astromech-window.exe`) and an old window
-  (`astromech-shell.exe`) are ended, then whatever didn't answer. `uninstall.exe` is one of the
-  release's files, so an install that updates itself gets the uninstaller of the files it has.
-- The window needs no WebView2: Electron brings its own Chromium.
+- **Per-user NSIS installer (`installer/astromech.nsi`, built by `scripts/build-installer.py`)**
+  → installs to `%LOCALAPPDATA%\astromech`, no admin, no UAC prompt (user data lives in its
+  `data\` subfolder). One installer carries:
+  - `astromech-core.exe` (the GPU-free daemon with the built Svelte page embedded via
+    `embed-assets`),
+  - `astromech-hud.exe` (the GPUI 0.3 helper with its bundled OFL-1.1 Saira Semi Condensed fonts),
+  - `astromech-voice-worker.exe` (the local speech worker),
+  - `astromech-shell.exe` (kept as a tiny forwarder from the pre-alpha.5 two-process releases: it
+    starts `astromech-core.exe` beside it with its arguments and exits, so old Start-menu
+    shortcuts and taskbar pins still open the window; decision `astromech-nade`),
+  - `shell\` (the pinned Electron runtime staged as `shell\astromech-window.exe`, plus
+    `shell\version`, `shell\LICENSE`, `shell\LICENSES.chromium.html`, and `shell\resources\app\`),
+  - `starmap.db`, `uninstall.exe`, and the licence/notice files (`NOTICE.md`, `THIRD_PARTY.md`,
+    `LICENSE.txt`, `COPYING-GPL-3.0.txt`).
+- Speech models download on first run (about 800 MB, SHA-256 checked) so the installer stays
+  small.
+- Before the installer replaces or removes files it stops the running app cleanly: first
+  `astromech-core.exe --quit` (it returns once the app has released held keys, stopped its
+  supervised helpers and removed `core.json`), then `astromech-window.exe`, `astromech-hud.exe`,
+  `astromech-shell.exe` and any remaining process if needed. `uninstall.exe` ships inside the
+  install tree and update zips, so an install that updates itself gets the matching uninstaller.
+- The window needs no WebView2: Electron brings its own pinned Chromium runtime.
 - Uninstall removes the program; user data (`%LOCALAPPDATA%\astromech\data`) stays unless the
   "remove my data" box is ticked.
 
 ### 7.3 Updates
-- The **core** owns check, download and apply, in its own code rather than the Tauri updater
-  plugin: the apply helper below is the installed release's own, so every release has to fit
-  the one before it.
-- **Channel:** GitHub Releases `v*` tags. Each release ships `latest.json` (version, zip name,
-  SHA-256, notes) and `latest.json.sig` (ed25519 over the exact JSON bytes). The verifying key
-  is baked into the core (`PUBLIC_KEY_HEX`); CI holds the private seed as `ASTROMECH_UPDATE_KEY`.
-- **Payload:** a zip of `astromech-core.exe`, `astromech-voice-worker.exe`,
-  `astromech-shell.exe` (the forwarder, §7.2), `starmap.db` and the licence files. Not NSIS: overlaying files avoids SmartScreen on every `setup.exe`.
-  `data\` (config, logs, models, DB) is never overwritten. `uninstall.exe` stays. The copy
-  overlays and never deletes, so a file a release stops shipping stays on updated installs.
+- The **core** owns check, download and apply, in its own code (`crates/astromech-core/src/update.rs`):
+  the apply helper below is the installed release's own, so every release has to fit the one
+  before it.
+- **Channel:** GitHub Releases `v*` tags. Each release ships `latest.json` and `latest.json.sig`
+  (ed25519 over the exact JSON bytes). The verifying key is baked into the core
+  (`PUBLIC_KEY_HEX`); CI holds the private seed as `ASTROMECH_UPDATE_KEY`.
+- **Backwards-compatible split payload (`scripts/pack-update.py`, mission `astromech-p6lu` Fork 5):**
+  - Top-level `{ version, notes, zip, sha256, url }` points to the **full install tree zip**
+    (`astromech-core.exe`, `astromech-hud.exe`, `astromech-voice-worker.exe`,
+    `astromech-shell.exe`, `starmap.db`, `uninstall.exe`, notices, and `shell\`). Frozen installs
+    from the last Tauri release (`v1.0.0-alpha.6`+) read only these top-level fields and upgrade
+    cleanly into the Electron + GPUI layout.
+  - Optional `{ core_zip, core_sha256, core_url, shell_version }` (covered by the same ed25519
+    signature) carries everything except Electron's runtime (`shell\resources\app\` still
+    updates). New daemons compare `<install_dir>\shell\version` (requiring
+    `shell\astromech-window.exe`) against `shell_version` and download only the small `core_zip`
+    when Electron is unchanged, falling back to the full `zip` otherwise.
+  - Not NSIS: overlaying files avoids SmartScreen on every `setup.exe`. `data\` (config, logs,
+    models, DB, `ui-state.json`) is never overwritten. The copy overlays and never deletes.
 - **When:** check and download any time, including while Elite is running. Apply drops keys and
   the session, quits, copies from a helper in `%TEMP%` (`astromech-apply-<pid>.exe`, a copy of
   the installed `astromech-core.exe`, which is locked while it runs), then relaunches
   `astromech-core.exe`, tray only, or with `--route settings` if the window was open. The helper
-  ends the payload's executables by name before copying (`astromech-shell.exe`, the voice
-  worker and `astromech-core.exe`); a two-process release's helper does the same, which ends its
-  old window too. The new process attaches to the running game the same way a mid-session
-  start already does.
+  ends the payload's executables by name before copying (`LOCKED_EXES`: `astromech-window.exe`,
+  `astromech-hud.exe`, `astromech-shell.exe`, `astromech-voice-worker.exe`, `astromech-core.exe`).
+  The new process attaches to the running game the same way a mid-session start already does.
 - **Policy** (`[update]` in `astromech.toml`): `check = true` (default) polls about daily;
   `apply = "ask"` (default) waits for **Install and restart** (Settings or tray); `on_quit` applies when
   astromech itself quits (no relaunch); `never` does not apply.
@@ -779,7 +806,7 @@ skip the guide. A new rule's lines go in that test.
   from an install (on by default) and toggled in settings. The app keeps the path current if
   the program moves. The in-app updater and a silent `setup.exe /S` leave the value as it was;
   an interactive `setup.exe` upgrade runs the old uninstaller without `/UPDATE`, which deletes it,
-  and nothing sets it again (astromech-y2m1). The uninstaller deletes it. No admin; it's what the Tauri autostart plugin uses. Task Scheduler would only add
+  and nothing sets it again (astromech-y2m1). The uninstaller deletes it. No admin is required; Task Scheduler would only add
   a start delay and restart-on-failure, at the cost of complexity (and some options need admin).
 - `--background`: tray only, no window, low priority until the game starts.
 
@@ -804,26 +831,40 @@ skip the guide. A new rule's lines go in that test.
   `astromech-shell.exe` forwarder an old shortcut or pin starts.
 - **Crashes:** astromech doesn't restart itself after a crash (decision astromech-lkwj). A crash
   is a bug to fix, not to paper over, and crashes should be rare. The app installs a panic hook that writes the panic + backtrace to the log and a crash marker. On the
-  next start the tray offers "astromech crashed last time · Save diagnostics". The voice worker is
-  already a supervised child (restarted by the core).
+  next start the tray offers "astromech crashed last time · Save diagnostics". The voice worker,
+  the GPUI HUD helper (`astromech-hud.exe`), and the on-demand Electron window
+  (`shell\astromech-window.exe`) are supervised child processes: if `astromech-hud.exe` aborts on
+  a GPU driver reset the tray falls back to its native Win32 menu without interrupting voice or
+  the kill switch; if Electron crashes or is killed, the daemon stays alive and the next Open
+  spawns a fresh window.
 - **Logs:** rolling files in `%LOCALAPPDATA%\astromech\data\logs` (7 days, 10 MB each), the same lines
-  as the preview console; usernames redacted. The app writes `astromech-core.log`, the window's
-  lines included (the release build has no console). The two-process releases' window log,
-  `astromech-shell.log`, is no longer written; it and its rolled files are deleted 7 days after
-  they were last written, like any rolled file. **Diagnostics bundle** (§1.5 #2), with the
-  logs, from the tray or settings.
+  as the preview console; usernames redacted. The daemon writes `astromech-core.log`, while its
+  supervised helpers write stderr to `astromech-hud.log` and `astromech-window.log` (the release
+  build has no console). The pre-alpha.5 window log, `astromech-shell.log`, is no longer written;
+  it and its rolled files are deleted 7 days after they were last written, like any rolled file.
+  **Diagnostics bundle** (§1.5 #2), with the logs, from the tray or settings.
 
 ### 7.8 Release CI
-On a `v*` tag:
+On a `v*` tag (`.github/workflows/release.yml`):
 1. Windows runner: stamp the tag's version (`scripts/set-version.py`; the repository says `0.0.0-dev`),
-   then build the worker (`sherpa` feature), the forwarder and the app (`tauri build`) with
-   `--locked`.
-2. Run the test suite and the Windows e2e.
-3. Create the GitHub Release with the installer, SHA-256 checksums and NOTICE files.
-4. Smoke test: download the release on a clean runner, install per-user, start, check the version.
-5. Upgrade test (the `upgrade` job, `scripts/upgrade_smoke.py`): v1.0.0-alpha.4, the last
-   two-process release, installed and running as a player has it, upgraded by its own update
-   helper and by `setup.exe /S` (between one-process releases: astromech-7pl5).
+   build the Svelte page (`cd app && pnpm build` + `scripts/check-dist.py`), then build each
+   executable separately with `--locked` so Cargo never unifies GPUI or GPL sherpa features into
+   `astromech-core.exe`: the daemon (`astromech-app --features window,embed-assets`), the GPUI
+   HUD helper (`astromech-hud --features gpui`), the forwarder (`astromech-shell`), and the voice
+   worker (`astromech-voice --features sherpa`). Stage the install tree (`scripts/stage-install.py`,
+   including `shell/` via `shell/scripts/stage.js`), build the NSIS installer
+   (`scripts/build-installer.py`), and pack the signed split update zips (`scripts/pack-update.py`
+   + `sign-update`).
+2. Smoke-test silent install, `--background` (verifying 0 Electron processes), status, single
+   instance, autostart, `--quit` (verifying daemon and HUD helper exit), and uninstall.
+3. Run `scripts/onboarding_smoke.py` (fresh install → onboarding wizard → live "gear down"
+   against `mockgame.exe`) and `scripts/app_cost.py --checks-only` against the installed app.
+4. Upgrade test (the `upgrade` job, `scripts/upgrade_smoke.py`): pins `v1.0.0-alpha.6`, the last
+   release built with Tauri, installed and running as a player has it, upgraded to this build by
+   its own update helper (full zip) and by `setup.exe /S`, followed by applying the slim
+   `core_zip`, reinstalling over the running Electron window, and uninstalling cleanly.
+5. Publish the GitHub Release (body from `docs/releases/<tag>.md`) with the installer, full and
+   core update zips, signed `latest.json` + `.sig`, SHA-256 checksums, and licence/NOTICE files.
 
 ### 7.9 GPL caveat
 `astromech-voice-worker.exe` links sherpa-onnx with espeak-ng (GPL-3.0), so that binary is
@@ -857,9 +898,10 @@ Total about **11 weeks**.
   `--console` is the old console preview (the e2e uses it); `--quit` asks a running core to exit
   (the installer uses it). One-shot options (`--listen`, `--health`, …) still work.
 - The window ↔ core link in M0 was a small local control API (JSON lines on 127.0.0.1, port and a
-  per-run token in `data\core.json`). Since the one app (decision astromech-6i8s) the window
-  calls the core's command registry in process; `core.json` stays for local clients (a second
-  start, `--quit`, the scripts).
+  per-run token in `data\core.json`). *(Historical: in `astromech-6i8s` the Tauri window called
+  the registry in process; mission `astromech-p6lu` superseded that with an on-demand Electron
+  window calling `astromech-core`'s embedded localhost HTTP + SSE server, while `core.json` stays
+  for local clients and advertises `http_port`.)*
 - Active = launcher or game running (the launcher pre-warms); idle after the game has been gone
   for two polls (6 s). The Raw Input listener starts at the first activation and stays.
 - Start with Windows, Open config file and Download speech models moved from the tray to
@@ -892,7 +934,8 @@ Total about **11 weeks**.
 - **Key tester** is on the Diagnostics page (with the connected controllers).
 - **Modifiers.** Press-to-bind writes a single control. Existing modifier combos are shown and kept;
   making a new combo is left to the game's own menu for now.
-- **Browser preview.** Outside Tauri the window serves `app/src/preview/fixtures/sample.json` (the
+- **Browser preview.** Outside the Electron window (`pnpm dev` with no world, tests, or preview
+  builds), the page serves `app/src/preview/fixtures/sample.json` (the
   real core's replies in the world `worlds/preview/binds`, over `data/samples/Example DualVKB.4.2.binds`,
   generated example data; CONTRIBUTING.md's Tests say how to refresh it) and keeps edits in memory. `scripts/app-shots.sh` screenshots every screen.
 
@@ -959,7 +1002,7 @@ Total about **11 weeks**.
   - **Exobiology sampling** (`sampling`): after a sample with the genetic sampler (`ScanOrganic` `Log`, then `Sample`), "Far enough for sample 2." (then 3) once Status.json's position (`Latitude`, `Longitude`, `PlanetRadius`) is at least the genus's colony range (data/catalog/exobiology.json: Bacterium and Stratum 500 m, Osseus and Tubus 800 m, Electricae 1000 m, ...) from every earlier sample of the species, measured along the surface (great circle). Once per sample: walking back inside the range and out again says nothing more, and a cue already due when the app restarts is not said again; the same species logged afresh on the same body is cued afresh. Logging another species starts over (the sampler holds one), as does a jump; `Analyse` ends it. A sample is placed at the last position Status.json gave, so a sample taken before any position was read gets no cue. The sampler's own HUD shows the samples taken, so they aren't spoken. No cooldown.
   - **Session summary** (`session_summary`, astromech-oo8y): when the session ends (`Shutdown`, or `Music` back to the `MainMenu`) and on request ("How much did I make this session?", "session summary"), the totals from `History::session`, one line each and a zero left out: "Earned 4.2 million credits, 1.9 million an hour." (the rate once the session has lasted a minute), "38 jumps, 1204 light years.", "6 bounties awarded." The game shows the balance, not what the session added. The history follower imports a moment after the journal line, so the end of a session only notes that it ended: the next clock tick asks the history, and asks again until it holds that line (30 s at most, then it gives up). It arms after a `LoadGame` seen live in this run, or when the startup catch-up ends inside a logged-in session (astromech started mid-session; the game state tracks the login, cleared by `Shutdown`, the logout `MainMenu` and a new journal file that is not a rollover, so a crashed session is not summarised later), but not at a fresh launch (the game may write `MainMenu` at launch, before the login, with the previous session still in the state). It speaks once per session (a `Shutdown` after the menu adds nothing, even after a journal re-read that ends logged in; the next `LoadGame` seen live starts over), says nothing for a session with nothing to report, and is silent in the startup catch-up. The voice query answers the latest session of the commander in the game state ("Nothing earned yet this session." / "No session history yet." when there is none; "Session history is unreadable right now." when the history is busy or unreadable).
 - **Silent replay:** the startup catch-up (the current journal from the top, then the first Status.json and NavRoute.json read) fires nothing and starts no cooldowns. Every line read after it is live, including a journal file the game starts later.
-- **Toggle and cooldown** per rule in `astromech.toml`: `[callouts.<id>] enabled = false`, `cooldown_s = 30`. Unknown ids and unusable cooldowns (negative, too large) are logged and the default kept. No Settings page for them yet.
+- **Toggle and cooldown** per rule in `astromech.toml`: `[callouts.<id>] enabled = false`, `cooldown_s = 30`. Unknown ids and unusable cooldowns (negative, too large) are logged and the default kept. Editable in **Settings → Callouts** (which also holds the **In-flight corner popups** `[popups] corner` toggle).
 - **Quiet:** during docking (after `DockingGranted` until docked, cancelled, denied, timed out or gone) and combat (Status.json in danger or being interdicted, or `UnderAttack` in the last 30 s) only `Urgent` callouts speak; toasts and corner cards still go.
 - **Speech queue:** one callout at a time, after the current line finishes; highest priority first; lines older than 10 s are dropped. "Finishes" also covers the no-output-device fallback (PlaySoundW, timed from the line's length); if the text-to-speech thread dies, that is logged once and lines are printed. Callouts also wait while push-to-talk is held and until the reply (or the voice tester's result) is out, up to 60 s. A voice reply still cuts in.
 - Toasts reach the window through the core's `status` reply (`toasts`) and show for 8 s. The callouts on the corner card's allowlist (`crates/astromech-core/src/popups.rs`: arrival briefing, known biology, discoveries, prospector, docking, High Grade Emissions, materials at the cap) and each arrival on a route not plotted in the galaxy map also show as the in-flight corner card, drawn over the game by `astromech-hud.exe` for 6 s (`[popups] corner = false` turns it off). There are no Windows toast notifications: the corner card replaced the PowerShell WinRT toast (astromech-4kli), and a reaction on the notification channel that no card showed is written to the log. The VR overlay has no toasts yet.

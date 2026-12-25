@@ -18,8 +18,10 @@ the code.
 
 ```
 crates/         the Rust crates (astromech-core is the core and its command line; astromech-app builds
-                astromech-core.exe, the app: the core with its tray icon, which starts the window; the
-                rest are libraries)
+                astromech-core.exe, the GPU-free daemon with its tray icon and supervisors for the
+                Electron window and GPUI HUD helper; astromech-hud builds astromech-hud.exe, the
+                isolated GPUI 0.3 tray popover and corner callout helper; astromech-gpui-probe is a
+                non-shipped GPUI enabler probe; the rest are libraries)
 app/            the window's page: Svelte 5 + TypeScript + Vite; one folder per page in src/modules/*;
                 app/dev/ the dev bridge to a headless core and its Node control client
 shell/          the window: a thin Electron shell around the page the core serves (astromech-window.exe)
@@ -38,25 +40,32 @@ Requirements: Rust (pinned in `rust-toolchain.toml`), Node 22+ and pnpm 10 for t
 ```sh
 cargo build --workspace          # all crates; Windows-only code compiles to stubs elsewhere
 cargo test --workspace
-python3 scripts/check-deps.py    # dependency rules
-cargo deny check                 # licences, advisories, sources
+python3 scripts/check-deps.py    # dependency rules and no-Tauri check
+cargo deny check                 # licences, advisories, sources (default features)
+cargo deny --features astromech-hud/gpui,astromech-gpui-probe/gpui,astromech-app/window --target x86_64-pc-windows-msvc check
 
 cd app && pnpm install && pnpm build    # the window's page
-cargo build -p astromech-app --features window    # the app with its tray icon (Windows)
+cargo build -p astromech-app --features window    # the GPU-free daemon with its tray icon (Windows)
+cargo build -p astromech-hud --features gpui --bin astromech-hud    # the GPUI 0.3 tray popover & corner callout helper (Windows)
 cd shell && pnpm install && node scripts/stage.js ../target/debug/shell    # the window, beside the app
 ```
 
-The app, `astromech-core` (package `astromech-app` in `crates/astromech-app`), has two features
-that are off by default. `window` adds the tray icon and its menu, which exist on Windows only;
-without it `cargo build --workspace` and `cargo test --workspace` build the app headless (the
-core with no tray), which is what the scripts and CI's gear-down step run
-(`cargo build -p astromech-app --bin astromech-core`). `embed-assets` puts the built page
+The daemon, `astromech-core` (package `astromech-app` in `crates/astromech-app`), has two features
+that are off by default. `window` adds the Windows tray icon (`tray-icon` 0.29, native fallback
+menu) and the supervisors for `astromech-hud.exe` and `shell/astromech-window.exe` while keeping
+`astromech-core.exe` 100% GPU-free; without it `cargo build --workspace` and `cargo test --workspace`
+build the app headless (the core with no tray), which is what the scripts and CI's gear-down step
+run (`cargo build -p astromech-app --bin astromech-core`). `embed-assets` puts the built page
 (`app/dist`) inside the exe, as a release has it; without it, start the app with
-`--assets-dir app/dist`. The window is `shell/astromech-window.exe` beside the app's exe
-(`shell/scripts/stage.js` puts it there), which the app starts when the window is opened and
-which exits when it is closed. Everything builds into the one `target/` folder. A release is
-the install tree (`scripts/stage-install.py`), made into the installer by
-`scripts/build-installer.py` (NSIS, `installer/astromech.nsi`) and into the update zips by
+`--assets-dir app/dist`. `astromech-hud.exe` (package `astromech-hud`, opt-in `gpui` feature on
+Windows) runs GPUI 0.3 in an isolated child process for the branded tray popover and
+click-through in-flight corner callout cards (if it is not built beside `astromech-core.exe`, the
+tray falls back to the native Win32 menu). The desk window is `shell/astromech-window.exe` beside
+the app's exe (`shell/scripts/stage.js` puts it there), which the daemon starts on demand when
+the window is opened and which exits completely when it is closed. Everything builds into the one
+`target/` folder. A release is the install tree (`scripts/stage-install.py`), made into the
+installer by `scripts/build-installer.py` (NSIS, `installer/astromech.nsi`) and into the split
+update zips (`zip` full tree + optional slim `core_zip` with `shell_version`) by
 `scripts/pack-update.py`; release.yml runs the three.
 
 The repository's version is the placeholder `0.0.0-dev`, which sorts below every release, so a
@@ -94,10 +103,12 @@ Two loops for working on the window:
   the tray's page requests) don't come through the bridge. `pnpm bridge-check` (in CI) checks
   that the bridge gives the core's own reply. With no `ASTROMECH_WORLD`, `pnpm dev` is the
   browser preview's fake, as below.
-- **The real window**, at the PC on Windows: build the page, the app with `--features window`
+- **The real window**, at the PC on Windows: build the page, the app with `--features window`,
+  the GPUI HUD helper (`cargo build -p astromech-hud --features gpui --bin astromech-hud`,
+  optional: without it the tray falls back to the native Win32 menu and corner popups stay off),
   and the staged shell as under [Building](#building), then start
   `target/debug/astromech-core --assets-dir app/dist`, with the game's own folders. Use it for
-  what only the PC has: the window itself, the tray, raw input.
+  what only the PC has: the window itself, the tray popover, in-flight corner popups, raw input.
 
 `app/dev/core.ts` is the Node control client the bridge uses: `startWorld(<dir>)` spawns a world
 core, reads its endpoint line and holds its stdin; its `callWindow`, `step` (`world_step`),
@@ -113,13 +124,18 @@ shell sets `window.__ASTROMECH_SHELL__` (`app/src/lib/http.ts`); the journeys ru
 
 ## Before a PR
 
-- Run `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings`,
-  `cargo test --workspace`, `python3 scripts/check-deps.py`, `python3 scripts/check-guide.py` (guide links), `cargo deny check`, and in `app/`:
-  `pnpm lint && pnpm check && pnpm build && pnpm test`, then `python3 scripts/check-dist.py` (the build carries no browser preview),
+- Run `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`,
+  `cargo test --workspace --locked`, `python3 scripts/check-deps.py`, `python3 scripts/check-guide.py` (guide links),
+  `cargo deny check`, `cargo deny --features astromech-hud/gpui,astromech-gpui-probe/gpui,astromech-app/window --target x86_64-pc-windows-msvc check`,
+  and in `app/`:
+  `pnpm lint && pnpm check && pnpm build && pnpm test`, then `python3 scripts/check-dist.py app/dist` (the build carries no browser preview),
   then `pnpm exec tsc -p journeys` and the journeys, `node --test 'journeys/*.journey.ts'` (after `cargo test` or
   `cargo build -p astromech-app` has built the core, and `pnpm build` the page they run).
   `pnpm test` runs the UI tests in headless Chromium: install it once with
-  `pnpm exec playwright install --only-shell chromium` (see [Tests](#tests)).
+  `pnpm exec playwright install --only-shell chromium` (see [Tests](#tests)). On Windows, CI also
+  checks `astromech-app --features window` and `astromech-hud --features gpui` (clippy, unit
+  tests, `--ci-self-test`, `--ci-callout-test mockgame.exe`, and `cargo test -p astromech-core
+  --test hud -- --ignored`).
 - After a change to the window's Electron shell (`shell/`), run in `shell/`:
   `pnpm lint && pnpm check && pnpm test`, then `pnpm e2e`, which stages the shell as it ships
   (`scripts/stage.js`: the pinned Electron with its licence files, renamed `astromech-window`)

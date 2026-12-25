@@ -1,7 +1,8 @@
 # Using the app
 
 The window is for setup and for looking things up between jumps. While you fly, voice does the work
-and the window can stay closed.
+and the window can stay closed; closing it frees the window's memory completely while astromech
+stays in the tray.
 
 ## The window
 

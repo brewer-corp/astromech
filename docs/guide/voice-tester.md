@@ -12,7 +12,8 @@ command it matched, how sure it is and what it would do. Find it under **Setting
 
 While the page is open and visible, push-to-talk is in **test mode**: whatever you say is
 tested, and astromech does not act on it. The game cannot show this, so astromech says so: the
-tray status reads "Voice tester open · push-to-talk testing only" while test mode is on, and
+tray popover reads "Voice tester" (and the tray tooltip reads "Voice tester open · push-to-talk
+testing only") while test mode is on, and
 each phrase you speak is followed by "Test only. Nothing pressed." Minimise the window or leave
 the page and push-to-talk goes back to normal within a few seconds.
 

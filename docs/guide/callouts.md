@@ -8,9 +8,9 @@ that controls it.
 **What they need:** Elite running, the speech models installed and set up (see
 [Getting started](getting-started.md)). They come from the journal and the game's status files,
 so no network is needed except for the biology other players found and the bodies known to
-EDSM. Most also appear as a
-**toast**, a small note in the corner of the astromech window for a few seconds, if the window is
-open. A callout is never spoken for something that happened before astromech started: starting
+EDSM. Most also appear as a **toast**, a small note in the corner of the astromech window for a
+few seconds if the window is open, and key callouts show over the game as an
+[in-flight corner popup](#in-flight-corner-popups). A callout is never spoken for something that happened before astromech started: starting
 mid-session is silent until the next live event.
 
 ## Rules for all callouts
@@ -21,7 +21,7 @@ mid-session is silent until the next live event.
 - **Short.** A callout is about eight words. If there is more, it is several lines.
 - **Quiet in a fight or on approach.** Speech is held back while you are being attacked (for 30
   seconds after the last hit), in danger, being interdicted, or between a docking grant and
-  landing. Toasts still show. Only the most urgent callout, a cargo scan with stolen goods
+  landing. Toasts and corner cards still show. Only the most urgent callout, a cargo scan with stolen goods
   aboard, is spoken anyway.
 - **Importance.** If several are waiting, the most important is spoken first. A line that waits
   more than ten seconds is dropped, because late is wrong. Up to eight wait at once.

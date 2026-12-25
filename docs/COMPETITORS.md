@@ -125,7 +125,7 @@ New since REPORT §7:
 
 ### 3.6 ED Mission Operator (verified, EDCodex 15 Aug 2026)
 
-- Mallock, MIT, Tauri. Windows per-user installer + Linux .deb/AppImage. Same Tauri-shell family as astromech’s app window; REPORT appendix already cites `Mallock/edmo`.
+- Mallock, MIT, Tauri. Windows per-user installer + Linux .deb/AppImage. REPORT appendix already cites `Mallock/edmo`.
 - Journal read-only. Never writes the game folders.
 - Mission cards with **synthesized objective checklists** the game never shows; expiry countdowns; restore from `Missions.json`.
 - Local llama.cpp or LM Studio; Piper TTS; whisper.cpp PTT with **barge-in** (press to talk, operator stops mid-sentence).
