@@ -217,3 +217,10 @@ Checks, on Linux at the merged tree unless said:
 - One limit of that run: the runner's display leaves 1008 x 681, so on Windows the smoke saw the
   minimum refitted to the work area, not the full 1100 x 700. The full size is covered by the
   unit tests of `window-size.js` only.
+
+### Lead merge note
+
+- Fixed conditional finding `1-1x2d.1`: `sizes()` in `shell/src/main.js` now returns `null`
+  when `w.isMinimized()` is true, and `win.on("restore", refitMinimum)` re-checks the display
+  minimum on restore. Verified `shell/`: `pnpm lint`, `pnpm check`, `pnpm test` (18/18), and
+  headless `pnpm e2e` (5/5) pass.

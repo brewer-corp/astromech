@@ -103,9 +103,10 @@ app.on("web-contents-created", (_event, contents) => {
 /** The outer minimum the window has now, as last set. */
 let outerMin = [0, 0];
 
-/** The window's sizes on the display it is on now (src/window-size.js); null with no display. */
+/** The window's sizes on the display it is on now (src/window-size.js); null with no display or while minimized. */
 function sizes() {
   const w = /** @type {BrowserWindow} */ (win);
+  if (w.isMinimized()) return null;
   const display = screen.getDisplayMatching(w.getBounds());
   const [ow = 0, oh = 0] = w.getSize();
   const [cw = 0, ch = 0] = w.getContentSize();
@@ -178,6 +179,7 @@ function open() {
   });
   fitDisplay();
   win.on("move", refitMinimum);
+  win.on("restore", refitMinimum);
   screen.on("display-metrics-changed", refitMinimum);
   win.on("page-title-updated", (event) => event.preventDefault());
   // Closed by the commander (X, Alt+F4) or by the core's quit: the shell exits, and every
