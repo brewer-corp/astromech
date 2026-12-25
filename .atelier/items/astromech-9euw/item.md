@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-9euw
 title: Fix cargo-deny advisories and Atelier CI pin
-status: in_review
+status: changes_requested
 mission: null
 labels: []
 priority: medium
