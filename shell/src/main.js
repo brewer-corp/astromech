@@ -10,6 +10,7 @@
  */
 import { app, BrowserWindow, ipcMain, Menu, nativeTheme, screen } from "electron";
 import fs from "node:fs";
+import net from "node:net";
 import path from "node:path";
 import { Crashes } from "./crashes.js";
 import { lineSplitter, readLineSync } from "./lines.js";
@@ -242,18 +243,33 @@ function quit() {
   else app.quit();
 }
 
-process.stdin.setEncoding("utf8");
-process.stdin.on(
-  "data",
-  lineSplitter((line) => {
-    const command = parseCommand(line);
-    if (command?.cmd === "focus") focus(command.route);
-    else if (command?.cmd === "quit") quit();
-  }),
-);
-// The core has gone (quit, or died): a window with no core behind it shows nothing true.
-process.stdin.on("end", quit);
-process.stdin.on("error", quit);
+// The core's later lines, from the pipe itself: in this process Electron makes `process.stdin`
+// a stream that has already ended on Windows, where a windowed program usually has no input.
+try {
+  const stdin = new net.Socket({ fd: 0, readable: true, writable: false });
+  stdin.setEncoding("utf8");
+  stdin.on(
+    "data",
+    lineSplitter((line) => {
+      const command = parseCommand(line);
+      if (command?.cmd === "focus") focus(command.route);
+      else if (command?.cmd === "quit") quit();
+    }),
+  );
+  // The core has gone (quit, or died): a window with no core behind it shows nothing true.
+  stdin.on("end", () => {
+    log("stdin ended: the core has gone, and the window goes with it");
+    quit();
+  });
+  stdin.on("error", (e) => {
+    log(`stdin failed (${e.message}); closing the window`);
+    quit();
+  });
+} catch (e) {
+  // Not a pipe: nothing can ask this window to the front or to quit, so it isn't opened.
+  log(`stdin isn't the core's pipe (${/** @type {Error} */ (e).message})`);
+  app.exit(2);
+}
 
 // The window's `closed` quits; with no listener here Electron would quit on its own first.
 app.on("window-all-closed", () => {});

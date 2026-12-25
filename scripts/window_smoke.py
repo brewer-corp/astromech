@@ -36,6 +36,7 @@ psutil. astromech-0enr's `scripts/app_cost.py` grows the measured version of thi
 from __future__ import annotations
 
 import argparse
+import faulthandler
 import json
 import os
 import socket
@@ -95,6 +96,8 @@ if os.name == "nt":
     user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
     user32.GetWindowTextLengthW.argtypes = [wintypes.HWND]
     user32.GetClientRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+    user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+    user32.SystemParametersInfoW.argtypes = [wintypes.UINT, wintypes.UINT, ctypes.c_void_p, wintypes.UINT]
     user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND] + [ctypes.c_int] * 4 + [wintypes.UINT]
     user32.GetDpiForWindow.argtypes = [wintypes.HWND]
     user32.GetDpiForWindow.restype = wintypes.UINT
@@ -119,9 +122,13 @@ if os.name == "nt":
         _fields_ = [("type", wintypes.DWORD), ("u", _U)]
 
     def pump() -> None:
+        """Run this process's waiting window messages (the decoy's). The Alt taps `to_front`
+        sends are dropped: given to a window, a tap of Alt starts its menu loop, which ends
+        only with more input."""
         msg = wintypes.MSG()
         while user32.PeekMessageW(ctypes.byref(msg), None, 0, 0, 1):
-            user32.DispatchMessageW(ctypes.byref(msg))
+            if msg.message not in (0x0104, 0x0105):  # WM_SYSKEYDOWN, WM_SYSKEYUP
+                user32.DispatchMessageW(ctypes.byref(msg))
 
     def window_of(pid: int) -> int | None:
         """`pid`'s top-level window titled as the app's."""
@@ -148,8 +155,8 @@ if os.name == "nt":
 
     def decoy() -> int:
         """A window of this process's, to stand in front of the app's as another program's would."""
-        WS_OVERLAPPEDWINDOW, WS_VISIBLE = 0x00CF0000, 0x10000000
-        h = user32.CreateWindowExW(0, "STATIC", "astromech window smoke: in front", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+        WS_POPUP, WS_CAPTION, WS_VISIBLE = 0x80000000, 0x00C00000, 0x10000000  # no system menu
+        h = user32.CreateWindowExW(0, "STATIC", "astromech window smoke: in front", WS_POPUP | WS_CAPTION | WS_VISIBLE,
                                    40, 40, 500, 300, None, None, None, None)  # fmt: skip
         if not h:
             raise Failed(f"couldn't make the decoy window: {ctypes.get_last_error()}")
@@ -324,14 +331,24 @@ def run(app: App, done) -> None:
     if os.name == "nt":
         hwnd = wait(lambda: window_of(pid), f"a window titled {TITLE!r} in process {pid}")
         # 5. Minimum size and the dark title bar.
-        user32.SetWindowPos(hwnd, None, 0, 0, 400, 300, 0x0002 | 0x0004 | 0x0010)  # NOMOVE, NOZORDER, NOACTIVATE
-        rect = wintypes.RECT()
-        user32.GetClientRect(hwnd, ctypes.byref(rect))
+        # DESIGN.md's 1100 x 700, or the room the display's work area leaves a window's page
+        # where that is less (a runner's 1024 x 768 desktop).
         scale = user32.GetDpiForWindow(hwnd) / 96
-        size = (round(rect.right / scale), round(rect.bottom / scale))
-        if size[0] < MINIMUM[0] or size[1] < MINIMUM[1]:
-            raise Failed(f"asked to be 400 x 300, the window's page area became {size}, below {MINIMUM}")
-        done(f"asked to be 400 x 300, the window's page area stayed at {size[0]} x {size[1]} (scale {scale:g})")
+        outer, client, work = wintypes.RECT(), wintypes.RECT(), wintypes.RECT()
+        user32.GetWindowRect(hwnd, ctypes.byref(outer))
+        user32.GetClientRect(hwnd, ctypes.byref(client))
+        user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(work), 0)  # SPI_GETWORKAREA
+        frame = (outer.right - outer.left - client.right, outer.bottom - outer.top - client.bottom)
+        room = ((work.right - work.left - frame[0]) / scale, (work.bottom - work.top - frame[1]) / scale)
+        want = (min(MINIMUM[0], room[0]), min(MINIMUM[1], room[1]))
+        user32.SetWindowPos(hwnd, None, 0, 0, 400, 300, 0x0002 | 0x0004 | 0x0010)  # NOMOVE, NOZORDER, NOACTIVATE
+        user32.GetClientRect(hwnd, ctypes.byref(client))
+        size = (client.right / scale, client.bottom / scale)
+        if abs(size[0] - want[0]) > 2 or abs(size[1] - want[1]) > 2:
+            raise Failed(f"asked to be 400 x 300, the window's page area became {size}; its minimum should be {want} "
+                         f"(room {room}, scale {scale:g})")  # fmt: skip
+        done(f"asked to be 400 x 300, the window's page area stayed at its minimum, {size[0]:g} x {size[1]:g} "
+             f"(the display leaves {room[0]:g} x {room[1]:g}; scale {scale:g})")  # fmt: skip
         dark = wintypes.BOOL()
         hr = dwmapi.DwmGetWindowAttribute(hwnd, 20, ctypes.byref(dark), ctypes.sizeof(dark))  # USE_IMMERSIVE_DARK_MODE
         if hr != 0 or not dark.value:
@@ -422,6 +439,8 @@ def main() -> int:
         if not need.is_file():
             print(f"missing: {need}")
             return 2
+    # Every wait here has its own limit; this says where a run stopped if something else hangs.
+    faulthandler.dump_traceback_later(420, exit=True)
     passed = 0
 
     def done(what: str) -> None:

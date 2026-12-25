@@ -134,10 +134,12 @@ async function servers() {
 }
 
 /**
- * Start the staged shell as the core does and give it `first` as its first line.
+ * Start the staged shell as the core does and give it `first` as its first line. Once it has
+ * exited, a wait on one of `feeds` fails like a wait on its own events, with its log.
  * @param {object | string} first
+ * @param {Feed[]} feeds
  */
-function start(first) {
+function start(first, ...feeds) {
   const env = { ...process.env };
   delete env.ELECTRON_RUN_AS_NODE;
   const child = spawn(path.join(staged, EXE), ARGS, { cwd: staged, env, stdio: ["pipe", "pipe", "pipe"] });
@@ -169,8 +171,7 @@ function start(first) {
   const closed = new Promise((resolve) => child.on("close", resolve));
   void closed.then(() => {
     const why = `the shell exited; its log:\n${logged.join("\n")}\n`;
-    events.end(why);
-    log.end(why);
+    for (const feed of [events, log, ...feeds]) feed.end(why);
   });
   child.stdin.write(typeof first === "string" ? `${first}\n` : `${JSON.stringify(first)}\n`);
   return {
@@ -249,7 +250,7 @@ test("a window's life: the page gets the token and nothing else, stays on the co
   const core = await servers();
   t.after(core.close);
   const debugPort = await freePort();
-  const shell = start({ cmd: "init", http_port: core.port, token: TOKEN, route: "settings", debug_port: debugPort, user_data_dir: profile(t) });
+  const shell = start({ cmd: "init", http_port: core.port, token: TOKEN, route: "settings", debug_port: debugPort, user_data_dir: profile(t) }, core.reports);
   t.after(() => shell.child.kill());
 
   // What the core's supervisor reads, in order.
@@ -314,7 +315,7 @@ test("a window's life: the page gets the token and nothing else, stays on the co
 test("when the core goes, the window goes with it", LIMIT, async (t) => {
   const core = await servers();
   t.after(core.close);
-  const shell = start({ cmd: "init", http_port: core.port, token: TOKEN, user_data_dir: profile(t) });
+  const shell = start({ cmd: "init", http_port: core.port, token: TOKEN, user_data_dir: profile(t) }, core.reports);
   t.after(() => shell.child.kill());
   await shell.events.next("the page to load", (e) => e.event === "page_loaded");
 
@@ -327,7 +328,7 @@ test("a page whose process dies is reloaded, and a shell whose page keeps dying 
   const core = await servers();
   t.after(core.close);
   const debugPort = await freePort();
-  const shell = start({ cmd: "init", http_port: core.port, token: TOKEN, debug_port: debugPort, user_data_dir: profile(t) });
+  const shell = start({ cmd: "init", http_port: core.port, token: TOKEN, debug_port: debugPort, user_data_dir: profile(t) }, core.reports);
   t.after(() => shell.child.kill());
 
   // Three deaths, each answered with a reload: the page loads again and has its token again.
