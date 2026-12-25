@@ -190,3 +190,4 @@ findings land.
 ## Plan responses
 
 - 1-20xx.1: fixed in 26f245367dade40a13c276858a521d9f50a0894e
+- 1-20xx.2: fixed in 26f245367dade40a13c276858a521d9f50a0894e
