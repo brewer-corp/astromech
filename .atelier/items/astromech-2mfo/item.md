@@ -182,3 +182,7 @@ probe-feature crates not linked by shipped binaries.)
 - `cargo deny check` — pass (`advisories ok, bans ok, licenses ok, sources ok`)
 - `cargo deny --features astromech-gpui-probe/gpui --target x86_64-pc-windows-msvc check` — pass (`advisories ok, bans ok, licenses ok, sources ok`)
 - `python3 scripts/check-deps.py` — pass (`dependency rules OK (34 workspace crates)`)
+
+### Responses
+
+- 1-olfr.1: fixed in b2f59d7ec7cae5c7bc6c59a4f98d78c2deedd7c9
