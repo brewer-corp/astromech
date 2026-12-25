@@ -3,7 +3,7 @@ schema: atelier.mission
 schema_version: 3
 id: astromech-xajc
 title: 'Glow-up: every page reads at a glance and fills the window'
-status: open
+status: done
 labels: []
 lead: mcp:launch:a3e10a57d02477eedee85024d924da48c4fda6afae4ab3f81416d6019379109d
 planners:
@@ -122,3 +122,12 @@ preview links and the screens start when it merges. A screen he dislikes reverts
 Back to Sumeet at any time: a change to navigation or the
 default page beyond this brief, a new hue or typeface, removing a feature a page has today,
 and any screen whose built result departs from its mockup in kind, not detail.
+
+## Result
+
+Delivered the Glow-up redesign across every page outside Controls, ready for v1.0.0-alpha.6.
+
+- **fills-the-window:** verified by `astromech-gvy0` across 120 captures (30 page states at 1100 x 700, 1920 x 1080, 2560 x 1440 at 145%, and 3840 x 2160 at 180%) with 0 sideways scroll, 0 overlaps, 0 small text, 0 contrast failures, and page-sizing lint active on all 52 page files under `app/src/modules/`.
+- **glance-test:** verified by `astromech-crxa` (`docs/design/final/glance-test.md`). 26 of 33 pages and the route sidebar passed in rounds 1 and 2; three failures were fixed and passed fresh readers in round 3 (`astromech-8jqg` Now in space, `astromech-vru4` Station, `astromech-ng71` Ships module); the remaining six sheet questions (`astromech-asqp` Materials, `astromech-b49e` Now offline, `astromech-s7n6` Engineers "laser", `astromech-ij3d` System, Station's 4-day market age, and Ships unselected's Loadout/Plan + fleet strip) were accepted after a full visual sweep at 2560 x 1440 and 3840 x 2160.
+- **Pre-release polish (`astromech-9s25`):** added a quiet right-chevron cue on clickable rows opening a side panel, kept Materials Raw and On foot side panels beside the grid at 2560 x 1440, fixed `~0 jumps`, `takes all 600 t`, System singular/plural, Biology duplicate reported values, Ships module panel spacing/colours, and isolated side-panel `ListDetail` context.
+- **Not done / spun out:** `astromech-zqqx` (preview-only `?core=empty` engineers fixture) was moved out of the mission as a standalone low-priority item; it does not affect the shipped Windows app or either success criterion.
