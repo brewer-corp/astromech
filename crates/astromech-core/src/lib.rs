@@ -30,6 +30,8 @@
 //! - [`app::eddn_log`]: the EDDN send log for the Diagnostics page (`astromech-eddn`);
 //! - [`http`]: the localhost HTTP server: the window's page, its calls and the core's pushes
 //!   to it (Server-Sent Events);
+//! - [`window`]: the app's window, an Electron shell started when the window is asked for and
+//!   gone when it is closed, and its supervisor;
 //! - [`world`]: world mode (`--world`), the core headless against a scripted world;
 //! - [`logging`], [`crash`], [`diagnostics`], [`instance`], [`autostart`],
 //!   [`gamewatch`], [`update`]: the M0 infrastructure pieces.
@@ -74,4 +76,5 @@ pub mod tray;
 pub mod update;
 pub mod visits;
 pub mod watch;
+pub mod window;
 pub mod world;
