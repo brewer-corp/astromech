@@ -150,3 +150,7 @@ Nothing in the repository reads it, and I left it alone.
 | `python3 scripts/check-guide.py`, `check-deps.py`, `tsc -p journeys` | pass |
 
 The Rust checks ran before `386da69d` was committed, and no file under `crates/` has changed since.
+
+### Responses
+
+- 1-cvqc.1: fixed in c339d440eca9c74411f2c5104bc8fd92a51cdecc
