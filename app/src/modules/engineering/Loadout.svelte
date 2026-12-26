@@ -11,7 +11,6 @@
   import Hexes from "../../lib/ui/Hexes.svelte";
   import { layer } from "../../lib/ui/layers";
   import { moduleRoute, wantFor } from "../../lib/outfitting";
-  import { mountOf } from "../../lib/moduleCatalog";
   import { loadoutGroups, type Fleet, type Ship } from "../../lib/engineering";
   import { maxGrade, type Bay, type ShipPlan } from "./plan.svelte";
   import ModulePicker from "./ModulePicker.svelte";
@@ -70,7 +69,6 @@
     const cls = /^(\d+)/.exec(b.module?.name ?? "")?.[1];
     const named = /_Size(\d)$|Hardpoint/i.test(b.slot) && !/^Tiny/i.test(b.slot);
     return [
-      b.module ? mountOf(b.module.item) : null,
       /^Military/i.test(b.slot) ? "military" : null,
       named && cls && cls !== size(b) ? `in a size ${size(b)} slot` : null,
     ].filter(Boolean).join(", ");

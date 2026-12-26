@@ -18589,7 +18589,8 @@
    "group": "rg",
    "name": "Enduring Feedback Rail Gun",
    "class": 2,
-   "rating": "B"
+   "rating": "B",
+   "mount": "Fixed"
   },
   "hpt_railgun_fixed_medium_burst": {
    "group": "rg",
@@ -21319,8 +21320,7 @@
    "group": "t",
    "name": "Mk II Agile Boost Thrusters",
    "class": 5,
-   "rating": "A",
-   "mount": "mount"
+   "rating": "A"
   },
   "int_modulereinforcement_size1_class1": {
    "group": "mrp",

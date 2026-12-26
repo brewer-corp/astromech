@@ -20,9 +20,9 @@ it("searches a module an active loadout still has to buy, whole, in one press", 
   await idle();
   const buys = within(screen.getByRole("group", { name: "To buy for loadouts" }));
   // Neither the stored drive, the emptied slot nor the swap the core refuses is to buy.
-  expect(buys.getAllByRole("button").map((b) => b.textContent?.trim())).toEqual(["6A Power Plant"]);
-  await fireEvent.click(buys.getByRole("button"));
-  await waitFor(() => expect(location.hash).toBe("#/places/outfitting/Power%20Plant?class=6&rating=A"));
+  expect(buys.getAllByRole("button").map((b) => b.textContent?.trim())).toEqual(["6A Power Plant", "2D Beam Laser (gimballed)"]);
+  await fireEvent.click(buys.getByRole("button", { name: /Beam Laser/ }));
+  await waitFor(() => expect(location.hash).toBe("#/places/outfitting/Beam%20Laser?class=2&rating=D&mount=Gimballed"));
   await idle();
-  expect(asked.mock.lastCall![0]).toMatchObject({ want: { kind: "module", name: "Power Plant", class: 6, rating: "A" } });
+  expect(asked.mock.lastCall![0]).toMatchObject({ want: { kind: "module", name: "Beam Laser", class: 2, rating: "D", mount: "Gimballed" } });
 });

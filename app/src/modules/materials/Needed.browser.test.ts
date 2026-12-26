@@ -37,6 +37,24 @@ it("shows only the needed materials when asked, in the address so a quest can li
   expect(location.hash).toBe("#/materials");
 });
 
+it("opens on the first kind with something needed, and says so on one with nothing", async () => {
+  // Nothing raw: the recorded loadouts need some of every kind.
+  answer("engineering_plans", ({ plans }: { plans: Plan[] }) => {
+    const r = answerFor(plans);
+    return { ...r, materials: r.materials.filter((m) => m.kind !== "raw"), farm: r.farm.filter((f) => f.kind !== "raw") };
+  });
+  location.hash = "#/materials?needed=1";
+  render(View);
+  await idle();
+  expect(screen.queryByRole("button", { name: /^Raw/, pressed: true })).toBeNull();
+  expect(screen.getAllByRole("button", { name: /, \d+ of \d+, \d+ needed/ }).length).toBeGreaterThan(0);
+
+  await fireEvent.click(screen.getByRole("button", { name: /^Raw/ }));
+  await waitFor(() => expect(screen.getByRole("button", { name: /^Raw/, pressed: true })).toBeTruthy());
+  expect(screen.getByText("The active loadouts need no raw materials.")).toBeTruthy();
+  expect(screen.queryByText(/^Grade 1/)).toBeNull();
+});
+
 it("the drawer has the trades ready now, the one after collecting, and the ships' jobs", async () => {
   location.hash = "#/materials/arsenic";
   render(View);

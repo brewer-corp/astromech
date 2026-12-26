@@ -64,17 +64,12 @@ const KINDS: Kind[] = (() => {
 
 const NAMES = new Map(MODULES.flatMap((m) => m.sizes.flatMap((s) => (s.symbols ?? []).map((sym) => [sym.toLowerCase(), { m, s }] as const))));
 
-/** A module's name as the fleet names it ("2F Pulse Laser"), from its journal symbol. */
+/** A module's name as the core names it ("2F Pulse Laser (gimballed)"), from its journal symbol. */
 export function moduleName(item: string): string {
   const hit = NAMES.get(item.toLowerCase());
   if (!hit) return item;
   if (/_armour_/i.test(item)) return hit.m.name;
-  return `${hit.s.class}${hit.s.rating} ${hit.m.name}`;
-}
-
-/** How a weapon is mounted ("Gimballed"), from its journal symbol; null for anything else. */
-export function mountOf(item: string): string | null {
-  return NAMES.get(item.toLowerCase())?.s.mount ?? null;
+  return `${hit.s.class}${hit.s.rating} ${hit.m.name}${hit.s.mount ? ` (${hit.s.mount.toLowerCase()})` : ""}`;
 }
 
 /** Whether a module of this kind and class goes in the slot. */

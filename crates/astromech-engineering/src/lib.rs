@@ -86,6 +86,15 @@ mod tests {
         assert_eq!(data::blueprint("fsd_longrange").unwrap().1.name, "Increased range");
         assert_eq!(data::module("Int_Hyperdrive_Size5_Class5").unwrap().display(), "5A Frame Shift Drive");
         assert_eq!(data::ship_name("krait_mkii"), "Krait MkII");
+        // Every weapon's name says how it is mounted, as its symbol does; nothing else's does.
+        let mounts = [("fixed", " (fixed)"), ("gimbal", " (gimballed)"), ("turret", " (turreted)")];
+        for (item, m) in &c.modules {
+            let weapon = item.starts_with("hpt_") && !item.contains("_tiny") && !item.contains("_size0_");
+            let said = mounts.iter().find(|(part, _)| weapon && item.split('_').any(|p| p == *part));
+            assert_eq!(weapon, said.is_some(), "{item}");
+            let name = m.display();
+            assert_eq!(mounts.iter().find(|(_, end)| name.ends_with(end)), said, "{item}: {name}");
+        }
         for g in c.groups.values() {
             for b in &g.blueprints {
                 assert!(data::blueprint(b).is_some(), "{b}");
@@ -402,7 +411,7 @@ mod tests {
             vec![
                 ("5A Frame Shift Drive", Some("Shinrarta Dezhra"), Some("Increased range"), Some(3)),
                 ("5A Shield Generator", Some("Sol"), None, None),
-                ("2F Pulse Laser", None, None, None),
+                ("2F Pulse Laser (gimballed)", None, None, None),
             ]
         );
     }

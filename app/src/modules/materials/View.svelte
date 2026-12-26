@@ -77,8 +77,12 @@
     if (inv.other.some((c) => c.id === id)) return "other";
     return inv.kinds.find((kd) => kd.groups.some((g) => g.cells.some((c) => c.id === id)))?.id;
   });
-  const kindId = $derived(selKind ?? (kinds.some((k) => k.value === wantKind) || wantKind === "onfoot" ? wantKind! : "raw"));
+  // With only the needed ones shown, the first kind that has any: the loadout may need none of Raw.
+  const firstKind = $derived((filtered && inv?.kinds.find((k) => cellsOf(k).some((c) => wanted.has(c.id)))?.id) || "raw");
+  const kindId = $derived(selKind ?? (kinds.some((k) => k.value === wantKind) || wantKind === "onfoot" ? wantKind! : firstKind));
   const kind = $derived(inv?.kinds.find((k) => k.id === kindId) ?? inv?.kinds[0]);
+  /** The rows shown. */
+  const groups = $derived(kind?.groups.filter((g) => !filtered || g.cells.some((c) => wanted.has(c.id))) ?? []);
   const sel = $derived(
     kindId === "onfoot"
       ? undefined
@@ -158,8 +162,10 @@
   function pick(id: string) {
     location.hash = pageHash(`materials/${encodeURIComponent(id)}`, { needed });
   }
-  const chooseKind = (k: string) => (location.hash = pageHash("materials", { kind: k === "raw" ? null : k, needed }));
-  const showNeeded = (on: boolean) => (location.hash = pageHash(selId ? `materials/${encodeURIComponent(selId)}` : "materials", { kind: selId || kindId === "raw" ? null : kindId, needed: on ? "1" : null }));
+  /** The kind for the address: Raw goes without saying, except where the page would open on another. */
+  const kindParam = (k: string, only: boolean) => (k === "raw" && !only ? null : k);
+  const chooseKind = (k: string) => (location.hash = pageHash("materials", { kind: kindParam(k, neededOnly), needed }));
+  const showNeeded = (on: boolean) => (location.hash = pageHash(selId ? `materials/${encodeURIComponent(selId)}` : "materials", { kind: selId ? null : kindParam(kindId, on), needed: on ? "1" : null }));
   /** Closing the drawer stays on the kind. */
   const close = () => chooseKind(kindId);
 
@@ -257,12 +263,13 @@
           {/each}
         </Tiles>
       {:else if kind}
+        {#if groups.length}
         <Tiles cols={kind.grades.length} heads label={kind.title}>
           <div class="corner"></div>
           {#each kind.grades as g (g)}
             <div class="gh type-label">Grade {g}{#if caps.has(g)}{` · max ${caps.get(g)}`}{/if}</div>
           {/each}
-          {#each kind.groups.filter((g) => !filtered || g.cells.some((c) => wanted.has(c.id))) as g (g.name)}
+          {#each groups as g (g.name)}
             <div class="rowhead type-label">{g.name}</div>
             {#each g.cells as c (c.id)}
               {@const w = shortOf(c)}
@@ -282,6 +289,9 @@
             {/each}
           {/each}
         </Tiles>
+        {:else}
+          <p class="type-label">The active loadouts need no {kind.title.toLowerCase()} materials.</p>
+        {/if}
         {#if kindId === "manufactured" && inv?.farm && inv.farm.length}
           <ul class="farm">
             {#each inv.farm as f (f.id)}

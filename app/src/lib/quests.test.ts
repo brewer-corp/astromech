@@ -16,9 +16,9 @@ describe("questOf", () => {
   it("has one line for each kind of thing left, and none for the swap the journal says is made", () => {
     const q = questOf(c, krait, trip, "b");
     expect(steps(q)).toEqual(["buy", "stored", "strip", "collect", "trade", "craft", "unlock"]);
-    // Four swaps and three targets; the thrusters are fitted already.
-    expect([q.done, q.total]).toEqual([1, 7]);
-    expect(step(q, "buy")).toMatchObject({ text: "Buy 6A Power Plant", go: { href: expect.stringContaining("#/places/outfitting/Power%20Plant") as string } });
+    // Five swaps and three targets; the thrusters are fitted already.
+    expect([q.done, q.total]).toEqual([1, 8]);
+    expect(step(q, "buy")).toMatchObject({ text: "Buy 2 modules", detail: "6A Power Plant, 2D Beam Laser (gimballed)", go: { href: expect.stringContaining("#/places/outfitting/Power%20Plant") as string } });
   });
 
   it("counts for a ship what that ship waits for, not what the other one does", () => {

@@ -100,6 +100,26 @@ active loadout as a quest with one line per thing left, and the Engineering page
 Modules mark what the loadouts need. All ships are worked out together, so two ships are no longer promised
 the same materials.
 
+### Changed in round 2
+
+- **Weapons now say their mount wherever the core names a module:** "2F Pulse Laser (gimballed)" on the Fleet
+  cards, Stored Modules, the module picker's stored list, the Outfitting buttons, trip jobs, refusal notes,
+  Find or plot and the station pages. `ModuleInfo::display()` looked for "F", "G" and "T", but the catalogue says
+  "Fixed", "Gimballed" and "Turreted", so no name ever had a mount. The mount is now a Rust enum, so a word it
+  doesn't know fails to load. The two places in the window that added a mount themselves no longer do.
+- **Two catalogue rows were wrong**, and `scripts/gen-engineering.py` now gets them right: the medium Rail Gun
+  had no mount, and a Mk II booster had the mount "mount". No other row changed.
+- **Stations seen before this change** show today's names too, because the outfitting book now takes names from
+  the catalogue when it is read. One gap: searching that book for the word "gimballed" finds only stations
+  visited from now on. "gimbal" finds all of them.
+- **Nothing spoken changed.** Voice lookups have their own names, which already had the mount.
+- **`Needed by loadouts` on a kind with nothing needed** says so in one line, without the empty column heads. The
+  Materials link on a loadout opens the first kind it needs something of.
+- **Ship names and the ship flown** stay current on `Now` when nothing else changes: the fleet is read each
+  second while a loadout is active.
+- **This does the mount half of `astromech-ipz0`.** Its other half stays open: 22 standard modules still have
+  the name of their pre-engineered variant.
+
 ### The one narrowed capability
 
 A **draft** loadout no longer shows its materials, trades and trip in detail. It has one line on the
@@ -187,6 +207,8 @@ Two ships' active loadouts, one with a swap to buy, one in storage and one slot 
 | Outfitting, 1920 x 1080 | [before](../../../docs/design/revision-6/quests-outfitting-1920x1080-before.png) | [after](../../../docs/design/revision-6/quests-outfitting-1920x1080-after.png) |
 | Faction States, 1920 x 1080 | [before](../../../docs/design/revision-6/quests-faction-1920x1080-before.png) | [after](../../../docs/design/revision-6/quests-faction-1920x1080-after.png) |
 | Needed by loadouts, 1920 x 1080 | new | [after](../../../docs/design/revision-6/quests-needed-1920x1080-after.png) |
+| Needed by loadouts, nothing needed, 1920 x 1080 | new | [after](../../../docs/design/revision-6/quests-needed-none-1920x1080-after.png) |
+| Needed by loadouts, nothing needed, 875 x 971 | new | [after](../../../docs/design/revision-6/quests-needed-none-875x971-after.png) |
 | A material's drawer, 875 x 971 | not kept | [after](../../../docs/design/revision-6/quests-material-drawer-875x971-after.png) |
 | Needed by loadouts, 875 x 971 | not kept | [after](../../../docs/design/revision-6/quests-needed-875x971-after.png) |
 | Active loadout, 875 x 971 | not kept | [after](../../../docs/design/revision-6/quests-loadout-875x971-after.png) |
@@ -211,7 +233,8 @@ them are what to look at.
   it can say fewer are short than Materials does. The guide says so.
 - **`test/transport.ts`: `idle()` now also waits for calls that an answer leads to.** It returned too early
   for the read-loadouts-then-cost chain. All existing tests pass with it.
-- **One Rust file changed, a test:** `preview_fixtures.rs` records the new `quests.json` from the core.
+- **Rust, also outside the listed Scope:** `astromech-engineering` (`data.rs`), `astromech-station` (`book.rs`), the
+  catalogue and its script, for the module names above. `preview_fixtures.rs` records the new `quests.json`.
 
 ### Tests
 
@@ -221,6 +244,8 @@ them are what to look at.
 - What each state of the core's answer makes, finished and refused included: `lib/quests.test.ts`.
 - Following a trip and parking a route: `now/QuestLog.browser.test.ts`; its jobs: `route/Drawer.browser.test.ts`.
 - Materials, Material Traders, Faction States, Outfitting, Stored Modules and Engineers: one file each.
+- Every weapon in the catalogue shows its own mount, and nothing else shows one: `astromech-engineering/src/lib.rs`.
+  A station seen before a name changed: `astromech-station/tests/dock.rs`.
 - `journeys/quests.journey.ts`: against the real core, a collected material and two finished swaps
   leave the quest while `Now` stays open, the trip opens in the drawer, and a jump says "Famine here. Datamined Wake
   Exceptions.", which needs the list the window sent.
@@ -233,9 +258,9 @@ Run on this machine, on `main` at `87aa5270` merged in:
 |---|---|
 | `pnpm --dir app lint` | exit 0 |
 | `pnpm --dir app check` | `1033 FILES 0 ERRORS 0 WARNINGS` |
-| `pnpm --dir app build`, `scripts/check-dist.py app/dist` | `✓ built in 4.76s`; `101 files in app/dist, no browser preview or dev bridge` |
+| `pnpm --dir app build`, `scripts/check-dist.py app/dist` | `✓ built in 5.69s`; `101 files in app/dist, no browser preview or dev bridge` |
 | `python3 scripts/check-guide.py` | `checked 23 guide pages: 0 problem(s)` |
-| `pnpm --dir app test`, as two shards | `590 passed (590)` and `423 passed (423)` |
+| `pnpm --dir app test`, as two shards | `592 passed (592)` and `423 passed (423)` |
 | `node --test 'app/journeys/*.journey.ts'` | `tests 10`, `pass 10`, `fail 0` |
 | `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings` | exit 0 |
-| `cargo test --workspace --locked` | 1503 passed, 0 failed, 3 ignored |
+| `cargo test --workspace --locked` | 1504 passed, 0 failed, 3 ignored |

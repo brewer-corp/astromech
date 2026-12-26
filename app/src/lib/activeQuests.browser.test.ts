@@ -4,9 +4,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/svelte";
 import QuestLog from "../modules/now/QuestLog.svelte";
-import { answer, idle, startPreview, watch } from "../test/transport";
+import { answer, idle, previewAnswer, startPreview, watch } from "../test/transport";
 import { answerFor, buildOf, combined, flyQuests } from "../test/quests";
-import { saveShipBuilds, type Build, type CombinedPlanResult, type Plan } from "./engineering";
+import { saveShipBuilds, type Build, type CombinedPlanResult, type Fleet, type Plan } from "./engineering";
 import { setWindowState } from "./windowState.svelte";
 
 const set = watch("shopping_set");
@@ -51,6 +51,16 @@ describe("the question", () => {
     expect(screen.getByText("Collect 11 materials")).toBeTruthy();
     expect(last(7)).toEqual(shopping(7).filter((id) => id !== "selenium"));
   });
+});
+
+it("puts the ship just boarded first, and takes a new name, with nothing else changed", async () => {
+  const fleet = await previewAnswer<Fleet>("engineering_fleet");
+  await start();
+  const quests = () => screen.getAllByRole("article").map((a) => a.getAttribute("aria-label"));
+  expect(quests()).toEqual(["Heavy Lifter", "Long Way Round"]);
+  answer("engineering_fleet", () => ({ ...fleet, ships: fleet.ships.map((s) => ({ ...s, current: s.id === 7, name: s.id === 7 ? "Short Cut" : s.name })) }));
+  await tick();
+  expect(quests()).toEqual(["Short Cut", "Heavy Lifter"]);
 });
 
 describe("the core's shopping list", () => {

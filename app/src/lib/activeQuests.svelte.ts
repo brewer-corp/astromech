@@ -160,6 +160,7 @@ export class ActiveQuests {
   #last = "";
   #before: Record<number, string> = {};
   #fleetWaiting = false;
+  #lastFleet = "";
 
   /** The active loadouts changed: empty the lists of those that are gone, at once. */
   #changed(asked: Asked): void {
@@ -198,7 +199,6 @@ export class ActiveQuests {
           for (const s of r.ships) this.#list(s.ship_id, s.shopping);
           for (const id of r.not_in_fleet) this.#list(id, []);
           this.#sync();
-          this.#readFleet(); // a module or a ship moved
         }
         this.#planTrips(asked);
       },
@@ -216,7 +216,12 @@ export class ActiveQuests {
     if (this.#fleetWaiting) return;
     this.#fleetWaiting = true;
     loadFleet()
-      .then((f) => (this.fleet = f))
+      .then((f) => {
+        // Unchanged on most ticks: the pages then have nothing to draw again.
+        const text = JSON.stringify(f);
+        if (text !== this.#lastFleet) this.fleet = f;
+        this.#lastFleet = text;
+      })
       .catch(() => {}) // the names stay as they were; the next tick reads it when there are none
       .finally(() => (this.#fleetWaiting = false));
   }
@@ -274,7 +279,8 @@ export class ActiveQuests {
     const t = setInterval(() => {
       const asked = this.#asked;
       this.#sync();
-      if (!this.fleet || asked.plans.some((p) => !this.ship(p.ship_id) && !this.combined?.not_in_fleet.includes(p.ship_id))) this.#readFleet();
+      // The ship flown and the ships' names change with nothing else.
+      if (!this.fleet || asked.plans.length) this.#readFleet();
       this.#read(asked);
       if (asked.plans.length) void this.#readEngineers(asked);
     }, 1000);

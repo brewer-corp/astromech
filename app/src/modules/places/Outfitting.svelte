@@ -41,8 +41,7 @@
     for (const { ship, swap, want: w } of purchases(quests.active.flatMap((a) => quests.needs(a.shipId) ?? []))) {
       if (!w) continue;
       const route = moduleRoute(w);
-      const name = `${swap.name}${w.mount ? ` ${w.mount}` : ""}`;
-      out[route] = { name, ships: [...(out[route]?.ships ?? []), quests.shipName(ship)] };
+      out[route] = { name: swap.name ?? w.name, ships: [...(out[route]?.ships ?? []), quests.shipName(ship)] };
     }
     return Object.entries(out).map(([value, { name, ships }]) => {
       const n = ships.length;

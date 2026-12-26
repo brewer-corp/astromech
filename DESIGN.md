@@ -1333,7 +1333,8 @@ most one Meta mark.
 - **Wanted by a loadout:** how many to hold, after the count ("4 / 12") in Value L, Plan, italic, with
   the Plan Border outline and the Plan Soft wash until enough is held, at none held too. Then the
   number stays in Label Grey and the rest goes. The corner mark is "! over cap" in Orange when more is needed
-  than fits, else what a trade would give ("+6 trade") in Plan.
+  than fits, else what a trade would give ("+6 trade") in Plan. With only the needed tiles shown, a kind
+  with none is one line in Label, with no column heads.
 
 *Why:* this is the trader screen's tile, with its corner ratio replaced by what the
 commander's plan needs, since the window does not trade. The counts are white because a grid

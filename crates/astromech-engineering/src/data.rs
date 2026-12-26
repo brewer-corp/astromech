@@ -100,7 +100,17 @@ pub struct ModuleInfo {
     pub name: String,
     pub class: Option<u8>,
     pub rating: Option<String>,
-    pub mount: Option<String>,
+    /// Weapons only.
+    pub mount: Option<Mount>,
+}
+
+/// How a weapon is mounted, in the catalogue's words. An enum, so that a word nobody handles fails to
+/// load instead of leaving the mount out of the name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub enum Mount {
+    Fixed,
+    Gimballed,
+    Turreted,
 }
 
 impl Blueprint {
@@ -114,17 +124,17 @@ impl Blueprint {
 }
 
 impl ModuleInfo {
-    /// "5A Frame Shift Drive", "2E Pulse Laser (gimballed)", "Military Grade Composite".
+    /// "5A Frame Shift Drive", "2F Pulse Laser (gimballed)", "Military Grade Composite".
     pub fn display(&self) -> String {
         let size = match (self.class, self.rating.as_deref()) {
             (Some(c), Some(r)) if self.group != "bh" => format!("{c}{r} "),
             _ => String::new(),
         };
-        let mount = match self.mount.as_deref() {
-            Some("F") => " (fixed)",
-            Some("G") => " (gimballed)",
-            Some("T") => " (turreted)",
-            _ => "",
+        let mount = match self.mount {
+            Some(Mount::Fixed) => " (fixed)",
+            Some(Mount::Gimballed) => " (gimballed)",
+            Some(Mount::Turreted) => " (turreted)",
+            None => "",
         };
         format!("{size}{}{mount}", self.name)
     }

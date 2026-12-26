@@ -3374,7 +3374,7 @@
           {
             "group": "pl",
             "item": "hpt_pulselaser_gimbal_medium",
-            "name": "2F Pulse Laser",
+            "name": "2F Pulse Laser (gimballed)",
             "slot": "MediumHardpoint1",
             "slot_name": "Medium hardpoint 1"
           },
@@ -3485,7 +3485,7 @@
         "grade": null,
         "item": "hpt_pulselaser_gimbal_medium",
         "key": "slot:3|hpt_pulselaser_gimbal_medium||",
-        "name": "2F Pulse Laser",
+        "name": "2F Pulse Laser (gimballed)",
         "storage_slot": 3,
         "system": null,
         "value": 90000

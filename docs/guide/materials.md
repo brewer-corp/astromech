@@ -40,7 +40,8 @@ The materials the [active loadouts](ships.md#loadouts) of all your ships need ar
 - The number on **Raw**, **Manufactured** and **Encoded** is how many materials of that kind are short.
 - **+5 trade** in a tile's corner is what a trader would give you for materials the loadouts don't need.
 - An orange **! over cap** means they need more than you can store at once: engineer or trade in batches.
-- **Needed by loadouts** hides everything else.
+- **Needed by loadouts** hides everything else. The **Materials** link on a loadout opens the first kind it
+  needs something of.
 
 A needed material's details say how many to hold, the trades for it (now, or once you collect something
 else), and which ship and module it is for. Some materials are only collected to be traded; those say so.

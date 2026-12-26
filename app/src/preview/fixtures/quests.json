@@ -736,6 +736,15 @@
             "slot_name": "Thrusters",
             "state": "done",
             "stored": null
+          },
+          {
+            "item": "hpt_beamlaser_gimbal_medium",
+            "name": "2D Beam Laser (gimballed)",
+            "note": null,
+            "slot": "MediumHardpoint1",
+            "slot_name": "Medium hardpoint 1",
+            "state": "buy",
+            "stored": null
           }
         ],
         "targets": [
@@ -914,7 +923,7 @@
                 6
               ]
             ],
-            "module": "2F Pulse Laser",
+            "module": "2D Beam Laser (gimballed)",
             "note": null,
             "slot": "MediumHardpoint1",
             "slot_name": "Medium hardpoint 1",
@@ -1298,6 +1307,10 @@
         {
           "item": "int_engine_size6_class5",
           "slot": "MainEngines"
+        },
+        {
+          "item": "hpt_beamlaser_gimbal_medium",
+          "slot": "MediumHardpoint1"
         }
       ],
       "targets": [
@@ -1353,7 +1366,7 @@
           "blueprint": "Weapon_LongRange",
           "grade": 3,
           "kind": "grades",
-          "module": "2F Pulse Laser",
+          "module": "2D Beam Laser (gimballed)",
           "slot": "MediumHardpoint1",
           "slot_name": "Medium hardpoint 1",
           "what": "Long range G1 → G3"

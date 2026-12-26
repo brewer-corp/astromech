@@ -3848,7 +3848,7 @@
             },
             "group": "mc",
             "item": "hpt_multicannon_gimbal_large",
-            "name": "3C Multi-Cannon",
+            "name": "3C Multi-Cannon (gimballed)",
             "slot": "LargeHardpoint1",
             "slot_name": "Large hardpoint 1"
           },
@@ -3864,7 +3864,7 @@
             },
             "group": "mc",
             "item": "hpt_multicannon_gimbal_large",
-            "name": "3C Multi-Cannon",
+            "name": "3C Multi-Cannon (gimballed)",
             "slot": "LargeHardpoint2",
             "slot_name": "Large hardpoint 2"
           },
@@ -3880,7 +3880,7 @@
             },
             "group": "bl",
             "item": "hpt_beamlaser_gimbal_large",
-            "name": "3C Beam Laser",
+            "name": "3C Beam Laser (gimballed)",
             "slot": "LargeHardpoint3",
             "slot_name": "Large hardpoint 3"
           },
@@ -3896,14 +3896,14 @@
             },
             "group": "ul",
             "item": "hpt_pulselaserburst_gimbal_medium",
-            "name": "2F Regenerative Burst Laser",
+            "name": "2F Regenerative Burst Laser (gimballed)",
             "slot": "MediumHardpoint1",
             "slot_name": "Medium hardpoint 1"
           },
           {
             "group": "ul",
             "item": "hpt_pulselaserburst_gimbal_medium",
-            "name": "2F Regenerative Burst Laser",
+            "name": "2F Regenerative Burst Laser (gimballed)",
             "slot": "MediumHardpoint2",
             "slot_name": "Medium hardpoint 2"
           },
