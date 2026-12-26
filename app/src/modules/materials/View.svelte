@@ -214,7 +214,7 @@
             {#if kindId !== "other" && kind}
               · {kind.held.toLocaleString()} / {kind.capacity.toLocaleString()}
             {/if}
-            · {inv.source}
+            · {inv.source}{inv.snapshot_ts ? ` ${when(inv.snapshot_ts)}` : ""}
           {:else}
             {failed ?? "Reading the journal…"}
           {/if}

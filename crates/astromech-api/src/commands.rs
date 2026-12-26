@@ -114,6 +114,12 @@ pub fn register(state: &Arc<State>, reg: &mut Registry) {
     let s = state.clone();
     reg.add_typed("materials_inventory", Window, move |(), _| s.materials());
 
+    // The one cheap question of the window's once-a-second look at the active loadouts: another
+    // number means the replies of `engineering_fleet`, `engineering_plans`, `engineering_trip` and
+    // `engineering_engineers` may have changed. They are all made from the one journal state.
+    let s = state.clone();
+    reg.add_typed("engineering_revision", Window, move |(), _| Ok(s.engineering()?.revision));
+
     // Every owned ship with its modules and current engineering.
     let s = state.clone();
     reg.add_typed("engineering_fleet", Window, move |(), _| Ok(s.engineering()?.fleet.clone()));

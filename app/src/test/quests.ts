@@ -23,6 +23,13 @@ export function answerFor(plans: Plan[]): CombinedPlanResult {
   return { ...combined, ships: combined.ships.filter((s) => plans.some((p) => p.ship_id === s.ship_id)) };
 }
 
+let revision = 1;
+/** The journal said something the engineering answers are made from: they are read again on the next tick. */
+export function journalMoves(): void {
+  const next = ++revision;
+  answer("engineering_revision", () => next);
+}
+
 /** Make the ships' recorded loadouts active and answer the core's questions about them from the recording. */
 export function flyQuests(ships: number[] = [7, 3]): void {
   for (const id of ships) saveShipBuilds(id, { activeId: `build-${id}`, builds: [buildOf(id)] });

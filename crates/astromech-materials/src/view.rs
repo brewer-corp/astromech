@@ -160,7 +160,7 @@ fn kind_view(ledger: &Ledger, kind: Kind) -> KindView {
 pub fn from_journal_dir(dir: &Path) -> Inventory {
     let ledger = crate::ledger::replay_journal_dir(dir);
     let source = match &ledger.snapshot_ts {
-        Some(ts) => format!("journal snapshot {ts}"),
+        Some(_) => "journal snapshot".to_string(),
         None => format!("no Materials event in {}", dir.display()),
     };
     let mut v = trader_view(&ledger, source);

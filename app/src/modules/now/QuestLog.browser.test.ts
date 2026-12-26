@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
 import { followRoute } from "../../lib/route";
 import { answer, idle, previewAnswer, startPreview } from "../../test/transport";
-import { flyQuests } from "../../test/quests";
+import { flyQuests, journalMoves } from "../../test/quests";
 import QuestLog from "./QuestLog.svelte";
 
 const quest = (name: string) => within(screen.getByRole("article", { name }));
@@ -38,6 +38,7 @@ it("keeps the quest and says so while engineer progress can't be read", async ()
   render(QuestLog);
   await idle();
   fail = true;
+  journalMoves();
   await vi.advanceTimersByTimeAsync(1000);
   await idle();
   expect(quest("Long Way Round").getByText(/Could not refresh: .*the journal is locked/)).toBeTruthy();

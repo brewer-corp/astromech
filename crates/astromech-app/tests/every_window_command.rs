@@ -374,6 +374,7 @@ fn cases(f: &Folders) -> Vec<Case> {
         // The journal's pages.
         ok("materials_inventory", None).has(json!({"id": "iron", "count": 30})),
         ok("engineering_fleet", None),
+        ok("engineering_revision", None),
         ok("engineering_plan", Some(plan)),
         ok("engineering_stats", Some(json!({"plan": swapped})))
             .has(json!({"current": {"fuel_capacity": 32}, "planned": {"fuel_capacity": 16}})),

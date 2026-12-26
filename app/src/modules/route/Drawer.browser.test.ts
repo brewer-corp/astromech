@@ -5,7 +5,7 @@ import { followRoute } from "../../lib/route";
 import Drawer from "./Drawer.svelte";
 import QuestLog from "../now/QuestLog.svelte";
 import { answer, idle, previewAnswer, startPreview } from "../../test/transport";
-import { answerFor, flyQuests } from "../../test/quests";
+import { answerFor, flyQuests, journalMoves } from "../../test/quests";
 import type { Plan } from "../../lib/engineering";
 
 /** The timeline row of a stop or jump, by its system. */
@@ -278,6 +278,7 @@ describe("Route drawer", () => {
       r.ships.find((x) => x.ship_id === 7)!.targets.find((t) => t.slot === "FrameShiftDrive")!.steps = [];
       return r;
     });
+    journalMoves();
     await vi.advanceTimersByTimeAsync(1000);
     await idle();
     expect(jobs().map(([, done]) => done)).toEqual([true, false]);

@@ -114,6 +114,12 @@ export function plannedEngineering(group: GroupOptions | undefined, now: Applied
 
 export const DEFAULT_ROLLS: Rolls = [1, 2, 3, 4, 5];
 
+/** A number that changes whenever the journal said something the fleet, a plan's cost, a trip or
+ * the engineers are read from: the same one again means none of them has changed. */
+export async function engineeringRevision(): Promise<number> {
+  return await call("engineering_revision");
+}
+
 export async function loadFleet(): Promise<Fleet> {
   return await call("engineering_fleet");
 }
