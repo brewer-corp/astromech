@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-5skm
 title: 'Release builds start with a cold cache: save the release cache from main'
-status: ready
+status: done
 mission: null
 labels:
 - size-s
@@ -35,3 +35,7 @@ Options: a release-profile build on pushes to main that touch Cargo files (costs
 Relationships of the old record that the new format has no field for.
 
 - discovered_from review: astromech-swp9
+
+## Report
+
+Met by the v1.0.0-alpha.7 tag build, run 51858070447: its rust-cache step restored v0-rust-release-installer-Windows_NT-x64-61dc0e4d-2bdac9bd with a full match, after the manual Release build on main (run 51814404183) had started with no cache. The installer job took 19 min 47 s, against 25 min 22 s for v1.0.0-alpha.6 (run 51735666765), which restored no Rust cache. A tag starts warm only if a Release build ran on main since the cache was last evicted or its key changed, so run one before tagging.
