@@ -50,8 +50,9 @@
   });
 </script>
 
-<!-- Always there, so a screen reader is listening before the first toast arrives. -->
-<div class="toasts" aria-live="polite">
+<!-- Always there, so a screen reader is listening before the first toast arrives. A status region is
+  read whole on every change unless aria-atomic says otherwise: only the new toast is news. -->
+<div class="toasts" role="status" aria-live="polite" aria-atomic="false">
   {#each shown as t (t.id)}
     <p class={t.kind}>
       {#if t.kind === "ok"}<Glyph name="check" />{:else if t.kind === "error"}<b>!</b>{/if}
