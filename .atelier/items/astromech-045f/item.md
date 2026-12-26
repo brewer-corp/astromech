@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-045f
 title: Support module swaps and strips in astromech-engineering and astromech-ship
-status: in_review
+status: approved
 mission: astromech-wrqb
 labels: []
 priority: high
