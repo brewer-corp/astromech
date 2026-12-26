@@ -268,3 +268,4 @@ Run on this machine, on `main` at `87aa5270` merged in:
 ### Responses
 
 - 1-3clw.1: rebutted: No name was doubled: ModuleInfo::display() matched "F", "G" and "T", but data/catalog/engineering.json stores "Fixed", "Gimballed" and "Turreted", so the core never added a mount and the chip added the only one. Fixed that cause instead: display() now reads the catalogue values through a Mount enum, a Rust test checks the name of every weapon in the catalogue, and the Outfitting chips and Fleet cards use the core name without adding a mount. Outfitting.browser.test.ts covers a gimballed purchase.
+- 1-3clw.2: fixed in b478f21610aef8a8bd5b0e08f86f37b10375d660
