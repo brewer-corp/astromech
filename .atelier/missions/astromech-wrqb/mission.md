@@ -3,7 +3,7 @@ schema: atelier.mission
 schema_version: 3
 id: astromech-wrqb
 title: "Overhaul the window UI: smoky Elite theme, domain nav, loadouts, slim quests, and direct Settings"
-status: open
+status: done
 labels: []
 lead: mcp:launch:f902cb12a58b42d3864f56de813602c498df36df45062f180b12b169a77825c8
 planners:
@@ -76,6 +76,108 @@ The mission lead may refine item checklists as earlier items land, adjust CSS to
 - Re-introducing a "baby app" quest view on `Now` that duplicates material tables or farming prose, or reverting `Fitted` away from pure read-only ground truth.
 
 ## Result
+
+Closed 26 Dec 2026 by the lead, with `main` at `943d7b33`. Nine items merged: the seven planned
+(`astromech-045f`, `-r7l5`, `-brjl`, `-ez6p`, `-a652`, `-12xl`, `-iqnh`) and two one-line fixes
+(`-7bo7`, `-2t6u`). No release tag was cut and nothing was published.
+
+### What a commander gets
+
+The window has one row of domains with a sidebar per domain, a route chip and drawer, and a live
+status bar. A ship's `Fitted` view is read-only, and beside it are named loadouts with an inline
+workshop that engineers a module or swaps it for another, bought or from storage. `Now` lists
+what is left of each active loadout, one line per step with one link into the tool that does it,
+and Materials, Material Traders, Faction States, Outfitting, Stored Modules and Engineers mark
+what the loadouts need, counted once across ships. The Setup wizard is gone: a fresh install
+opens on `Now` with a setup cue in the status bar, and every control is a row in `Settings`.
+
+### What a commander loses or finds narrower (against `v1.0.0-alpha.7`)
+
+- **An engineer trip can't be read in full without following it.** `Now` names its stops; the
+  stop order, jumps per leg and each job's note are in the route drawer after `Follow trip`,
+  which parks the current route behind a one-click Resume. `design.md` section 5 put it there.
+- **No flat shopping table for one ship.** Materials is per kind and counted across all active
+  loadouts, and a material's drawer links to Faction States where the old panel listed nearby
+  systems inline.
+- **A draft loadout shows its cost as one line**, and its full detail once set active. Drafts
+  are new, so nothing a commander had is lost (lead's ruling, `notes.md`).
+- **Text size stops at 130%.** A saved 145% or more goes back to 100% (decision, Fork 4).
+- **No wizard and no Skip setup.** Also gone with it: the closing "Ready" line, the numbered
+  step order and the wizard's own Help link.
+- **A stored ship has a Spansh station link only when the kept journals name its station.**
+  Before, the link was always there, with no name beside it.
+- **A tile under an open inspector drawer can't be clicked until the drawer is closed** (× or
+  Escape). The selected item is never under it. At 875x971 the drawer covers the right half of
+  Materials; at 3840x2160 it stands beside the grid and covers nothing.
+
+### Evidence, per Success criterion
+
+Checked at `479f3a7c` by a fresh read-only thread that wrote none of the work, and by CI.
+`943d7b33` adds one line of CSS and records.
+
+- **design-system-and-lint: met.** `pnpm --dir app lint` exit 0; `pnpm --dir app check` 0 errors,
+  0 warnings; build and `scripts/check-dist.py` clean (101 files). The verifier read `DESIGN.md`
+  revision 6 against `tokens.css`, the frame and the removed onboarding and found one mismatch,
+  the unused `.type-nav` class, fixed in `astromech-2t6u`. `TOKENS_EXEMPT` is unchanged and
+  `PAGE_SIZING_EXEMPT` has one file fewer.
+- **rust-loadout-swaps-and-scale: met.** `cargo fmt`, `clippy -D warnings`, `check-deps.py` and
+  `cargo deny check` clean; `cargo test --workspace` 1507 passed, 0 failed, 3 ignored (all
+  three predate the mission). The verifier read the tests that prove each clause
+  (`crates/astromech-ship/tests/coriolis.rs`, `crates/astromech-engineering/tests/swaps.rs`,
+  `plan.rs`, `fleet.rs`) and the text-size migration in `app/src/lib/scale.svelte.ts`.
+- **no-wizard-direct-settings: met.** The verifier read the code path for each clause.
+  `scripts/onboarding_smoke.py` passed live on Windows on assembled `main` in release run
+  51925025945 (`479f3a7c`): fresh install, set up in `Settings`, verified gear-down, and the
+  upgrade job. It also passed in runs 51902150563 and 51910024927.
+- **browser-and-journey-suites: met.** `pnpm --dir app test` 113 files, 1024 passed;
+  `tsc -p journeys` exit 0; journeys 10 of 10 on the real headless core.
+- **docs-ci-and-visual-verification: met.** `check-guide.py` 23 pages, 0 problems. 88 final
+  captures in `docs/design/revision-6/final/` (eleven views, four sizes, 100% and 130%), each
+  checked by script and by eye in `astromech-iqnh`; the verifier opened 14 of them. Windows CI
+  on `main` is green at `943d7b33`: CI 51927785250 (Linux and Windows) and App window cost
+  51927785219. Three goal-only walkthroughs by fresh agents that saw neither the brief nor the
+  code: the first managed nine of ten goals, and the third managed all of them at 3840x2160,
+  875x971 and 1920x1080 after the fixes.
+- **not-proven-at-close: left for Sumeet**, as the mission says: calibration with a real
+  microphone, and how the window sits beside Elite on the 4K monitor. Add to those: whether the
+  drawer over the page is right on the two screens, and the toast's `aria-atomic="false"` with
+  a real screen reader.
+
+### What was found and fixed on the way
+
+- The toast lost `role="status"` in `astromech-r7l5`, which broke a journey on `main` unseen
+  until CI ran (`astromech-7bo7`). Every later brief required the whole journey suite.
+- No module name ever showed a weapon's mount (`astromech-12xl`), and 22 standard modules were
+  named after a rare variant (`astromech-iqnh`).
+- The calculated jump range was 0.01 to 0.08 ly under the game's, and the route form had its
+  own formula that ignored tank size; all ranges now come from one set of functions matched to
+  real `Loadout` events (`astromech-iqnh`).
+- The quest refresh on every page cost the core 6.30% of one CPU with two active loadouts and
+  1,500 journals; it is 2.90% after asking one cheap question first (`astromech-iqnh`).
+- `scripts/upgrade_smoke.py` failed once on `main` because it looked for the window once while
+  the core says `open` from the moment the shell starts; both smoke scripts now wait.
+
+### Not done, and where it is filed
+
+- Hull bay sizes: `ships.json` has none, so only life support, sensors and sized slots are
+  capped, and the module picker offers some modules a hull can't take (out of scope; ruling in
+  `notes.md`).
+- `astromech-49n8` (high): each material picked up makes the core reread every journal while a
+  loadout is active.
+- `astromech-4y4n` (medium): Docked Station's red "Could not compare the market" before the
+  market is opened, and "This station has no market" where the journal named no services.
+- `astromech-ipz0` (low): a test that keeps the 22 module names right.
+- `astromech-fui4` (low): the sample Asp's range in the route worlds.
+- The tray popover still says "Finish setup" (in `astromech-hud`, out of scope).
+
+### How the reviews went
+
+Seven items were reviewed in nine rounds by Gemini 4 Neon; Opus 5.6 implemented. Five items
+took one round, `astromech-12xl` and `astromech-iqnh` two. A round took 5 to 10 minutes from
+submit to verdict. Neither second round raised a new finding. Four conditional fixes grew past
+what their reviewer saw and merged without a further round (`notes.md` names the commits), and
+`astromech-7bo7` and `astromech-2t6u` merged with no review. The last fresh read of the
+assembled result was the closing verifier's.
 
 ## Plan responses
 
