@@ -6,10 +6,10 @@ title: 'Voice: T0, lookup and unavailable phrases below 95% on the synthetic eva
 status: ready
 mission: null
 labels:
-- needs-human
 - size-s
 priority: medium
-blocked_by: []
+blocked_by:
+- astromech-cgrw
 implementers: []
 ready:
   by: conversion
