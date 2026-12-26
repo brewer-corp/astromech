@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-r7l5
 title: Update DESIGN.md, tokens, text scale, shared UI primitives, and right Inspector Drawers
-status: in_review
+status: approved
 mission: astromech-wrqb
 labels: []
 priority: high
