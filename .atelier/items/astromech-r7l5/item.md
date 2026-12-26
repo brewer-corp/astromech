@@ -154,3 +154,4 @@ The Rust checks ran before `386da69d` was committed, and no file under `crates/`
 ### Responses
 
 - 1-cvqc.1: fixed in c339d440eca9c74411f2c5104bc8fd92a51cdecc
+- 1-cvqc.2: fixed in c339d440eca9c74411f2c5104bc8fd92a51cdecc
