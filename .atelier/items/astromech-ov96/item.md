@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-ov96
 title: 'cargo-deny fails every PR: bundled SQLite in libsqlite3-sys 0.38.2 has RUSTSEC-2026-0459'
-status: ready
+status: done
 mission: null
 labels:
 - size-s
@@ -31,3 +31,7 @@ CI's cargo-deny step passes again. Since the advisory RUSTSEC-2026-0459 (CVE-202
 ## Context
 
 Exposure is low: only a process that opens a database and -wal a less trusted party wrote is affected, and astromech opens its own files. The check failing on every PR is the cost. If no rusqlite release takes the fixed libsqlite3-sys yet, a dated ignore in deny.toml with this issue's id is the stopgap, decided by whoever picks this up.
+
+## Report
+
+Done by d5276fdd (astromech-9uj3): rusqlite 0.43.0 resolves libsqlite3-sys 0.40.0, above the 0.39.0 asked for, and deny.toml has no ignore for RUSTSEC-2026-0459. cargo-deny, clippy and the workspace tests pass on main in CI run 51909873572. The ignores for chrono and chrono-tz added in the same change are other advisories, tracked in astromech-y374.
