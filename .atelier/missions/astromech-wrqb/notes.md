@@ -90,3 +90,23 @@ Added what the lead carried from earlier items (Fleet card width at 875 px, a ra
 Materials, the once-a-second quest refresh to be measured, drawer overlap in narrow windows),
 the Windows smoke run on assembled `main`, and who starts the fresh walkthrough agent. Settled
 the six deferred findings that were in fact fixed before their items merged.
+
+## 2026-12-26: astromech-iqnh, the inspector drawer over the page (two walkthroughs)
+
+Both goal-only walkthroughs called it blocking that an open inspector drawer covers the columns
+beside it (Engineers at 1920x1080, Materials at 875x971 and the fifth grade at 1920x1080), and
+that a tile under it cannot be clicked until the drawer is closed. Ruled twice that it stays:
+`design.md` chose a drawer over the page "instead of squeezing the main view in half", and
+DESIGN.md's Inspector drawer section says it lies over the last columns where there is no room.
+What was fixed is that the selected item itself never sits under the drawer. The cost that
+remains, one × or Escape before picking a covered tile, is named to Sumeet in the Result as his
+to judge on his own screens.
+
+## 2026-12-26: astromech-iqnh, review 1-rnoy and the second walkthrough
+
+Review round 1 was conditional on a crash (two same-named ships at one engineer); the lead
+checked both findings and had the deferred one fixed too. The second walkthrough confirmed five
+of the first one's eight findings fixed and left Fleet's shorter quest line and three jump-range
+figures; those went back to the implementer with a second review round, since they are new
+judgment. "This station has no market" where the journal named no services went to
+astromech-4y4n.
