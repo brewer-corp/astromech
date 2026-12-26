@@ -92,3 +92,4 @@ The mission lead may refine item checklists as earlier items land, adjust CSS to
 - 1-zd4k.2: fixed in a44ce88396ab02ea8d3ee89f15a89aee8c9705b7
 - 1-zd4k.3: fixed in a44ce88396ab02ea8d3ee89f15a89aee8c9705b7
 - 1-zd4k.4: fixed in a44ce88396ab02ea8d3ee89f15a89aee8c9705b7
+- 1-zd4k.5: fixed in a44ce88396ab02ea8d3ee89f15a89aee8c9705b7
