@@ -123,8 +123,9 @@ ships' plans against one inventory. No page uses either yet (`astromech-ez6p`, `
 - When the same module model is already fitted, a copy found by its `StorageSlot` counts as still to
   fit. One that only looks the same (slot gone, or stored since the last `StoredModules`) counts as
   done if the fitted module has at least its engineering, so crafted grades are never wiped.
-- Core and military slots don't name their size. Their limit is the largest class the ship's
-  journal has shown there, so an upsize is refused if the journal only ever saw a smaller module.
+- Core and military slots don't name their size and there is no hull bay data, so an oversize
+  module there is not caught, except in life support and sensors, which are always full size. The
+  deferred `ships.json` bay templates would supply the sizes.
 - A module that is the wrong kind for the slot, or another hull's armour, is ignored with a note,
   like an oversized one.
 
@@ -139,8 +140,8 @@ ships' plans against one inventory. No page uses either yet (`astromech-ez6p`, `
   fixtures holding a fleet, regenerated from the core (about 8,900 generated lines).
 
 **Checks**, all on this machine: `cargo fmt --all -- --check`; `cargo clippy --workspace
---all-targets --locked -- -D warnings`; `cargo test --workspace --locked` (1500 passed, 0 failed, 3
+--all-targets --locked -- -D warnings`; `cargo test --workspace --locked` (1501 passed, 0 failed, 3
 ignored); `check-deps.py`; `cargo deny check`; `check-guide.py`; `pnpm --dir app check` (0 errors),
-`lint` and `test` (930 passed). The new tests are `crates/astromech-engineering/tests/swaps.rs` and
+`lint` and `test` (932 passed). The new tests are `crates/astromech-engineering/tests/swaps.rs` and
 the last three in `crates/astromech-ship/tests/coriolis.rs`. Not run: the Windows-only features and
 the journeys, which the item doesn't list.

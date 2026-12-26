@@ -124,7 +124,8 @@ export function dropShoppingList(shipId: number): void {
 }
 
 const targetKey = (t: Target) => [t.slot, t.blueprint, t.grade, t.experimental ?? ""].join("|");
-const swapKey = (s: ModuleSwap) => [s.slot, s.item ?? "", s.stored?.storage_slot ?? "", s.stored?.key ?? ""].join("|");
+const swapKey = ({ slot, item, stored: s }: ModuleSwap) =>
+  JSON.stringify([slot, item, s ? [s.storage_slot, s.key, s.system, s.blueprint, s.grade] : null]);
 
 /** The same keys, in any order. */
 function sameKeys(a: string[], b: string[]): boolean {

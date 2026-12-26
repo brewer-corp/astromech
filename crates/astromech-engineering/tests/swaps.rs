@@ -287,6 +287,28 @@ fn a_stripped_slot_costs_nothing_and_can_be_filled_again() {
     assert_eq!((states(&r), r.targets[0].module.as_str()), (vec![SwapState::Buy], "3C Beam Laser"));
 }
 
+/// The journal never gives the size of a core or military bay, and most take a smaller module than
+/// they could, so what has been fitted there is no limit.
+#[test]
+fn a_smaller_module_can_be_sized_up_where_the_slot_names_no_size() {
+    let mut b = FleetBuilder::default();
+    let l = astromech_journal::parse_line(
+        r#"{"timestamp":"2026-10-16T09:00:00Z","event":"Loadout","Ship":"anaconda","ShipID":3,"Modules":[{"Slot":"PowerPlant","Item":"int_powerplant_size5_class5"},{"Slot":"LifeSupport","Item":"int_lifesupport_size5_class2"},{"Slot":"Radar","Item":"int_sensors_size8_class2"},{"Slot":"Military01","Item":"int_hullreinforcement_size4_class2"}]}"#,
+    )
+    .unwrap();
+    b.apply(&l.timestamp, &l.event);
+    let fleet = b.build("test");
+    let swaps = vec![
+        buy("PowerPlant", "int_powerplant_size8_class5"),
+        buy("Military01", "int_hullreinforcement_size5_class2"),
+        // The game never lets these two be smaller than their bay, so the fitted size is the limit.
+        buy("LifeSupport", "int_lifesupport_size6_class2"),
+        buy("Radar", "int_sensors_size7_class2"),
+    ];
+    let r = cost(&fleet, &plan(3, vec![], swaps));
+    assert_eq!(states(&r), [SwapState::Buy, SwapState::Buy, SwapState::Ignored, SwapState::Buy], "{:?}", r.swaps);
+}
+
 #[test]
 fn swaps_that_cannot_be_done_change_nothing_and_say_why() {
     let fleet = fleet_after(&[]);
@@ -295,9 +317,9 @@ fn swaps_that_cannot_be_done_change_nothing_and_say_why() {
     let bad = [
         buy("HugeHardpoint9", "hpt_beamlaser_fixed_huge"), // no such slot
         strip("Slot09_Size1"),
-        buy("FrameShiftDrive", "int_hyperdrive_size6_class5"), // bigger than any drive it has had
-        buy("PowerPlant", "int_hyperdrive_size5_class5"),      // another kind of module
-        buy("Armour", "python_armour_grade3"),                 // another hull's
+        buy("Slot01_Size6", "int_shieldgenerator_size7_class5"), // bigger than the slot
+        buy("FrameShiftDrive", "int_powerplant_size5_class5"),   // another kind of module
+        buy("Armour", "python_armour_grade3"),                   // another hull's
         buy("TinyHardpoint1", "hpt_beamlaser_fixed_small"),
     ];
     let p = plan(7, vec![target("FrameShiftDrive", "FSD_LongRange", 5, None)], bad.to_vec());
@@ -305,11 +327,11 @@ fn swaps_that_cannot_be_done_change_nothing_and_say_why() {
     assert!(r.swaps.iter().all(|s| s.state == SwapState::Ignored && s.note.is_some()), "{:?}", r.swaps);
     assert_eq!(
         r.swaps[2].note.as_deref(),
-        Some("6A Frame Shift Drive is too big for Frame shift drive: it takes class 5.")
+        Some("7A Shield Generator is too big for Optional 1 (size 6): it takes class 6.")
     );
     assert_eq!(refit(krait, &p.swaps, &[]).ship, *krait);
     assert_eq!(r.targets[0].steps[0], (3, 3), "costed on the fitted drive");
-    assert!(r.targets[0].note.as_deref().unwrap().contains("too big"));
+    assert!(r.targets[0].note.as_deref().unwrap().contains("doesn't go in"));
     // Two swaps of one slot: the later one counts.
     let twice = [buy("PowerPlant", "int_powerplant_size2_class1"), buy("powerplant", &slot("PowerPlant"))];
     let done = refit(krait, &twice, &[]);

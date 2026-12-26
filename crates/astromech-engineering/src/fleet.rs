@@ -73,8 +73,8 @@ pub struct Ship {
 #[derive(Debug, Clone, PartialEq)]
 pub struct KnownSlot {
     pub slot: String,
-    /// The largest module class seen in it. Core slots don't name their size, and a ship is sold
-    /// with full-size core modules, so this is their size once the journal has the purchase.
+    /// The largest module class seen in it: no more than a lower bound on the slot's size, unless
+    /// it can't take a smaller module.
     pub class: Option<u8>,
 }
 

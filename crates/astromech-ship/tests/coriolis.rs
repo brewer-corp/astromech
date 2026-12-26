@@ -884,6 +884,10 @@ fn swapped_and_stripped_slots_match_a_loadout_fitted_that_way() {
         ("krait_mkii_combat", "Slot01_Size6", "int_shieldgenerator_size6_class3_fast"),
         ("krait_mkii_combat", "Slot02_Size6", "int_fueltank_size6_class3"),
         ("anaconda_explorer", "FrameShiftDrive", "int_hyperdrive_overcharge_size6_class5"),
+        // Its core modules are smaller than their bays: they can be sized up again.
+        ("anaconda_explorer", "PowerPlant", "int_powerplant_size8_class5"),
+        ("anaconda_explorer", "MainEngines", "int_engine_size7_class5"),
+        ("anaconda_explorer", "PowerDistributor", "int_powerdistributor_size8_class5"),
         // Every stat of this one is in the journal's Modifiers, which must not outlive the module.
         ("fer_de_lance_modifiers", "TinyHardpoint1", "hpt_heatsinklauncher_turret_tiny"),
         ("fer_de_lance_modifiers", "Armour", "ferdelance_armour_grade3"),

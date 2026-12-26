@@ -542,6 +542,11 @@ fn module_name(item: &str) -> String {
 
 /// Why `item` can't go in `slot`, if it can't. A module the catalogue doesn't have is let
 /// through, and the ship's stats then list it as unresolved.
+///
+/// The size of a core or military bay is not checked, except for life support and sensors: the
+/// journal doesn't give it, `ships.json` has no bays (generating them is a deferred catalogue
+/// item), and these take smaller modules, so the fitted one says only what the bay takes at least.
+/// An oversize module there gives stats the ship can't reach; refusing it would block a real one.
 fn misfit(ship: &Ship, slot: &KnownSlot, item: &str) -> Option<String> {
     let bay = bay(&slot.slot)?;
     if let Some(info) = data::module(item) {
@@ -563,7 +568,9 @@ fn misfit(ship: &Ship, slot: &KnownSlot, item: &str) -> Option<String> {
         Bay::Armour => None,
         Bay::Utility => Some(0),
         Bay::Weapon(size) | Bay::Internal(Some(size)) => Some(size),
-        Bay::Core(_) | Bay::Internal(None) => slot.class,
+        // The game fits these two only at the bay's own size.
+        Bay::Core("ls" | "s") => slot.class,
+        Bay::Core(_) | Bay::Internal(None) => None,
     };
     let (most, class) = most.zip(data::module_class(item))?;
     (class > most)
