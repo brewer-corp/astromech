@@ -26,7 +26,7 @@
 //! DPS to 0.1, distributor values to 0.1 and time to drain to the second.
 #![allow(clippy::disallowed_methods)] // tests are exempt for now (astromech-c7lc)
 
-use astromech_engineering::{planned_modules, FleetBuilder, Target};
+use astromech_engineering::{planned_modules, FleetBuilder, ModuleSwap, Plan, Rolls, Target};
 use astromech_journal::{parse_line, JournalEvent, ModuleSnap};
 use astromech_ship::{compare, headlines, stats, Compared, ShipStats};
 
@@ -150,7 +150,10 @@ fn check_plan(fixture: &str, variant: &str, targets: &[(&str, &str, &str)], expe
     let mut fleet = FleetBuilder::default();
     let l = parse_line(&line(fixture)).unwrap();
     fleet.apply(&l.timestamp, &l.event);
-    let Compared::Stats(c) = compare(&fleet.build("test").ships[0], &targets).unwrap() else { panic!("hull unknown") };
+    let plan = Plan { ship_id: 1, targets, rolls: Rolls::default(), swaps: vec![] };
+    let Compared::Stats(c) = compare(&fleet.build("test").ships[0], &plan, &[]).unwrap() else {
+        panic!("hull unknown")
+    };
     assert_eq!(c.current.stats, stats(&ship, &base).unwrap());
     assert_eq!(c.planned.time_to_drain, c.planned.stats.time_to_drain(4.0));
     check_stats(variant, &c.planned.stats, expected);
@@ -851,4 +854,94 @@ fn the_mk_ii_drive_boosts_six_times() {
     assert_eq!(with_drive("Int_Hyperdrive_Overcharge_Size8_Class5_OverchargeBooster_MkII"), 6, "any case");
     assert_eq!(with_drive("int_hyperdrive_overcharge_size8_class5"), 4);
     assert_eq!(with_drive("Int_Hyperdrive_Size6_Class5"), 4);
+}
+
+/// The fixture's ship through the fleet, as the app has it.
+fn fleet_ship(loadout: &str) -> astromech_engineering::Ship {
+    let mut fleet = FleetBuilder::default();
+    let l = parse_line(loadout).unwrap();
+    fleet.apply(&l.timestamp, &l.event);
+    fleet.build("test").ships.remove(0)
+}
+
+fn swap(slot: &str, item: Option<&str>) -> ModuleSwap {
+    ModuleSwap { slot: slot.into(), item: item.map(Into::into), stored: None }
+}
+
+fn planned(ship: &astromech_engineering::Ship, swaps: Vec<ModuleSwap>) -> ShipStats {
+    let plan = Plan { ship_id: ship.id, targets: vec![], rolls: Rolls::default(), swaps };
+    let Compared::Stats(c) = compare(ship, &plan, &[]).unwrap() else { panic!("hull unknown") };
+    c.planned.stats
+}
+
+/// A swap's stats are those of a journal `Loadout` with the new module fitted (without the old
+/// one's engineering), and a strip's those of one that leaves the slot out.
+#[test]
+fn swapped_and_stripped_slots_match_a_loadout_fitted_that_way() {
+    for (fixture, slot, item) in [
+        ("krait_mkii_combat", "LargeHardpoint1", "hpt_plasmaaccelerator_fixed_large"),
+        ("krait_mkii_combat", "PowerPlant", "int_powerplant_size6_class5"),
+        ("krait_mkii_combat", "Slot01_Size6", "int_shieldgenerator_size6_class3_fast"),
+        ("krait_mkii_combat", "Slot02_Size6", "int_fueltank_size6_class3"),
+        ("anaconda_explorer", "FrameShiftDrive", "int_hyperdrive_overcharge_size6_class5"),
+        // Every stat of this one is in the journal's Modifiers, which must not outlive the module.
+        ("fer_de_lance_modifiers", "TinyHardpoint1", "hpt_heatsinklauncher_turret_tiny"),
+        ("fer_de_lance_modifiers", "Armour", "ferdelance_armour_grade3"),
+    ] {
+        let ship = fleet_ship(&line(fixture));
+        let mut json: serde_json::Value = serde_json::from_str(&line(fixture)).unwrap();
+        let modules = json["Modules"].as_array_mut().unwrap();
+        let m = modules.iter_mut().find(|m| m["Slot"] == slot).unwrap();
+        m["Item"] = item.into();
+        m.as_object_mut().unwrap().remove("Engineering");
+        let fitted = fleet_ship(&json.to_string());
+        let want = stats(&fitted.ship_type, &fitted.loadout).unwrap();
+        assert!(want.unresolved.is_empty(), "{:?}", want.unresolved);
+        assert_eq!(planned(&ship, vec![swap(slot, Some(item))]), want, "{fixture} {slot}");
+        assert_ne!(stats(&ship.ship_type, &ship.loadout).unwrap(), want, "{fixture} {slot} changes something");
+
+        json["Modules"].as_array_mut().unwrap().retain(|m| m["Slot"] != slot);
+        let without = fleet_ship(&json.to_string());
+        let want = stats(&without.ship_type, &without.loadout).unwrap();
+        assert_eq!(planned(&ship, vec![swap(slot, None)]), want, "{fixture} without {slot}");
+    }
+}
+
+/// Each armour a Krait MkII is sold (coriolis-data's bulkheads): hull boost, extra mass, and
+/// explosive, kinetic and thermal resistance.
+#[test]
+fn every_bulkhead_changes_the_hull() {
+    let mut json: serde_json::Value = serde_json::from_str(&line("krait_mkii_combat")).unwrap();
+    // The armour alone, without the fixture's reinforcement packages.
+    json["Modules"].as_array_mut().unwrap().retain(|m| m["Slot"] == "Armour");
+    let ship = fleet_ship(&json.to_string());
+    for (suffix, boost, mass, res) in [
+        ("grade1", 0.8, 0.0, [-0.4, -0.2, 0.0]),
+        ("grade2", 1.52, 36.0, [-0.4, -0.2, 0.0]),
+        ("grade3", 2.5, 67.0, [-0.4, -0.2, 0.0]),
+        ("mirrored", 2.5, 67.0, [-0.5, -0.75, 0.5]),
+        ("reactive", 2.5, 67.0, [0.2, 0.25, -0.4]),
+    ] {
+        // From another alloy: grade 3 is what the fixture has fitted, engineered.
+        let from = if suffix == "grade3" { "grade1" } else { "grade3" };
+        let mut before = ship.clone();
+        before.loadout[0].item = format!("krait_mkii_armour_{from}");
+        before.loadout[0].engineering = None;
+        let s = planned(&before, vec![swap("Armour", Some(&format!("krait_mkii_armour_{suffix}")))]);
+        assert!(s.unresolved.is_empty(), "{suffix}: {:?}", s.unresolved);
+        assert!((s.armour.integrity - 220.0 * (1.0 + boost)).abs() < 1e-9, "{suffix}: {}", s.armour.integrity);
+        assert_eq!(s.unladen_mass, 320.0 + mass, "{suffix}");
+        let got = [s.armour.explosive, s.armour.kinetic, s.armour.thermal];
+        assert!(got.iter().zip(res).all(|(g, w)| (g - w).abs() < 1e-9), "{suffix}: {got:?}");
+    }
+}
+
+/// A module sold under no journal symbol (`outfitting.json` has none for it) is named, not counted.
+#[test]
+fn a_swap_to_an_unknown_module_is_unresolved() {
+    let ship = fleet_ship(&line("krait_mkii_combat"));
+    let s = planned(&ship, vec![swap("Slot03_Size5", Some("extended_cargo_rack_5e"))]);
+    assert_eq!(s.unresolved, ["Slot03_Size5: extended_cargo_rack_5e"]);
+    let empty = planned(&ship, vec![swap("Slot03_Size5", None)]);
+    assert_eq!((s.unladen_mass, s.armour), (empty.unladen_mass, empty.armour));
 }

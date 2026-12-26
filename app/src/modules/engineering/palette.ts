@@ -24,9 +24,11 @@ export default async function entries(): Promise<PaletteItem[]> {
     }
   }
   for (const [key, g] of Object.entries(fleet.groups)) {
+    // The plan is made on the ship's Loadout, in a module's side panel: a group no ship has fitted
+    // has nowhere to open.
     const ship = ships.find((s) => s.modules.some((m) => m.group === key));
-    // The plan is made on the ship's Loadout, in a module's side panel.
-    const route = ship ? `engineering/${ship.id}` : "engineering";
+    if (!ship) continue;
+    const route = `engineering/${ship.id}`;
     for (const b of g.blueprints) items.push({ label: b.name, detail: `Blueprint · ${g.name}`, route, keywords: key });
     for (const x of g.experimentals) items.push({ label: x.name, detail: `Experimental · ${g.name}`, route, keywords: key });
   }

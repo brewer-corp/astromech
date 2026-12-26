@@ -9,6 +9,12 @@ export type Fleet = { source: string, ships: Array<Ship>,
  */
 stored_modules: Array<Stored>, 
 /**
- * Engineering options for every module group on these ships.
+ * Engineering options for every module group that can be engineered, fitted or not: a plan may
+ * swap in a module no ship has yet.
  */
-groups: { [key in string]: GroupOptions }, };
+groups: { [key in string]: GroupOptions }, 
+/**
+ * Module group id in `groups` by journal symbol (lowercase), for every module that can be
+ * engineered.
+ */
+module_groups: { [key in string]: string }, };

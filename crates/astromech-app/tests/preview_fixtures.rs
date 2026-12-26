@@ -143,6 +143,10 @@ fn fixtures() -> BTreeMap<&'static str, Vec<Part>> {
             },
             Part { key: "/plan_input", from: From::Input("the plan the sample's numbers are for") },
             Part { key: "/plan", from: core("engineering", None, "engineering_plan", json!({"plan": "$/plan_input"})) },
+            Part {
+                key: "/plans",
+                from: core("engineering", None, "engineering_plans", json!({"plans": ["$/plan_input"]})),
+            },
             Part { key: "/engineers", from: core("engineering", None, "engineering_engineers", Value::Null) },
             Part { key: "/trip", from: core("engineering", None, "engineering_trip", json!({"plan": "$/plan_input"})) },
         ],

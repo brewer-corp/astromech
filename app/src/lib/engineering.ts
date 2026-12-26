@@ -7,6 +7,7 @@ import type { Engineers } from "./api/types/Engineers";
 import type { Fitted } from "./api/types/Fitted";
 import type { Fleet } from "./api/types/Fleet";
 import type { Headline } from "./api/types/Headline";
+import type { ModuleSwap } from "./api/types/ModuleSwap";
 import type { Plan } from "./api/types/Plan";
 import type { PlanResult } from "./api/types/PlanResult";
 import type { PlanTarget as Target } from "./api/types/PlanTarget";
@@ -26,6 +27,8 @@ export type { Stored as StoredModule } from "./api/types/Stored";
 export type { Fleet } from "./api/types/Fleet";
 export type { PlanTarget as Target } from "./api/types/PlanTarget";
 export type { Plan } from "./api/types/Plan";
+export type { ModuleSwap } from "./api/types/ModuleSwap";
+export type { CombinedPlanResult } from "./api/types/CombinedPlanResult";
 export type { Rolls } from "./api/types/Rolls";
 export type { TargetCost } from "./api/types/TargetCost";
 export type { MatLine } from "./api/types/MatLine";
@@ -121,12 +124,21 @@ export function dropShoppingList(shipId: number): void {
 }
 
 const targetKey = (t: Target) => [t.slot, t.blueprint, t.grade, t.experimental ?? ""].join("|");
+const swapKey = (s: ModuleSwap) => [s.slot, s.item ?? "", s.stored?.storage_slot ?? "", s.stored?.key ?? ""].join("|");
 
-/** Same ship and the same targets, in any order. */
+/** The same keys, in any order. */
+function sameKeys(a: string[], b: string[]): boolean {
+  const sorted = [...b].sort();
+  return a.length === b.length && [...a].sort().every((k, i) => k === sorted[i]);
+}
+
+/** Same ship and the same targets and module swaps, in any order. */
 export function samePlan(a: Plan, b: Plan): boolean {
-  const ka = a.targets.map(targetKey).sort();
-  const kb = b.targets.map(targetKey).sort();
-  return a.ship_id === b.ship_id && ka.length === kb.length && ka.every((k, i) => k === kb[i]);
+  return (
+    a.ship_id === b.ship_id &&
+    sameKeys(a.targets.map(targetKey), b.targets.map(targetKey)) &&
+    sameKeys((a.swaps ?? []).map(swapKey), (b.swaps ?? []).map(swapKey))
+  );
 }
 
 /** Current and planned stats. In the browser preview only the sample's precomputed plans have

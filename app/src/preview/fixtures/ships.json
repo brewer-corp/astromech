@@ -842,6 +842,97 @@
   ],
   "fleet": {
     "groups": {
+      "advmc": {
+        "blueprints": [
+          {
+            "id": "MC_Overcharged",
+            "max_grade": 5,
+            "name": "Overcharged"
+          },
+          {
+            "id": "Weapon_Efficient",
+            "max_grade": 5,
+            "name": "Efficient"
+          },
+          {
+            "id": "Weapon_HighCapacity",
+            "max_grade": 5,
+            "name": "High capacity"
+          },
+          {
+            "id": "Weapon_LightWeight",
+            "max_grade": 5,
+            "name": "Lightweight"
+          },
+          {
+            "id": "Weapon_LongRange",
+            "max_grade": 5,
+            "name": "Long range"
+          },
+          {
+            "id": "Weapon_RapidFire",
+            "max_grade": 5,
+            "name": "Rapid fire"
+          },
+          {
+            "id": "Weapon_ShortRange",
+            "max_grade": 5,
+            "name": "Short range"
+          },
+          {
+            "id": "Weapon_Sturdy",
+            "max_grade": 5,
+            "name": "Sturdy"
+          }
+        ],
+        "experimentals": [
+          {
+            "id": "special_auto_loader",
+            "name": "Auto loader"
+          },
+          {
+            "id": "special_corrosive_shell",
+            "name": "Corrosive shell"
+          },
+          {
+            "id": "special_emissive_munitions",
+            "name": "Emissive munitions"
+          },
+          {
+            "id": "special_incendiary_rounds",
+            "name": "Incendiary rounds"
+          },
+          {
+            "id": "special_smart_rounds",
+            "name": "Smart rounds"
+          },
+          {
+            "id": "special_thermalshock",
+            "name": "Thermal shock"
+          },
+          {
+            "id": "special_weapon_damage",
+            "name": "Oversized"
+          },
+          {
+            "id": "special_weapon_efficient",
+            "name": "Flow Control"
+          },
+          {
+            "id": "special_weapon_rateoffire",
+            "name": "Multi-servos"
+          },
+          {
+            "id": "special_weapon_toughened",
+            "name": "Double Braced"
+          },
+          {
+            "id": "special_weapon_lightweight",
+            "name": "Stripped Down"
+          }
+        ],
+        "name": "Advanced Multi-Cannon"
+      },
       "am": {
         "blueprints": [
           {
@@ -852,6 +943,32 @@
         ],
         "experimentals": [],
         "name": "Auto Field-Maintenance Unit"
+      },
+      "amr": {
+        "blueprints": [
+          {
+            "id": "Weapon_HighCapacity",
+            "max_grade": 5,
+            "name": "High capacity"
+          },
+          {
+            "id": "Weapon_LightWeight",
+            "max_grade": 5,
+            "name": "Lightweight"
+          },
+          {
+            "id": "Weapon_RapidFire",
+            "max_grade": 5,
+            "name": "Rapid fire"
+          },
+          {
+            "id": "Weapon_Sturdy",
+            "max_grade": 5,
+            "name": "Sturdy"
+          }
+        ],
+        "experimentals": [],
+        "name": "Advanced Missile Rack"
       },
       "bh": {
         "blueprints": [
@@ -974,6 +1091,203 @@
         ],
         "name": "Beam Laser"
       },
+      "bsg": {
+        "blueprints": [
+          {
+            "id": "ShieldGenerator_Kinetic",
+            "max_grade": 5,
+            "name": "Kinetic resistant"
+          },
+          {
+            "id": "ShieldGenerator_Optimised",
+            "max_grade": 5,
+            "name": "Enhanced low power"
+          },
+          {
+            "id": "ShieldGenerator_Reinforced",
+            "max_grade": 5,
+            "name": "Reinforced"
+          },
+          {
+            "id": "ShieldGenerator_Thermic",
+            "max_grade": 5,
+            "name": "Thermal resistant"
+          }
+        ],
+        "experimentals": [
+          {
+            "id": "special_shield_regenerative",
+            "name": "Fast Charge"
+          },
+          {
+            "id": "special_shield_resistive",
+            "name": "Multi-weave"
+          },
+          {
+            "id": "special_shield_health",
+            "name": "Hi-Cap"
+          },
+          {
+            "id": "special_shield_efficient",
+            "name": "Lo-draw"
+          },
+          {
+            "id": "special_shield_thermic",
+            "name": "Thermo Block"
+          },
+          {
+            "id": "special_shield_kinetic",
+            "name": "Force Block"
+          },
+          {
+            "id": "special_shield_toughened",
+            "name": "Double Braced"
+          },
+          {
+            "id": "special_shield_lightweight",
+            "name": "Stripped Down"
+          }
+        ],
+        "name": "Bi-Weave Shield Generator"
+      },
+      "c": {
+        "blueprints": [
+          {
+            "id": "Weapon_Efficient",
+            "max_grade": 5,
+            "name": "Efficient"
+          },
+          {
+            "id": "Weapon_HighCapacity",
+            "max_grade": 5,
+            "name": "High capacity"
+          },
+          {
+            "id": "Weapon_LightWeight",
+            "max_grade": 5,
+            "name": "Lightweight"
+          },
+          {
+            "id": "Weapon_LongRange",
+            "max_grade": 5,
+            "name": "Long range"
+          },
+          {
+            "id": "Weapon_Overcharged",
+            "max_grade": 5,
+            "name": "Overcharged"
+          },
+          {
+            "id": "Weapon_RapidFire",
+            "max_grade": 5,
+            "name": "Rapid fire"
+          },
+          {
+            "id": "Weapon_ShortRange",
+            "max_grade": 5,
+            "name": "Short range"
+          },
+          {
+            "id": "Weapon_Sturdy",
+            "max_grade": 5,
+            "name": "Sturdy"
+          }
+        ],
+        "experimentals": [
+          {
+            "id": "special_auto_loader",
+            "name": "Auto loader"
+          },
+          {
+            "id": "special_dispersal_field",
+            "name": "Dispersal field"
+          },
+          {
+            "id": "special_smart_rounds",
+            "name": "Smart rounds"
+          },
+          {
+            "id": "special_force_shell",
+            "name": "Force shell"
+          },
+          {
+            "id": "special_high_yield_shell",
+            "name": "High yield shell"
+          },
+          {
+            "id": "special_thermal_cascade",
+            "name": "Thermal cascade"
+          },
+          {
+            "id": "special_weapon_damage",
+            "name": "Oversized"
+          },
+          {
+            "id": "special_weapon_efficient",
+            "name": "Flow Control"
+          },
+          {
+            "id": "special_weapon_rateoffire",
+            "name": "Multi-servos"
+          },
+          {
+            "id": "special_weapon_toughened",
+            "name": "Double Braced"
+          },
+          {
+            "id": "special_weapon_lightweight",
+            "name": "Stripped Down"
+          }
+        ],
+        "name": "Cannon"
+      },
+      "cc": {
+        "blueprints": [
+          {
+            "id": "CollectionLimpet_LightWeight",
+            "max_grade": 5,
+            "name": "Lightweight"
+          },
+          {
+            "id": "CollectionLimpet_Reinforced",
+            "max_grade": 5,
+            "name": "Reinforced"
+          },
+          {
+            "id": "CollectionLimpet_Shielded",
+            "max_grade": 5,
+            "name": "Shielded"
+          }
+        ],
+        "experimentals": [],
+        "name": "Collector Limpet Controller"
+      },
+      "ch": {
+        "blueprints": [
+          {
+            "id": "Misc_ChaffCapacity",
+            "max_grade": 1,
+            "name": "Ammo capacity"
+          },
+          {
+            "id": "Misc_LightWeight",
+            "max_grade": 5,
+            "name": "Lightweight"
+          },
+          {
+            "id": "Misc_Reinforced",
+            "max_grade": 5,
+            "name": "Reinforced"
+          },
+          {
+            "id": "Misc_Shielded",
+            "max_grade": 5,
+            "name": "Shielded"
+          }
+        ],
+        "experimentals": [],
+        "name": "Chaff Launcher"
+      },
       "cr": {
         "blueprints": [
           {
@@ -984,6 +1298,171 @@
         ],
         "experimentals": [],
         "name": "Cargo Rack"
+      },
+      "cs": {
+        "blueprints": [
+          {
+            "id": "Misc_LightWeight",
+            "max_grade": 5,
+            "name": "Lightweight"
+          },
+          {
+            "id": "Misc_Reinforced",
+            "max_grade": 5,
+            "name": "Reinforced"
+          },
+          {
+            "id": "Misc_Shielded",
+            "max_grade": 5,
+            "name": "Shielded"
+          },
+          {
+            "id": "Scanner_LongRange",
+            "max_grade": 5,
+            "name": "Long range"
+          },
+          {
+            "id": "Scanner_WideAngle",
+            "max_grade": 5,
+            "name": "Wide angle"
+          },
+          {
+            "id": "Sensor_FastScan",
+            "max_grade": 5,
+            "name": "Fast scan"
+          }
+        ],
+        "experimentals": [],
+        "name": "Cargo Scanner"
+      },
+      "csl": {
+        "blueprints": [
+          {
+            "id": "Misc_HeatSinkCapacity",
+            "max_grade": 1,
+            "name": "Ammo capacity"
+          },
+          {
+            "id": "Misc_LightWeight",
+            "max_grade": 5,
+            "name": "Lightweight"
+          },
+          {
+            "id": "Misc_Reinforced",
+            "max_grade": 5,
+            "name": "Reinforced"
+          },
+          {
+            "id": "Misc_Shielded",
+            "max_grade": 5,
+            "name": "Shielded"
+          }
+        ],
+        "experimentals": [],
+        "name": "Caustic Sink Launcher"
+      },
+      "ec": {
+        "blueprints": [
+          {
+            "id": "Misc_LightWeight",
+            "max_grade": 5,
+            "name": "Lightweight"
+          },
+          {
+            "id": "Misc_Reinforced",
+            "max_grade": 5,
+            "name": "Reinforced"
+          },
+          {
+            "id": "Misc_Shielded",
+            "max_grade": 5,
+            "name": "Shielded"
+          }
+        ],
+        "experimentals": [],
+        "name": "Electronic Countermeasure"
+      },
+      "fc": {
+        "blueprints": [
+          {
+            "id": "Weapon_DoubleShot",
+            "max_grade": 5,
+            "name": "Double shot"
+          },
+          {
+            "id": "Weapon_Efficient",
+            "max_grade": 5,
+            "name": "Efficient"
+          },
+          {
+            "id": "Weapon_HighCapacity",
+            "max_grade": 5,
+            "name": "High capacity"
+          },
+          {
+            "id": "Weapon_LightWeight",
+            "max_grade": 5,
+            "name": "Lightweight"
+          },
+          {
+            "id": "Weapon_Overcharged",
+            "max_grade": 5,
+            "name": "Overcharged"
+          },
+          {
+            "id": "Weapon_RapidFire",
+            "max_grade": 5,
+            "name": "Rapid fire"
+          },
+          {
+            "id": "Weapon_Sturdy",
+            "max_grade": 5,
+            "name": "Sturdy"
+          }
+        ],
+        "experimentals": [
+          {
+            "id": "special_corrosive_shell",
+            "name": "Corrosive shell"
+          },
+          {
+            "id": "special_blinding_shell",
+            "name": "Dazzle shell"
+          },
+          {
+            "id": "special_incendiary_rounds",
+            "name": "Incendiary rounds"
+          },
+          {
+            "id": "special_drag_munitions",
+            "name": "Drag munitions"
+          },
+          {
+            "id": "special_screening_shell",
+            "name": "Screening shell"
+          },
+          {
+            "id": "special_weapon_damage",
+            "name": "Oversized"
+          },
+          {
+            "id": "special_weapon_efficient",
+            "name": "Flow Control"
+          },
+          {
+            "id": "special_weapon_rateoffire",
+            "name": "Multi-servos"
+          },
+          {
+            "id": "special_weapon_toughened",
+            "name": "Double Braced"
+          },
+          {
+            "id": "special_weapon_lightweight",
+            "name": "Stripped Down"
+          }
+        ],
+        "name": "Fragment Cannon"
       },
       "fi": {
         "blueprints": [
@@ -1054,6 +1533,48 @@
         ],
         "name": "Frame Shift Drive"
       },
+      "fx": {
+        "blueprints": [
+          {
+            "id": "FuelTransferLimpet_LightWeight",
+            "max_grade": 5,
+            "name": "Lightweight"
+          },
+          {
+            "id": "FuelTransferLimpet_Reinforced",
+            "max_grade": 5,
+            "name": "Reinforced"
+          },
+          {
+            "id": "FuelTransferLimpet_Shielded",
+            "max_grade": 5,
+            "name": "Shielded"
+          }
+        ],
+        "experimentals": [],
+        "name": "Fuel Transfer Limpet Controller"
+      },
+      "hb": {
+        "blueprints": [
+          {
+            "id": "HatchBreakerLimpet_LightWeight",
+            "max_grade": 5,
+            "name": "Lightweight"
+          },
+          {
+            "id": "HatchBreakerLimpet_Reinforced",
+            "max_grade": 5,
+            "name": "Reinforced"
+          },
+          {
+            "id": "HatchBreakerLimpet_Shielded",
+            "max_grade": 5,
+            "name": "Shielded"
+          }
+        ],
+        "experimentals": [],
+        "name": "Hatch Breaker Limpet Controller"
+      },
       "hr": {
         "blueprints": [
           {
@@ -1101,6 +1622,68 @@
           }
         ],
         "name": "Hull Reinforcement Package"
+      },
+      "hs": {
+        "blueprints": [
+          {
+            "id": "Misc_HeatSinkCapacity",
+            "max_grade": 1,
+            "name": "Ammo capacity"
+          },
+          {
+            "id": "Misc_LightWeight",
+            "max_grade": 5,
+            "name": "Lightweight"
+          },
+          {
+            "id": "Misc_Reinforced",
+            "max_grade": 5,
+            "name": "Reinforced"
+          },
+          {
+            "id": "Misc_Shielded",
+            "max_grade": 5,
+            "name": "Shielded"
+          }
+        ],
+        "experimentals": [],
+        "name": "Heat Sink Launcher"
+      },
+      "kw": {
+        "blueprints": [
+          {
+            "id": "Misc_LightWeight",
+            "max_grade": 5,
+            "name": "Lightweight"
+          },
+          {
+            "id": "Misc_Reinforced",
+            "max_grade": 5,
+            "name": "Reinforced"
+          },
+          {
+            "id": "Misc_Shielded",
+            "max_grade": 5,
+            "name": "Shielded"
+          },
+          {
+            "id": "Scanner_LongRange",
+            "max_grade": 5,
+            "name": "Long range"
+          },
+          {
+            "id": "Scanner_WideAngle",
+            "max_grade": 5,
+            "name": "Wide angle"
+          },
+          {
+            "id": "Sensor_FastScan",
+            "max_grade": 5,
+            "name": "Fast scan"
+          }
+        ],
+        "experimentals": [],
+        "name": "Kill Warrant Scanner"
       },
       "ls": {
         "blueprints": [
@@ -1214,6 +1797,215 @@
         ],
         "name": "Multi-Cannon"
       },
+      "mr": {
+        "blueprints": [
+          {
+            "id": "Weapon_HighCapacity",
+            "max_grade": 5,
+            "name": "High capacity"
+          },
+          {
+            "id": "Weapon_LightWeight",
+            "max_grade": 5,
+            "name": "Lightweight"
+          },
+          {
+            "id": "Weapon_RapidFire",
+            "max_grade": 5,
+            "name": "Rapid fire"
+          },
+          {
+            "id": "Weapon_Sturdy",
+            "max_grade": 5,
+            "name": "Sturdy"
+          }
+        ],
+        "experimentals": [],
+        "name": "Missile Rack"
+      },
+      "nl": {
+        "blueprints": [
+          {
+            "id": "Weapon_HighCapacity",
+            "max_grade": 5,
+            "name": "High capacity"
+          },
+          {
+            "id": "Weapon_LightWeight",
+            "max_grade": 5,
+            "name": "Lightweight"
+          },
+          {
+            "id": "Weapon_RapidFire",
+            "max_grade": 5,
+            "name": "Rapid fire"
+          },
+          {
+            "id": "Weapon_Sturdy",
+            "max_grade": 5,
+            "name": "Sturdy"
+          }
+        ],
+        "experimentals": [
+          {
+            "id": "special_ion_disruptor",
+            "name": "Ion disruptor"
+          },
+          {
+            "id": "special_overload_munitions",
+            "name": "Overload munitions"
+          },
+          {
+            "id": "special_radiant_canister",
+            "name": "Radiant Canister"
+          },
+          {
+            "id": "special_reverberating_cascade",
+            "name": "Reverberating cascade"
+          },
+          {
+            "id": "special_shiftlock_canister",
+            "name": "Shift-lock canister"
+          },
+          {
+            "id": "special_emissive_munitions",
+            "name": "Emissive munitions"
+          },
+          {
+            "id": "special_weapon_damage",
+            "name": "Oversized"
+          },
+          {
+            "id": "special_weapon_efficient",
+            "name": "Flow Control"
+          },
+          {
+            "id": "special_weapon_rateoffire",
+            "name": "Multi-servos"
+          },
+          {
+            "id": "special_weapon_toughened",
+            "name": "Double Braced"
+          },
+          {
+            "id": "special_weapon_lightweight",
+            "name": "Stripped Down"
+          }
+        ],
+        "name": "Mine Launcher"
+      },
+      "pa": {
+        "blueprints": [
+          {
+            "id": "Weapon_Efficient",
+            "max_grade": 5,
+            "name": "Efficient"
+          },
+          {
+            "id": "Weapon_Focused",
+            "max_grade": 5,
+            "name": "Focused"
+          },
+          {
+            "id": "Weapon_LightWeight",
+            "max_grade": 5,
+            "name": "Lightweight"
+          },
+          {
+            "id": "Weapon_LongRange",
+            "max_grade": 5,
+            "name": "Long range"
+          },
+          {
+            "id": "Weapon_Overcharged",
+            "max_grade": 5,
+            "name": "Overcharged"
+          },
+          {
+            "id": "Weapon_RapidFire",
+            "max_grade": 5,
+            "name": "Rapid fire"
+          },
+          {
+            "id": "Weapon_ShortRange",
+            "max_grade": 5,
+            "name": "Short range"
+          },
+          {
+            "id": "Weapon_Sturdy",
+            "max_grade": 5,
+            "name": "Sturdy"
+          }
+        ],
+        "experimentals": [
+          {
+            "id": "special_blinding_shell",
+            "name": "Dazzle shell"
+          },
+          {
+            "id": "special_dispersal_field",
+            "name": "Dispersal field"
+          },
+          {
+            "id": "special_phasing_sequence",
+            "name": "Phasing sequence"
+          },
+          {
+            "id": "special_plasma_slug_pa",
+            "name": "Plasma Slug"
+          },
+          {
+            "id": "special_lock_breaker",
+            "name": "Target lock breaker"
+          },
+          {
+            "id": "special_thermal_conduit",
+            "name": "Thermal conduit"
+          },
+          {
+            "id": "special_weapon_damage",
+            "name": "Oversized"
+          },
+          {
+            "id": "special_weapon_efficient",
+            "name": "Flow Control"
+          },
+          {
+            "id": "special_weapon_rateoffire",
+            "name": "Multi-servos"
+          },
+          {
+            "id": "special_weapon_toughened",
+            "name": "Double Braced"
+          },
+          {
+            "id": "special_weapon_lightweight",
+            "name": "Stripped Down"
+          }
+        ],
+        "name": "Plasma Accelerator"
+      },
+      "pc": {
+        "blueprints": [
+          {
+            "id": "ProspectingLimpet_LightWeight",
+            "max_grade": 5,
+            "name": "Lightweight"
+          },
+          {
+            "id": "ProspectingLimpet_Reinforced",
+            "max_grade": 5,
+            "name": "Reinforced"
+          },
+          {
+            "id": "ProspectingLimpet_Shielded",
+            "max_grade": 5,
+            "name": "Shielded"
+          }
+        ],
+        "experimentals": [],
+        "name": "Prospector Limpet Controller"
+      },
       "pd": {
         "blueprints": [
           {
@@ -1271,6 +2063,119 @@
         ],
         "name": "Power Distributor"
       },
+      "pl": {
+        "blueprints": [
+          {
+            "id": "Weapon_Efficient",
+            "max_grade": 5,
+            "name": "Efficient"
+          },
+          {
+            "id": "Weapon_Focused",
+            "max_grade": 5,
+            "name": "Focused"
+          },
+          {
+            "id": "Weapon_LightWeight",
+            "max_grade": 5,
+            "name": "Lightweight"
+          },
+          {
+            "id": "Weapon_LongRange",
+            "max_grade": 5,
+            "name": "Long range"
+          },
+          {
+            "id": "Weapon_Overcharged",
+            "max_grade": 5,
+            "name": "Overcharged"
+          },
+          {
+            "id": "Weapon_RapidFire",
+            "max_grade": 5,
+            "name": "Rapid fire"
+          },
+          {
+            "id": "Weapon_ShortRange",
+            "max_grade": 5,
+            "name": "Short range"
+          },
+          {
+            "id": "Weapon_Sturdy",
+            "max_grade": 5,
+            "name": "Sturdy"
+          }
+        ],
+        "experimentals": [
+          {
+            "id": "special_concordant_sequence",
+            "name": "Concordant sequence"
+          },
+          {
+            "id": "special_emissive_munitions",
+            "name": "Emissive munitions"
+          },
+          {
+            "id": "special_phasing_sequence",
+            "name": "Phasing sequence"
+          },
+          {
+            "id": "special_scramble_spectrum",
+            "name": "Scramble spectrum"
+          },
+          {
+            "id": "special_thermalshock",
+            "name": "Thermal shock"
+          },
+          {
+            "id": "special_weapon_damage",
+            "name": "Oversized"
+          },
+          {
+            "id": "special_weapon_efficient",
+            "name": "Flow Control"
+          },
+          {
+            "id": "special_weapon_rateoffire",
+            "name": "Multi-servos"
+          },
+          {
+            "id": "special_weapon_toughened",
+            "name": "Double Braced"
+          },
+          {
+            "id": "special_weapon_lightweight",
+            "name": "Stripped Down"
+          }
+        ],
+        "name": "Pulse Laser"
+      },
+      "po": {
+        "blueprints": [
+          {
+            "id": "Misc_LightWeight",
+            "max_grade": 5,
+            "name": "Lightweight"
+          },
+          {
+            "id": "Misc_PointDefenseCapacity",
+            "max_grade": 1,
+            "name": "Ammo capacity"
+          },
+          {
+            "id": "Misc_Reinforced",
+            "max_grade": 5,
+            "name": "Reinforced"
+          },
+          {
+            "id": "Misc_Shielded",
+            "max_grade": 5,
+            "name": "Shielded"
+          }
+        ],
+        "experimentals": [],
+        "name": "Point Defence"
+      },
       "pp": {
         "blueprints": [
           {
@@ -1308,6 +2213,140 @@
           }
         ],
         "name": "Power Plant"
+      },
+      "psg": {
+        "blueprints": [
+          {
+            "id": "ShieldGenerator_Kinetic",
+            "max_grade": 5,
+            "name": "Kinetic resistant"
+          },
+          {
+            "id": "ShieldGenerator_Optimised",
+            "max_grade": 5,
+            "name": "Enhanced low power"
+          },
+          {
+            "id": "ShieldGenerator_Reinforced",
+            "max_grade": 5,
+            "name": "Reinforced"
+          },
+          {
+            "id": "ShieldGenerator_Thermic",
+            "max_grade": 5,
+            "name": "Thermal resistant"
+          }
+        ],
+        "experimentals": [
+          {
+            "id": "special_shield_regenerative",
+            "name": "Fast Charge"
+          },
+          {
+            "id": "special_shield_resistive",
+            "name": "Multi-weave"
+          },
+          {
+            "id": "special_shield_health",
+            "name": "Hi-Cap"
+          },
+          {
+            "id": "special_shield_efficient",
+            "name": "Lo-draw"
+          },
+          {
+            "id": "special_shield_thermic",
+            "name": "Thermo Block"
+          },
+          {
+            "id": "special_shield_kinetic",
+            "name": "Force Block"
+          },
+          {
+            "id": "special_shield_toughened",
+            "name": "Double Braced"
+          },
+          {
+            "id": "special_shield_lightweight",
+            "name": "Stripped Down"
+          }
+        ],
+        "name": "Prismatic Shield Generator"
+      },
+      "rf": {
+        "blueprints": [
+          {
+            "id": "Refineries_Shielded",
+            "max_grade": 5,
+            "name": "Shielded"
+          }
+        ],
+        "experimentals": [],
+        "name": "Refinery"
+      },
+      "rg": {
+        "blueprints": [
+          {
+            "id": "Weapon_HighCapacity",
+            "max_grade": 5,
+            "name": "High capacity"
+          },
+          {
+            "id": "Weapon_LightWeight",
+            "max_grade": 5,
+            "name": "Lightweight"
+          },
+          {
+            "id": "Weapon_LongRange",
+            "max_grade": 5,
+            "name": "Long range"
+          },
+          {
+            "id": "Weapon_ShortRange",
+            "max_grade": 5,
+            "name": "Short range"
+          },
+          {
+            "id": "Weapon_Sturdy",
+            "max_grade": 5,
+            "name": "Sturdy"
+          }
+        ],
+        "experimentals": [
+          {
+            "id": "special_feedback_cascade_cooled",
+            "name": "Feedback Cascade"
+          },
+          {
+            "id": "special_plasma_slug_cooled",
+            "name": "Plasma Slug"
+          },
+          {
+            "id": "special_super_penetrator_cooled",
+            "name": "Super Penetrator"
+          },
+          {
+            "id": "special_weapon_damage",
+            "name": "Oversized"
+          },
+          {
+            "id": "special_weapon_efficient",
+            "name": "Flow Control"
+          },
+          {
+            "id": "special_weapon_rateoffire",
+            "name": "Multi-servos"
+          },
+          {
+            "id": "special_weapon_toughened",
+            "name": "Double Braced"
+          },
+          {
+            "id": "special_weapon_lightweight",
+            "name": "Stripped Down"
+          }
+        ],
+        "name": "Rail Gun"
       },
       "s": {
         "blueprints": [
@@ -1386,6 +2425,43 @@
         ],
         "name": "Shield Booster"
       },
+      "scb": {
+        "blueprints": [
+          {
+            "id": "ShieldCellBank_Rapid",
+            "max_grade": 4,
+            "name": "Rapid charge"
+          },
+          {
+            "id": "ShieldCellBank_Specialised",
+            "max_grade": 4,
+            "name": "Specialised"
+          }
+        ],
+        "experimentals": [
+          {
+            "id": "special_shieldcell_gradual",
+            "name": "Recycling Cell"
+          },
+          {
+            "id": "special_shieldcell_oversized",
+            "name": "Boss Cells"
+          },
+          {
+            "id": "special_shieldcell_efficient",
+            "name": "Flow Control"
+          },
+          {
+            "id": "special_shieldcell_toughened",
+            "name": "Double Braced"
+          },
+          {
+            "id": "special_shieldcell_lightweight",
+            "name": "Stripped Down"
+          }
+        ],
+        "name": "Shield Cell Bank"
+      },
       "sg": {
         "blueprints": [
           {
@@ -1445,6 +2521,17 @@
         ],
         "name": "Shield Generator"
       },
+      "ss": {
+        "blueprints": [
+          {
+            "id": "Sensor_Expanded",
+            "max_grade": 5,
+            "name": "Expanded Probe Scanning Radius"
+          }
+        ],
+        "experimentals": [],
+        "name": "Detailed Surface Scanner"
+      },
       "t": {
         "blueprints": [
           {
@@ -1486,6 +2573,59 @@
           }
         ],
         "name": "Thrusters"
+      },
+      "tp": {
+        "blueprints": [
+          {
+            "id": "Weapon_LightWeight",
+            "max_grade": 5,
+            "name": "Lightweight"
+          },
+          {
+            "id": "Weapon_Sturdy",
+            "max_grade": 5,
+            "name": "Sturdy"
+          }
+        ],
+        "experimentals": [
+          {
+            "id": "special_mass_lock_munition",
+            "name": "Mass lock munition"
+          },
+          {
+            "id": "special_penetrator_payload",
+            "name": "Penetrator payload"
+          },
+          {
+            "id": "special_reverberating_cascade",
+            "name": "Reverberating cascade"
+          },
+          {
+            "id": "special_weapon_damage",
+            "name": "Oversized"
+          },
+          {
+            "id": "special_weapon_efficient",
+            "name": "Flow Control"
+          },
+          {
+            "id": "special_weapon_rateoffire",
+            "name": "Multi-servos"
+          },
+          {
+            "id": "special_weapon_toughened",
+            "name": "Double Braced"
+          },
+          {
+            "id": "special_weapon_lightweight",
+            "name": "Stripped Down"
+          },
+          {
+            "id": "special_mass_lock",
+            "name": "Mass Lock Munition"
+          }
+        ],
+        "name": "Torpedo Pylon"
       },
       "ul": {
         "blueprints": [
@@ -1573,7 +2713,1013 @@
           }
         ],
         "name": "Burst Laser"
+      },
+      "ws": {
+        "blueprints": [
+          {
+            "id": "Misc_LightWeight",
+            "max_grade": 5,
+            "name": "Lightweight"
+          },
+          {
+            "id": "Misc_Reinforced",
+            "max_grade": 5,
+            "name": "Reinforced"
+          },
+          {
+            "id": "Misc_Shielded",
+            "max_grade": 5,
+            "name": "Shielded"
+          },
+          {
+            "id": "Scanner_LongRange",
+            "max_grade": 5,
+            "name": "Long range"
+          },
+          {
+            "id": "Scanner_WideAngle",
+            "max_grade": 5,
+            "name": "Wide angle"
+          },
+          {
+            "id": "Sensor_FastScan",
+            "max_grade": 5,
+            "name": "Fast scan"
+          }
+        ],
+        "experimentals": [],
+        "name": "Frame Shift Wake Scanner"
       }
+    },
+    "module_groups": {
+      "adder_armour_grade1": "bh",
+      "adder_armour_grade2": "bh",
+      "adder_armour_grade3": "bh",
+      "adder_armour_mirrored": "bh",
+      "adder_armour_reactive": "bh",
+      "anaconda_armour_grade1": "bh",
+      "anaconda_armour_grade2": "bh",
+      "anaconda_armour_grade3": "bh",
+      "anaconda_armour_mirrored": "bh",
+      "anaconda_armour_reactive": "bh",
+      "asp_armour_grade1": "bh",
+      "asp_armour_grade2": "bh",
+      "asp_armour_grade3": "bh",
+      "asp_armour_mirrored": "bh",
+      "asp_armour_reactive": "bh",
+      "asp_scout_armour_grade1": "bh",
+      "asp_scout_armour_grade2": "bh",
+      "asp_scout_armour_grade3": "bh",
+      "asp_scout_armour_mirrored": "bh",
+      "asp_scout_armour_reactive": "bh",
+      "belugaliner_armour_grade1": "bh",
+      "belugaliner_armour_grade2": "bh",
+      "belugaliner_armour_grade3": "bh",
+      "belugaliner_armour_mirrored": "bh",
+      "belugaliner_armour_reactive": "bh",
+      "cobramkiii_armour_grade1": "bh",
+      "cobramkiii_armour_grade2": "bh",
+      "cobramkiii_armour_grade3": "bh",
+      "cobramkiii_armour_mirrored": "bh",
+      "cobramkiii_armour_reactive": "bh",
+      "cobramkiv_armour_grade1": "bh",
+      "cobramkiv_armour_grade2": "bh",
+      "cobramkiv_armour_grade3": "bh",
+      "cobramkiv_armour_mirrored": "bh",
+      "cobramkiv_armour_reactive": "bh",
+      "cobramkv_armour_grade1": "bh",
+      "cobramkv_armour_grade2": "bh",
+      "cobramkv_armour_grade3": "bh",
+      "cobramkv_armour_mirrored": "bh",
+      "cobramkv_armour_reactive": "bh",
+      "corsair_armour_grade1": "bh",
+      "corsair_armour_grade2": "bh",
+      "corsair_armour_grade3": "bh",
+      "corsair_armour_mirrored": "bh",
+      "corsair_armour_reactive": "bh",
+      "cutter_armour_grade1": "bh",
+      "cutter_armour_grade2": "bh",
+      "cutter_armour_grade3": "bh",
+      "cutter_armour_mirrored": "bh",
+      "cutter_armour_reactive": "bh",
+      "diamondback_armour_grade1": "bh",
+      "diamondback_armour_grade2": "bh",
+      "diamondback_armour_grade3": "bh",
+      "diamondback_armour_mirrored": "bh",
+      "diamondback_armour_reactive": "bh",
+      "diamondbackxl_armour_grade1": "bh",
+      "diamondbackxl_armour_grade2": "bh",
+      "diamondbackxl_armour_grade3": "bh",
+      "diamondbackxl_armour_mirrored": "bh",
+      "diamondbackxl_armour_reactive": "bh",
+      "dolphin_armour_grade1": "bh",
+      "dolphin_armour_grade2": "bh",
+      "dolphin_armour_grade3": "bh",
+      "dolphin_armour_mirrored": "bh",
+      "dolphin_armour_reactive": "bh",
+      "eagle_armour_grade1": "bh",
+      "eagle_armour_grade2": "bh",
+      "eagle_armour_grade3": "bh",
+      "eagle_armour_mirrored": "bh",
+      "eagle_armour_reactive": "bh",
+      "empire_courier_armour_grade1": "bh",
+      "empire_courier_armour_grade2": "bh",
+      "empire_courier_armour_grade3": "bh",
+      "empire_courier_armour_mirrored": "bh",
+      "empire_courier_armour_reactive": "bh",
+      "empire_eagle_armour_grade1": "bh",
+      "empire_eagle_armour_grade2": "bh",
+      "empire_eagle_armour_grade3": "bh",
+      "empire_eagle_armour_mirrored": "bh",
+      "empire_eagle_armour_reactive": "bh",
+      "empire_trader_armour_grade1": "bh",
+      "empire_trader_armour_grade2": "bh",
+      "empire_trader_armour_grade3": "bh",
+      "empire_trader_armour_mirrored": "bh",
+      "empire_trader_armour_reactive": "bh",
+      "explorer_nx_armour_grade1": "bh",
+      "explorer_nx_armour_grade1_default": "bh",
+      "explorer_nx_armour_grade2": "bh",
+      "explorer_nx_armour_grade3": "bh",
+      "explorer_nx_armour_mirrored": "bh",
+      "explorer_nx_armour_reactive": "bh",
+      "federation_corvette_armour_grade1": "bh",
+      "federation_corvette_armour_grade2": "bh",
+      "federation_corvette_armour_grade3": "bh",
+      "federation_corvette_armour_mirrored": "bh",
+      "federation_corvette_armour_reactive": "bh",
+      "federation_dropship_armour_grade1": "bh",
+      "federation_dropship_armour_grade2": "bh",
+      "federation_dropship_armour_grade3": "bh",
+      "federation_dropship_armour_mirrored": "bh",
+      "federation_dropship_armour_reactive": "bh",
+      "federation_dropship_mkii_armour_grade1": "bh",
+      "federation_dropship_mkii_armour_grade2": "bh",
+      "federation_dropship_mkii_armour_grade3": "bh",
+      "federation_dropship_mkii_armour_mirrored": "bh",
+      "federation_dropship_mkii_armour_reactive": "bh",
+      "federation_gunship_armour_grade1": "bh",
+      "federation_gunship_armour_grade2": "bh",
+      "federation_gunship_armour_grade3": "bh",
+      "federation_gunship_armour_mirrored": "bh",
+      "federation_gunship_armour_reactive": "bh",
+      "ferdelance_armour_grade1": "bh",
+      "ferdelance_armour_grade2": "bh",
+      "ferdelance_armour_grade3": "bh",
+      "ferdelance_armour_mirrored": "bh",
+      "ferdelance_armour_reactive": "bh",
+      "hauler_armour_grade1": "bh",
+      "hauler_armour_grade2": "bh",
+      "hauler_armour_grade3": "bh",
+      "hauler_armour_mirrored": "bh",
+      "hauler_armour_reactive": "bh",
+      "hpt_advancedtorppylon_fixed_large": "tp",
+      "hpt_advancedtorppylon_fixed_medium": "tp",
+      "hpt_advancedtorppylon_fixed_small": "tp",
+      "hpt_basicmissilerack_fixed_large": "mr",
+      "hpt_basicmissilerack_fixed_medium": "mr",
+      "hpt_basicmissilerack_fixed_small": "mr",
+      "hpt_beamlaser_fixed_huge": "bl",
+      "hpt_beamlaser_fixed_large": "bl",
+      "hpt_beamlaser_fixed_medium": "bl",
+      "hpt_beamlaser_fixed_small": "bl",
+      "hpt_beamlaser_fixed_small_heat": "bl",
+      "hpt_beamlaser_gimbal_huge": "bl",
+      "hpt_beamlaser_gimbal_large": "bl",
+      "hpt_beamlaser_gimbal_medium": "bl",
+      "hpt_beamlaser_gimbal_small": "bl",
+      "hpt_beamlaser_turret_large": "bl",
+      "hpt_beamlaser_turret_medium": "bl",
+      "hpt_beamlaser_turret_small": "bl",
+      "hpt_cannon_fixed_huge": "c",
+      "hpt_cannon_fixed_large": "c",
+      "hpt_cannon_fixed_medium": "c",
+      "hpt_cannon_fixed_small": "c",
+      "hpt_cannon_gimbal_huge": "c",
+      "hpt_cannon_gimbal_large": "c",
+      "hpt_cannon_gimbal_medium": "c",
+      "hpt_cannon_gimbal_medium_burst": "c",
+      "hpt_cannon_gimbal_small": "c",
+      "hpt_cannon_turret_large": "c",
+      "hpt_cannon_turret_medium": "c",
+      "hpt_cannon_turret_small": "c",
+      "hpt_cargoscanner_size0_class1": "cs",
+      "hpt_cargoscanner_size0_class2": "cs",
+      "hpt_cargoscanner_size0_class3": "cs",
+      "hpt_cargoscanner_size0_class4": "cs",
+      "hpt_cargoscanner_size0_class5": "cs",
+      "hpt_causticsinklauncher_turret_tiny": "csl",
+      "hpt_chafflauncher_tiny": "ch",
+      "hpt_cloudscanner_size0_class1": "ws",
+      "hpt_cloudscanner_size0_class2": "ws",
+      "hpt_cloudscanner_size0_class3": "ws",
+      "hpt_cloudscanner_size0_class4": "ws",
+      "hpt_cloudscanner_size0_class5": "ws",
+      "hpt_crimescanner_size0_class1": "kw",
+      "hpt_crimescanner_size0_class2": "kw",
+      "hpt_crimescanner_size0_class3": "kw",
+      "hpt_crimescanner_size0_class4": "kw",
+      "hpt_crimescanner_size0_class5": "kw",
+      "hpt_drunkmissilerack_fixed_medium": "mr",
+      "hpt_dumbfiremissilerack_fixed_large": "mr",
+      "hpt_dumbfiremissilerack_fixed_medium": "mr",
+      "hpt_dumbfiremissilerack_fixed_medium_advanced": "amr",
+      "hpt_dumbfiremissilerack_fixed_medium_lasso": "mr",
+      "hpt_dumbfiremissilerack_fixed_small": "mr",
+      "hpt_dumbfiremissilerack_fixed_small_advanced": "amr",
+      "hpt_electroniccountermeasure_tiny": "ec",
+      "hpt_heatsinklauncher_turret_tiny": "hs",
+      "hpt_minelauncher_fixed_medium": "nl",
+      "hpt_minelauncher_fixed_small": "nl",
+      "hpt_minelauncher_fixed_small_impulse": "nl",
+      "hpt_mkiiplasmashockautocannon_fixed_large": "pa",
+      "hpt_multicannon_fixed_huge": "mc",
+      "hpt_multicannon_fixed_large": "mc",
+      "hpt_multicannon_fixed_medium": "mc",
+      "hpt_multicannon_fixed_medium_advanced": "advmc",
+      "hpt_multicannon_fixed_small": "mc",
+      "hpt_multicannon_fixed_small_advanced": "advmc",
+      "hpt_multicannon_fixed_small_strong": "mc",
+      "hpt_multicannon_gimbal_huge": "mc",
+      "hpt_multicannon_gimbal_large": "mc",
+      "hpt_multicannon_gimbal_medium": "mc",
+      "hpt_multicannon_gimbal_small": "mc",
+      "hpt_multicannon_turret_large": "mc",
+      "hpt_multicannon_turret_medium": "mc",
+      "hpt_multicannon_turret_small": "mc",
+      "hpt_plasmaaccelerator_fixed_huge": "pa",
+      "hpt_plasmaaccelerator_fixed_large": "pa",
+      "hpt_plasmaaccelerator_fixed_large_advanced": "pa",
+      "hpt_plasmaaccelerator_fixed_medium": "pa",
+      "hpt_plasmapointdefence_turret_tiny": "po",
+      "hpt_pulselaser_fixed_huge": "pl",
+      "hpt_pulselaser_fixed_large": "pl",
+      "hpt_pulselaser_fixed_medium": "pl",
+      "hpt_pulselaser_fixed_medium_disruptor": "pl",
+      "hpt_pulselaser_fixed_small": "pl",
+      "hpt_pulselaser_gimbal_huge": "pl",
+      "hpt_pulselaser_gimbal_large": "pl",
+      "hpt_pulselaser_gimbal_medium": "pl",
+      "hpt_pulselaser_gimbal_small": "pl",
+      "hpt_pulselaser_turret_large": "pl",
+      "hpt_pulselaser_turret_medium": "pl",
+      "hpt_pulselaser_turret_small": "pl",
+      "hpt_pulselaserburst_fixed_huge": "ul",
+      "hpt_pulselaserburst_fixed_large": "ul",
+      "hpt_pulselaserburst_fixed_medium": "ul",
+      "hpt_pulselaserburst_fixed_small": "ul",
+      "hpt_pulselaserburst_fixed_small_scatter": "ul",
+      "hpt_pulselaserburst_gimbal_huge": "ul",
+      "hpt_pulselaserburst_gimbal_large": "ul",
+      "hpt_pulselaserburst_gimbal_medium": "ul",
+      "hpt_pulselaserburst_gimbal_small": "ul",
+      "hpt_pulselaserburst_turret_large": "ul",
+      "hpt_pulselaserburst_turret_medium": "ul",
+      "hpt_pulselaserburst_turret_small": "ul",
+      "hpt_railgun_fixed_medium": "rg",
+      "hpt_railgun_fixed_medium_burst": "rg",
+      "hpt_railgun_fixed_small": "rg",
+      "hpt_shieldbooster_size0_class1": "sb",
+      "hpt_shieldbooster_size0_class2": "sb",
+      "hpt_shieldbooster_size0_class3": "sb",
+      "hpt_shieldbooster_size0_class4": "sb",
+      "hpt_shieldbooster_size0_class5": "sb",
+      "hpt_slugshot_fixed_large": "fc",
+      "hpt_slugshot_fixed_large_range": "fc",
+      "hpt_slugshot_fixed_medium": "fc",
+      "hpt_slugshot_fixed_small": "fc",
+      "hpt_slugshot_gimbal_large": "fc",
+      "hpt_slugshot_gimbal_medium": "fc",
+      "hpt_slugshot_gimbal_small": "fc",
+      "hpt_slugshot_turret_large": "fc",
+      "hpt_slugshot_turret_medium": "fc",
+      "hpt_slugshot_turret_small": "fc",
+      "independant_trader_armour_grade1": "bh",
+      "independant_trader_armour_grade2": "bh",
+      "independant_trader_armour_grade3": "bh",
+      "independant_trader_armour_mirrored": "bh",
+      "independant_trader_armour_reactive": "bh",
+      "int_cargorack_size1_class1": "cr",
+      "int_cargorack_size2_class1": "cr",
+      "int_cargorack_size2_class1_free": "cr",
+      "int_cargorack_size3_class1": "cr",
+      "int_cargorack_size4_class1": "cr",
+      "int_cargorack_size5_class1": "cr",
+      "int_cargorack_size6_class1": "cr",
+      "int_cargorack_size7_class1": "cr",
+      "int_cargorack_size8_class1": "cr",
+      "int_corrosionproofcargorack_size1_class1": "cr",
+      "int_corrosionproofcargorack_size1_class2": "cr",
+      "int_corrosionproofcargorack_size4_class1": "cr",
+      "int_detailedsurfacescanner_tiny": "ss",
+      "int_dronecontrol_collection_size1_class1": "cc",
+      "int_dronecontrol_collection_size1_class2": "cc",
+      "int_dronecontrol_collection_size1_class3": "cc",
+      "int_dronecontrol_collection_size1_class4": "cc",
+      "int_dronecontrol_collection_size1_class5": "cc",
+      "int_dronecontrol_collection_size3_class1": "cc",
+      "int_dronecontrol_collection_size3_class2": "cc",
+      "int_dronecontrol_collection_size3_class3": "cc",
+      "int_dronecontrol_collection_size3_class4": "cc",
+      "int_dronecontrol_collection_size3_class5": "cc",
+      "int_dronecontrol_collection_size5_class1": "cc",
+      "int_dronecontrol_collection_size5_class2": "cc",
+      "int_dronecontrol_collection_size5_class3": "cc",
+      "int_dronecontrol_collection_size5_class4": "cc",
+      "int_dronecontrol_collection_size5_class5": "cc",
+      "int_dronecontrol_collection_size7_class1": "cc",
+      "int_dronecontrol_collection_size7_class2": "cc",
+      "int_dronecontrol_collection_size7_class3": "cc",
+      "int_dronecontrol_collection_size7_class4": "cc",
+      "int_dronecontrol_collection_size7_class5": "cc",
+      "int_dronecontrol_fueltransfer_size1_class1": "fx",
+      "int_dronecontrol_fueltransfer_size1_class2": "fx",
+      "int_dronecontrol_fueltransfer_size1_class3": "fx",
+      "int_dronecontrol_fueltransfer_size1_class4": "fx",
+      "int_dronecontrol_fueltransfer_size1_class5": "fx",
+      "int_dronecontrol_fueltransfer_size3_class1": "fx",
+      "int_dronecontrol_fueltransfer_size3_class2": "fx",
+      "int_dronecontrol_fueltransfer_size3_class3": "fx",
+      "int_dronecontrol_fueltransfer_size3_class4": "fx",
+      "int_dronecontrol_fueltransfer_size3_class5": "fx",
+      "int_dronecontrol_fueltransfer_size5_class1": "fx",
+      "int_dronecontrol_fueltransfer_size5_class2": "fx",
+      "int_dronecontrol_fueltransfer_size5_class3": "fx",
+      "int_dronecontrol_fueltransfer_size5_class4": "fx",
+      "int_dronecontrol_fueltransfer_size5_class5": "fx",
+      "int_dronecontrol_fueltransfer_size7_class1": "fx",
+      "int_dronecontrol_fueltransfer_size7_class2": "fx",
+      "int_dronecontrol_fueltransfer_size7_class3": "fx",
+      "int_dronecontrol_fueltransfer_size7_class4": "fx",
+      "int_dronecontrol_fueltransfer_size7_class5": "fx",
+      "int_dronecontrol_prospector_size1_class1": "pc",
+      "int_dronecontrol_prospector_size1_class2": "pc",
+      "int_dronecontrol_prospector_size1_class3": "pc",
+      "int_dronecontrol_prospector_size1_class4": "pc",
+      "int_dronecontrol_prospector_size1_class5": "pc",
+      "int_dronecontrol_prospector_size3_class1": "pc",
+      "int_dronecontrol_prospector_size3_class2": "pc",
+      "int_dronecontrol_prospector_size3_class3": "pc",
+      "int_dronecontrol_prospector_size3_class4": "pc",
+      "int_dronecontrol_prospector_size3_class5": "pc",
+      "int_dronecontrol_prospector_size5_class1": "pc",
+      "int_dronecontrol_prospector_size5_class2": "pc",
+      "int_dronecontrol_prospector_size5_class3": "pc",
+      "int_dronecontrol_prospector_size5_class4": "pc",
+      "int_dronecontrol_prospector_size5_class5": "pc",
+      "int_dronecontrol_prospector_size7_class1": "pc",
+      "int_dronecontrol_prospector_size7_class2": "pc",
+      "int_dronecontrol_prospector_size7_class3": "pc",
+      "int_dronecontrol_prospector_size7_class4": "pc",
+      "int_dronecontrol_prospector_size7_class5": "pc",
+      "int_dronecontrol_resourcesiphon": "hb",
+      "int_dronecontrol_resourcesiphon_size1_class1": "hb",
+      "int_dronecontrol_resourcesiphon_size1_class2": "hb",
+      "int_dronecontrol_resourcesiphon_size1_class3": "hb",
+      "int_dronecontrol_resourcesiphon_size1_class4": "hb",
+      "int_dronecontrol_resourcesiphon_size1_class5": "hb",
+      "int_dronecontrol_resourcesiphon_size3_class1": "hb",
+      "int_dronecontrol_resourcesiphon_size3_class2": "hb",
+      "int_dronecontrol_resourcesiphon_size3_class3": "hb",
+      "int_dronecontrol_resourcesiphon_size3_class4": "hb",
+      "int_dronecontrol_resourcesiphon_size3_class5": "hb",
+      "int_dronecontrol_resourcesiphon_size5_class1": "hb",
+      "int_dronecontrol_resourcesiphon_size5_class2": "hb",
+      "int_dronecontrol_resourcesiphon_size5_class3": "hb",
+      "int_dronecontrol_resourcesiphon_size5_class4": "hb",
+      "int_dronecontrol_resourcesiphon_size5_class5": "hb",
+      "int_dronecontrol_resourcesiphon_size7_class1": "hb",
+      "int_dronecontrol_resourcesiphon_size7_class2": "hb",
+      "int_dronecontrol_resourcesiphon_size7_class3": "hb",
+      "int_dronecontrol_resourcesiphon_size7_class4": "hb",
+      "int_dronecontrol_resourcesiphon_size7_class5": "hb",
+      "int_engine_size2_class1": "t",
+      "int_engine_size2_class1_free": "t",
+      "int_engine_size2_class2": "t",
+      "int_engine_size2_class3": "t",
+      "int_engine_size2_class4": "t",
+      "int_engine_size2_class5": "t",
+      "int_engine_size2_class5_fast": "t",
+      "int_engine_size3_class1": "t",
+      "int_engine_size3_class2": "t",
+      "int_engine_size3_class3": "t",
+      "int_engine_size3_class4": "t",
+      "int_engine_size3_class5": "t",
+      "int_engine_size3_class5_fast": "t",
+      "int_engine_size4_class1": "t",
+      "int_engine_size4_class2": "t",
+      "int_engine_size4_class3": "t",
+      "int_engine_size4_class4": "t",
+      "int_engine_size4_class5": "t",
+      "int_engine_size5_class1": "t",
+      "int_engine_size5_class2": "t",
+      "int_engine_size5_class3": "t",
+      "int_engine_size5_class4": "t",
+      "int_engine_size5_class5": "t",
+      "int_engine_size6_class1": "t",
+      "int_engine_size6_class2": "t",
+      "int_engine_size6_class3": "t",
+      "int_engine_size6_class4": "t",
+      "int_engine_size6_class5": "t",
+      "int_engine_size7_class1": "t",
+      "int_engine_size7_class2": "t",
+      "int_engine_size7_class3": "t",
+      "int_engine_size7_class4": "t",
+      "int_engine_size7_class5": "t",
+      "int_engine_size7_class5_gravityoptimised_mkii": "t",
+      "int_engine_size8_class1": "t",
+      "int_engine_size8_class2": "t",
+      "int_engine_size8_class3": "t",
+      "int_engine_size8_class4": "t",
+      "int_engine_size8_class5": "t",
+      "int_fsdinterdictor_size1_class1": "fi",
+      "int_fsdinterdictor_size1_class2": "fi",
+      "int_fsdinterdictor_size1_class3": "fi",
+      "int_fsdinterdictor_size1_class4": "fi",
+      "int_fsdinterdictor_size1_class5": "fi",
+      "int_fsdinterdictor_size2_class1": "fi",
+      "int_fsdinterdictor_size2_class2": "fi",
+      "int_fsdinterdictor_size2_class3": "fi",
+      "int_fsdinterdictor_size2_class4": "fi",
+      "int_fsdinterdictor_size2_class5": "fi",
+      "int_fsdinterdictor_size3_class1": "fi",
+      "int_fsdinterdictor_size3_class2": "fi",
+      "int_fsdinterdictor_size3_class3": "fi",
+      "int_fsdinterdictor_size3_class4": "fi",
+      "int_fsdinterdictor_size3_class5": "fi",
+      "int_fsdinterdictor_size4_class1": "fi",
+      "int_fsdinterdictor_size4_class2": "fi",
+      "int_fsdinterdictor_size4_class3": "fi",
+      "int_fsdinterdictor_size4_class4": "fi",
+      "int_fsdinterdictor_size4_class5": "fi",
+      "int_fuelscoop_size1_class1": "fs",
+      "int_fuelscoop_size1_class2": "fs",
+      "int_fuelscoop_size1_class3": "fs",
+      "int_fuelscoop_size1_class4": "fs",
+      "int_fuelscoop_size1_class5": "fs",
+      "int_fuelscoop_size2_class1": "fs",
+      "int_fuelscoop_size2_class2": "fs",
+      "int_fuelscoop_size2_class3": "fs",
+      "int_fuelscoop_size2_class4": "fs",
+      "int_fuelscoop_size2_class5": "fs",
+      "int_fuelscoop_size3_class1": "fs",
+      "int_fuelscoop_size3_class2": "fs",
+      "int_fuelscoop_size3_class3": "fs",
+      "int_fuelscoop_size3_class4": "fs",
+      "int_fuelscoop_size3_class5": "fs",
+      "int_fuelscoop_size4_class1": "fs",
+      "int_fuelscoop_size4_class2": "fs",
+      "int_fuelscoop_size4_class3": "fs",
+      "int_fuelscoop_size4_class4": "fs",
+      "int_fuelscoop_size4_class5": "fs",
+      "int_fuelscoop_size5_class1": "fs",
+      "int_fuelscoop_size5_class2": "fs",
+      "int_fuelscoop_size5_class3": "fs",
+      "int_fuelscoop_size5_class4": "fs",
+      "int_fuelscoop_size5_class5": "fs",
+      "int_fuelscoop_size6_class1": "fs",
+      "int_fuelscoop_size6_class2": "fs",
+      "int_fuelscoop_size6_class3": "fs",
+      "int_fuelscoop_size6_class4": "fs",
+      "int_fuelscoop_size6_class5": "fs",
+      "int_fuelscoop_size7_class1": "fs",
+      "int_fuelscoop_size7_class2": "fs",
+      "int_fuelscoop_size7_class3": "fs",
+      "int_fuelscoop_size7_class4": "fs",
+      "int_fuelscoop_size7_class5": "fs",
+      "int_fuelscoop_size8_class1": "fs",
+      "int_fuelscoop_size8_class2": "fs",
+      "int_fuelscoop_size8_class3": "fs",
+      "int_fuelscoop_size8_class4": "fs",
+      "int_fuelscoop_size8_class5": "fs",
+      "int_guardianpowerdistributor_size1": "pd",
+      "int_guardianpowerdistributor_size2": "pd",
+      "int_guardianpowerdistributor_size3": "pd",
+      "int_guardianpowerdistributor_size4": "pd",
+      "int_guardianpowerdistributor_size5": "pd",
+      "int_guardianpowerdistributor_size6": "pd",
+      "int_guardianpowerdistributor_size7": "pd",
+      "int_guardianpowerdistributor_size8": "pd",
+      "int_guardianpowerplant_size2": "pp",
+      "int_guardianpowerplant_size3": "pp",
+      "int_guardianpowerplant_size4": "pp",
+      "int_guardianpowerplant_size5": "pp",
+      "int_guardianpowerplant_size6": "pp",
+      "int_guardianpowerplant_size7": "pp",
+      "int_guardianpowerplant_size8": "pp",
+      "int_hullreinforcement_size1_class1": "hr",
+      "int_hullreinforcement_size1_class2": "hr",
+      "int_hullreinforcement_size2_class1": "hr",
+      "int_hullreinforcement_size2_class2": "hr",
+      "int_hullreinforcement_size3_class1": "hr",
+      "int_hullreinforcement_size3_class2": "hr",
+      "int_hullreinforcement_size4_class1": "hr",
+      "int_hullreinforcement_size4_class2": "hr",
+      "int_hullreinforcement_size5_class1": "hr",
+      "int_hullreinforcement_size5_class2": "hr",
+      "int_hyperdrive_overcharge_size2_class1": "fsd",
+      "int_hyperdrive_overcharge_size2_class2": "fsd",
+      "int_hyperdrive_overcharge_size2_class3": "fsd",
+      "int_hyperdrive_overcharge_size2_class4": "fsd",
+      "int_hyperdrive_overcharge_size2_class5": "fsd",
+      "int_hyperdrive_overcharge_size3_class1": "fsd",
+      "int_hyperdrive_overcharge_size3_class2": "fsd",
+      "int_hyperdrive_overcharge_size3_class3": "fsd",
+      "int_hyperdrive_overcharge_size3_class4": "fsd",
+      "int_hyperdrive_overcharge_size3_class5": "fsd",
+      "int_hyperdrive_overcharge_size4_class1": "fsd",
+      "int_hyperdrive_overcharge_size4_class2": "fsd",
+      "int_hyperdrive_overcharge_size4_class3": "fsd",
+      "int_hyperdrive_overcharge_size4_class4": "fsd",
+      "int_hyperdrive_overcharge_size4_class5": "fsd",
+      "int_hyperdrive_overcharge_size5_class1": "fsd",
+      "int_hyperdrive_overcharge_size5_class2": "fsd",
+      "int_hyperdrive_overcharge_size5_class3": "fsd",
+      "int_hyperdrive_overcharge_size5_class4": "fsd",
+      "int_hyperdrive_overcharge_size5_class5": "fsd",
+      "int_hyperdrive_overcharge_size6_class1": "fsd",
+      "int_hyperdrive_overcharge_size6_class2": "fsd",
+      "int_hyperdrive_overcharge_size6_class3": "fsd",
+      "int_hyperdrive_overcharge_size6_class4": "fsd",
+      "int_hyperdrive_overcharge_size6_class5": "fsd",
+      "int_hyperdrive_overcharge_size7_class1": "fsd",
+      "int_hyperdrive_overcharge_size7_class2": "fsd",
+      "int_hyperdrive_overcharge_size7_class3": "fsd",
+      "int_hyperdrive_overcharge_size7_class4": "fsd",
+      "int_hyperdrive_overcharge_size7_class5": "fsd",
+      "int_hyperdrive_overcharge_size8_class1": "fsd",
+      "int_hyperdrive_overcharge_size8_class2": "fsd",
+      "int_hyperdrive_overcharge_size8_class3": "fsd",
+      "int_hyperdrive_overcharge_size8_class4": "fsd",
+      "int_hyperdrive_overcharge_size8_class5": "fsd",
+      "int_hyperdrive_overcharge_size8_class5_overchargebooster_mkii": "fsd",
+      "int_hyperdrive_size2_class1": "fsd",
+      "int_hyperdrive_size2_class1_free": "fsd",
+      "int_hyperdrive_size2_class2": "fsd",
+      "int_hyperdrive_size2_class3": "fsd",
+      "int_hyperdrive_size2_class4": "fsd",
+      "int_hyperdrive_size2_class5": "fsd",
+      "int_hyperdrive_size3_class1": "fsd",
+      "int_hyperdrive_size3_class2": "fsd",
+      "int_hyperdrive_size3_class3": "fsd",
+      "int_hyperdrive_size3_class4": "fsd",
+      "int_hyperdrive_size3_class5": "fsd",
+      "int_hyperdrive_size4_class1": "fsd",
+      "int_hyperdrive_size4_class2": "fsd",
+      "int_hyperdrive_size4_class3": "fsd",
+      "int_hyperdrive_size4_class4": "fsd",
+      "int_hyperdrive_size4_class5": "fsd",
+      "int_hyperdrive_size5_class1": "fsd",
+      "int_hyperdrive_size5_class2": "fsd",
+      "int_hyperdrive_size5_class3": "fsd",
+      "int_hyperdrive_size5_class4": "fsd",
+      "int_hyperdrive_size5_class5": "fsd",
+      "int_hyperdrive_size6_class1": "fsd",
+      "int_hyperdrive_size6_class2": "fsd",
+      "int_hyperdrive_size6_class3": "fsd",
+      "int_hyperdrive_size6_class4": "fsd",
+      "int_hyperdrive_size6_class5": "fsd",
+      "int_hyperdrive_size7_class1": "fsd",
+      "int_hyperdrive_size7_class2": "fsd",
+      "int_hyperdrive_size7_class3": "fsd",
+      "int_hyperdrive_size7_class4": "fsd",
+      "int_hyperdrive_size7_class5": "fsd",
+      "int_hyperdrive_size8_class1": "fsd",
+      "int_hyperdrive_size8_class2": "fsd",
+      "int_hyperdrive_size8_class3": "fsd",
+      "int_hyperdrive_size8_class4": "fsd",
+      "int_hyperdrive_size8_class5": "fsd",
+      "int_lifesupport_size1_class1": "ls",
+      "int_lifesupport_size1_class1_free": "ls",
+      "int_lifesupport_size1_class2": "ls",
+      "int_lifesupport_size1_class3": "ls",
+      "int_lifesupport_size1_class4": "ls",
+      "int_lifesupport_size1_class5": "ls",
+      "int_lifesupport_size2_class1": "ls",
+      "int_lifesupport_size2_class2": "ls",
+      "int_lifesupport_size2_class3": "ls",
+      "int_lifesupport_size2_class4": "ls",
+      "int_lifesupport_size2_class5": "ls",
+      "int_lifesupport_size3_class1": "ls",
+      "int_lifesupport_size3_class2": "ls",
+      "int_lifesupport_size3_class3": "ls",
+      "int_lifesupport_size3_class4": "ls",
+      "int_lifesupport_size3_class5": "ls",
+      "int_lifesupport_size4_class1": "ls",
+      "int_lifesupport_size4_class2": "ls",
+      "int_lifesupport_size4_class3": "ls",
+      "int_lifesupport_size4_class4": "ls",
+      "int_lifesupport_size4_class5": "ls",
+      "int_lifesupport_size5_class1": "ls",
+      "int_lifesupport_size5_class2": "ls",
+      "int_lifesupport_size5_class3": "ls",
+      "int_lifesupport_size5_class4": "ls",
+      "int_lifesupport_size5_class5": "ls",
+      "int_lifesupport_size6_class1": "ls",
+      "int_lifesupport_size6_class2": "ls",
+      "int_lifesupport_size6_class3": "ls",
+      "int_lifesupport_size6_class4": "ls",
+      "int_lifesupport_size6_class5": "ls",
+      "int_lifesupport_size7_class1": "ls",
+      "int_lifesupport_size7_class2": "ls",
+      "int_lifesupport_size7_class3": "ls",
+      "int_lifesupport_size7_class4": "ls",
+      "int_lifesupport_size7_class5": "ls",
+      "int_lifesupport_size8_class1": "ls",
+      "int_lifesupport_size8_class2": "ls",
+      "int_lifesupport_size8_class3": "ls",
+      "int_lifesupport_size8_class4": "ls",
+      "int_lifesupport_size8_class5": "ls",
+      "int_mkiiagileboost_engine_size5_class5": "t",
+      "int_powerdistributor_size1_class1": "pd",
+      "int_powerdistributor_size1_class1_free": "pd",
+      "int_powerdistributor_size1_class2": "pd",
+      "int_powerdistributor_size1_class3": "pd",
+      "int_powerdistributor_size1_class4": "pd",
+      "int_powerdistributor_size1_class5": "pd",
+      "int_powerdistributor_size2_class1": "pd",
+      "int_powerdistributor_size2_class2": "pd",
+      "int_powerdistributor_size2_class3": "pd",
+      "int_powerdistributor_size2_class4": "pd",
+      "int_powerdistributor_size2_class5": "pd",
+      "int_powerdistributor_size3_class1": "pd",
+      "int_powerdistributor_size3_class2": "pd",
+      "int_powerdistributor_size3_class3": "pd",
+      "int_powerdistributor_size3_class4": "pd",
+      "int_powerdistributor_size3_class5": "pd",
+      "int_powerdistributor_size4_class1": "pd",
+      "int_powerdistributor_size4_class2": "pd",
+      "int_powerdistributor_size4_class3": "pd",
+      "int_powerdistributor_size4_class4": "pd",
+      "int_powerdistributor_size4_class5": "pd",
+      "int_powerdistributor_size5_class1": "pd",
+      "int_powerdistributor_size5_class2": "pd",
+      "int_powerdistributor_size5_class3": "pd",
+      "int_powerdistributor_size5_class4": "pd",
+      "int_powerdistributor_size5_class5": "pd",
+      "int_powerdistributor_size6_class1": "pd",
+      "int_powerdistributor_size6_class2": "pd",
+      "int_powerdistributor_size6_class3": "pd",
+      "int_powerdistributor_size6_class4": "pd",
+      "int_powerdistributor_size6_class5": "pd",
+      "int_powerdistributor_size7_class1": "pd",
+      "int_powerdistributor_size7_class2": "pd",
+      "int_powerdistributor_size7_class3": "pd",
+      "int_powerdistributor_size7_class4": "pd",
+      "int_powerdistributor_size7_class5": "pd",
+      "int_powerdistributor_size8_class1": "pd",
+      "int_powerdistributor_size8_class2": "pd",
+      "int_powerdistributor_size8_class3": "pd",
+      "int_powerdistributor_size8_class4": "pd",
+      "int_powerdistributor_size8_class5": "pd",
+      "int_powerplant_size2_class1": "pp",
+      "int_powerplant_size2_class1_free": "pp",
+      "int_powerplant_size2_class2": "pp",
+      "int_powerplant_size2_class3": "pp",
+      "int_powerplant_size2_class4": "pp",
+      "int_powerplant_size2_class5": "pp",
+      "int_powerplant_size3_class1": "pp",
+      "int_powerplant_size3_class2": "pp",
+      "int_powerplant_size3_class3": "pp",
+      "int_powerplant_size3_class4": "pp",
+      "int_powerplant_size3_class5": "pp",
+      "int_powerplant_size4_class1": "pp",
+      "int_powerplant_size4_class2": "pp",
+      "int_powerplant_size4_class3": "pp",
+      "int_powerplant_size4_class4": "pp",
+      "int_powerplant_size4_class5": "pp",
+      "int_powerplant_size5_class1": "pp",
+      "int_powerplant_size5_class2": "pp",
+      "int_powerplant_size5_class3": "pp",
+      "int_powerplant_size5_class4": "pp",
+      "int_powerplant_size5_class5": "pp",
+      "int_powerplant_size6_class1": "pp",
+      "int_powerplant_size6_class2": "pp",
+      "int_powerplant_size6_class3": "pp",
+      "int_powerplant_size6_class4": "pp",
+      "int_powerplant_size6_class5": "pp",
+      "int_powerplant_size7_class1": "pp",
+      "int_powerplant_size7_class2": "pp",
+      "int_powerplant_size7_class3": "pp",
+      "int_powerplant_size7_class4": "pp",
+      "int_powerplant_size7_class5": "pp",
+      "int_powerplant_size8_class1": "pp",
+      "int_powerplant_size8_class2": "pp",
+      "int_powerplant_size8_class3": "pp",
+      "int_powerplant_size8_class4": "pp",
+      "int_powerplant_size8_class5": "pp",
+      "int_refinery_size1_class1": "rf",
+      "int_refinery_size1_class2": "rf",
+      "int_refinery_size1_class3": "rf",
+      "int_refinery_size1_class4": "rf",
+      "int_refinery_size1_class5": "rf",
+      "int_refinery_size2_class1": "rf",
+      "int_refinery_size2_class2": "rf",
+      "int_refinery_size2_class3": "rf",
+      "int_refinery_size2_class4": "rf",
+      "int_refinery_size2_class5": "rf",
+      "int_refinery_size3_class1": "rf",
+      "int_refinery_size3_class2": "rf",
+      "int_refinery_size3_class3": "rf",
+      "int_refinery_size3_class4": "rf",
+      "int_refinery_size3_class5": "rf",
+      "int_refinery_size4_class1": "rf",
+      "int_refinery_size4_class2": "rf",
+      "int_refinery_size4_class3": "rf",
+      "int_refinery_size4_class4": "rf",
+      "int_refinery_size4_class5": "rf",
+      "int_repairer_size1_class1": "am",
+      "int_repairer_size1_class2": "am",
+      "int_repairer_size1_class3": "am",
+      "int_repairer_size1_class4": "am",
+      "int_repairer_size1_class5": "am",
+      "int_repairer_size2_class1": "am",
+      "int_repairer_size2_class2": "am",
+      "int_repairer_size2_class3": "am",
+      "int_repairer_size2_class4": "am",
+      "int_repairer_size2_class5": "am",
+      "int_repairer_size3_class1": "am",
+      "int_repairer_size3_class2": "am",
+      "int_repairer_size3_class3": "am",
+      "int_repairer_size3_class4": "am",
+      "int_repairer_size3_class5": "am",
+      "int_repairer_size4_class1": "am",
+      "int_repairer_size4_class2": "am",
+      "int_repairer_size4_class3": "am",
+      "int_repairer_size4_class4": "am",
+      "int_repairer_size4_class5": "am",
+      "int_repairer_size5_class1": "am",
+      "int_repairer_size5_class2": "am",
+      "int_repairer_size5_class3": "am",
+      "int_repairer_size5_class4": "am",
+      "int_repairer_size5_class5": "am",
+      "int_repairer_size6_class1": "am",
+      "int_repairer_size6_class2": "am",
+      "int_repairer_size6_class3": "am",
+      "int_repairer_size6_class4": "am",
+      "int_repairer_size6_class5": "am",
+      "int_repairer_size7_class1": "am",
+      "int_repairer_size7_class2": "am",
+      "int_repairer_size7_class3": "am",
+      "int_repairer_size7_class4": "am",
+      "int_repairer_size7_class5": "am",
+      "int_repairer_size8_class1": "am",
+      "int_repairer_size8_class2": "am",
+      "int_repairer_size8_class3": "am",
+      "int_repairer_size8_class4": "am",
+      "int_repairer_size8_class5": "am",
+      "int_sensors_size1_class1": "s",
+      "int_sensors_size1_class1_free": "s",
+      "int_sensors_size1_class2": "s",
+      "int_sensors_size1_class3": "s",
+      "int_sensors_size1_class4": "s",
+      "int_sensors_size1_class5": "s",
+      "int_sensors_size2_class1": "s",
+      "int_sensors_size2_class2": "s",
+      "int_sensors_size2_class3": "s",
+      "int_sensors_size2_class4": "s",
+      "int_sensors_size2_class5": "s",
+      "int_sensors_size3_class1": "s",
+      "int_sensors_size3_class2": "s",
+      "int_sensors_size3_class3": "s",
+      "int_sensors_size3_class4": "s",
+      "int_sensors_size3_class5": "s",
+      "int_sensors_size4_class1": "s",
+      "int_sensors_size4_class2": "s",
+      "int_sensors_size4_class3": "s",
+      "int_sensors_size4_class4": "s",
+      "int_sensors_size4_class5": "s",
+      "int_sensors_size5_class1": "s",
+      "int_sensors_size5_class2": "s",
+      "int_sensors_size5_class3": "s",
+      "int_sensors_size5_class4": "s",
+      "int_sensors_size5_class5": "s",
+      "int_sensors_size6_class1": "s",
+      "int_sensors_size6_class2": "s",
+      "int_sensors_size6_class3": "s",
+      "int_sensors_size6_class4": "s",
+      "int_sensors_size6_class5": "s",
+      "int_sensors_size7_class1": "s",
+      "int_sensors_size7_class2": "s",
+      "int_sensors_size7_class3": "s",
+      "int_sensors_size7_class4": "s",
+      "int_sensors_size7_class5": "s",
+      "int_sensors_size8_class1": "s",
+      "int_sensors_size8_class2": "s",
+      "int_sensors_size8_class3": "s",
+      "int_sensors_size8_class4": "s",
+      "int_sensors_size8_class5": "s",
+      "int_shieldcellbank_size1_class1": "scb",
+      "int_shieldcellbank_size1_class2": "scb",
+      "int_shieldcellbank_size1_class3": "scb",
+      "int_shieldcellbank_size1_class4": "scb",
+      "int_shieldcellbank_size1_class5": "scb",
+      "int_shieldcellbank_size2_class1": "scb",
+      "int_shieldcellbank_size2_class2": "scb",
+      "int_shieldcellbank_size2_class3": "scb",
+      "int_shieldcellbank_size2_class4": "scb",
+      "int_shieldcellbank_size2_class5": "scb",
+      "int_shieldcellbank_size3_class1": "scb",
+      "int_shieldcellbank_size3_class2": "scb",
+      "int_shieldcellbank_size3_class3": "scb",
+      "int_shieldcellbank_size3_class4": "scb",
+      "int_shieldcellbank_size3_class5": "scb",
+      "int_shieldcellbank_size4_class1": "scb",
+      "int_shieldcellbank_size4_class2": "scb",
+      "int_shieldcellbank_size4_class3": "scb",
+      "int_shieldcellbank_size4_class4": "scb",
+      "int_shieldcellbank_size4_class5": "scb",
+      "int_shieldcellbank_size5_class1": "scb",
+      "int_shieldcellbank_size5_class2": "scb",
+      "int_shieldcellbank_size5_class3": "scb",
+      "int_shieldcellbank_size5_class4": "scb",
+      "int_shieldcellbank_size5_class5": "scb",
+      "int_shieldcellbank_size6_class1": "scb",
+      "int_shieldcellbank_size6_class2": "scb",
+      "int_shieldcellbank_size6_class3": "scb",
+      "int_shieldcellbank_size6_class4": "scb",
+      "int_shieldcellbank_size6_class5": "scb",
+      "int_shieldcellbank_size7_class1": "scb",
+      "int_shieldcellbank_size7_class2": "scb",
+      "int_shieldcellbank_size7_class3": "scb",
+      "int_shieldcellbank_size7_class4": "scb",
+      "int_shieldcellbank_size7_class5": "scb",
+      "int_shieldcellbank_size8_class1": "scb",
+      "int_shieldcellbank_size8_class2": "scb",
+      "int_shieldcellbank_size8_class3": "scb",
+      "int_shieldcellbank_size8_class4": "scb",
+      "int_shieldcellbank_size8_class5": "scb",
+      "int_shieldgenerator_size1_class1": "sg",
+      "int_shieldgenerator_size1_class2": "sg",
+      "int_shieldgenerator_size1_class3": "sg",
+      "int_shieldgenerator_size1_class3_fast": "bsg",
+      "int_shieldgenerator_size1_class5": "sg",
+      "int_shieldgenerator_size1_class5_strong": "psg",
+      "int_shieldgenerator_size2_class1": "sg",
+      "int_shieldgenerator_size2_class1_free": "sg",
+      "int_shieldgenerator_size2_class2": "sg",
+      "int_shieldgenerator_size2_class3": "sg",
+      "int_shieldgenerator_size2_class3_fast": "bsg",
+      "int_shieldgenerator_size2_class4": "sg",
+      "int_shieldgenerator_size2_class5": "sg",
+      "int_shieldgenerator_size2_class5_strong": "psg",
+      "int_shieldgenerator_size3_class1": "sg",
+      "int_shieldgenerator_size3_class2": "sg",
+      "int_shieldgenerator_size3_class3": "sg",
+      "int_shieldgenerator_size3_class3_fast": "bsg",
+      "int_shieldgenerator_size3_class4": "sg",
+      "int_shieldgenerator_size3_class5": "sg",
+      "int_shieldgenerator_size3_class5_strong": "psg",
+      "int_shieldgenerator_size4_class1": "sg",
+      "int_shieldgenerator_size4_class2": "sg",
+      "int_shieldgenerator_size4_class3": "sg",
+      "int_shieldgenerator_size4_class3_fast": "bsg",
+      "int_shieldgenerator_size4_class4": "sg",
+      "int_shieldgenerator_size4_class5": "sg",
+      "int_shieldgenerator_size4_class5_strong": "psg",
+      "int_shieldgenerator_size5_class1": "sg",
+      "int_shieldgenerator_size5_class2": "sg",
+      "int_shieldgenerator_size5_class3": "sg",
+      "int_shieldgenerator_size5_class3_fast": "bsg",
+      "int_shieldgenerator_size5_class4": "sg",
+      "int_shieldgenerator_size5_class5": "sg",
+      "int_shieldgenerator_size5_class5_strong": "psg",
+      "int_shieldgenerator_size6_class1": "sg",
+      "int_shieldgenerator_size6_class2": "sg",
+      "int_shieldgenerator_size6_class3": "sg",
+      "int_shieldgenerator_size6_class3_fast": "bsg",
+      "int_shieldgenerator_size6_class4": "sg",
+      "int_shieldgenerator_size6_class5": "sg",
+      "int_shieldgenerator_size6_class5_strong": "psg",
+      "int_shieldgenerator_size7_class1": "sg",
+      "int_shieldgenerator_size7_class2": "sg",
+      "int_shieldgenerator_size7_class3": "sg",
+      "int_shieldgenerator_size7_class3_fast": "bsg",
+      "int_shieldgenerator_size7_class4": "sg",
+      "int_shieldgenerator_size7_class5": "sg",
+      "int_shieldgenerator_size7_class5_strong": "psg",
+      "int_shieldgenerator_size8_class1": "sg",
+      "int_shieldgenerator_size8_class2": "sg",
+      "int_shieldgenerator_size8_class3": "sg",
+      "int_shieldgenerator_size8_class3_fast": "bsg",
+      "int_shieldgenerator_size8_class4": "sg",
+      "int_shieldgenerator_size8_class5": "sg",
+      "int_shieldgenerator_size8_class5_strong": "psg",
+      "krait_light_armour_grade1": "bh",
+      "krait_light_armour_grade2": "bh",
+      "krait_light_armour_grade3": "bh",
+      "krait_light_armour_mirrored": "bh",
+      "krait_light_armour_reactive": "bh",
+      "krait_mkii_armour_grade1": "bh",
+      "krait_mkii_armour_grade2": "bh",
+      "krait_mkii_armour_grade3": "bh",
+      "krait_mkii_armour_mirrored": "bh",
+      "krait_mkii_armour_reactive": "bh",
+      "lakonminer_armour_grade1": "bh",
+      "lakonminer_armour_grade2": "bh",
+      "lakonminer_armour_grade3": "bh",
+      "lakonminer_armour_mirrored": "bh",
+      "lakonminer_armour_reactive": "bh",
+      "mamba_armour_grade1": "bh",
+      "mamba_armour_grade2": "bh",
+      "mamba_armour_grade3": "bh",
+      "mamba_armour_mirrored": "bh",
+      "mamba_armour_reactive": "bh",
+      "mandalay_armour_grade1": "bh",
+      "mandalay_armour_grade2": "bh",
+      "mandalay_armour_grade3": "bh",
+      "mandalay_armour_mirrored": "bh",
+      "mandalay_armour_reactive": "bh",
+      "mediumtransport01_armour_grade1": "bh",
+      "mediumtransport01_armour_grade2": "bh",
+      "mediumtransport01_armour_grade3": "bh",
+      "mediumtransport01_armour_mirrored": "bh",
+      "mediumtransport01_armour_reactive": "bh",
+      "orca_armour_grade1": "bh",
+      "orca_armour_grade2": "bh",
+      "orca_armour_grade3": "bh",
+      "orca_armour_mirrored": "bh",
+      "orca_armour_reactive": "bh",
+      "panthermkii_armour_grade1": "bh",
+      "panthermkii_armour_grade2": "bh",
+      "panthermkii_armour_grade3": "bh",
+      "panthermkii_armour_mirrored": "bh",
+      "panthermkii_armour_reactive": "bh",
+      "python_armour_grade1": "bh",
+      "python_armour_grade2": "bh",
+      "python_armour_grade3": "bh",
+      "python_armour_mirrored": "bh",
+      "python_armour_reactive": "bh",
+      "python_nx_armour_grade1": "bh",
+      "python_nx_armour_grade2": "bh",
+      "python_nx_armour_grade3": "bh",
+      "python_nx_armour_mirrored": "bh",
+      "python_nx_armour_reactive": "bh",
+      "sidewinder_armour_grade1": "bh",
+      "sidewinder_armour_grade2": "bh",
+      "sidewinder_armour_grade3": "bh",
+      "sidewinder_armour_mirrored": "bh",
+      "sidewinder_armour_reactive": "bh",
+      "smallcombat01_nx_armour_grade1": "bh",
+      "smallcombat01_nx_armour_grade2": "bh",
+      "smallcombat01_nx_armour_grade3": "bh",
+      "smallcombat01_nx_armour_mirrored": "bh",
+      "smallcombat01_nx_armour_reactive": "bh",
+      "type6_armour_grade1": "bh",
+      "type6_armour_grade2": "bh",
+      "type6_armour_grade3": "bh",
+      "type6_armour_mirrored": "bh",
+      "type6_armour_reactive": "bh",
+      "type7_armour_grade1": "bh",
+      "type7_armour_grade2": "bh",
+      "type7_armour_grade3": "bh",
+      "type7_armour_mirrored": "bh",
+      "type7_armour_reactive": "bh",
+      "type8_armour_grade1": "bh",
+      "type8_armour_grade2": "bh",
+      "type8_armour_grade3": "bh",
+      "type8_armour_mirrored": "bh",
+      "type8_armour_reactive": "bh",
+      "type9_armour_grade1": "bh",
+      "type9_armour_grade2": "bh",
+      "type9_armour_grade3": "bh",
+      "type9_armour_mirrored": "bh",
+      "type9_armour_reactive": "bh",
+      "type9_military_armour_grade1": "bh",
+      "type9_military_armour_grade2": "bh",
+      "type9_military_armour_grade3": "bh",
+      "type9_military_armour_mirrored": "bh",
+      "type9_military_armour_reactive": "bh",
+      "typex_2_armour_grade1": "bh",
+      "typex_2_armour_grade2": "bh",
+      "typex_2_armour_grade3": "bh",
+      "typex_2_armour_mirrored": "bh",
+      "typex_2_armour_reactive": "bh",
+      "typex_3_armour_grade1": "bh",
+      "typex_3_armour_grade2": "bh",
+      "typex_3_armour_grade3": "bh",
+      "typex_3_armour_mirrored": "bh",
+      "typex_3_armour_reactive": "bh",
+      "typex_armour_grade1": "bh",
+      "typex_armour_grade2": "bh",
+      "typex_armour_grade3": "bh",
+      "typex_armour_mirrored": "bh",
+      "typex_armour_reactive": "bh",
+      "viper_armour_grade1": "bh",
+      "viper_armour_grade2": "bh",
+      "viper_armour_grade3": "bh",
+      "viper_armour_mirrored": "bh",
+      "viper_armour_reactive": "bh",
+      "viper_mkiv_armour_grade1": "bh",
+      "viper_mkiv_armour_grade2": "bh",
+      "viper_mkiv_armour_grade3": "bh",
+      "viper_mkiv_armour_mirrored": "bh",
+      "viper_mkiv_armour_reactive": "bh",
+      "vulture_armour_grade1": "bh",
+      "vulture_armour_grade2": "bh",
+      "vulture_armour_grade3": "bh",
+      "vulture_armour_mirrored": "bh",
+      "vulture_armour_reactive": "bh"
     },
     "ships": [
       {

@@ -58,6 +58,12 @@ pub(crate) struct PlanArg {
 
 #[derive(Deserialize, Serialize, ts_rs::TS)]
 #[ts(optional_fields = nullable)]
+struct PlansArg {
+    plans: Vec<astromech_engineering::Plan>,
+}
+
+#[derive(Deserialize, Serialize, ts_rs::TS)]
+#[ts(optional_fields = nullable)]
 struct PicksArg {
     picks: Vec<astromech_odyssey::Pick>,
 }
@@ -116,14 +122,20 @@ pub fn register(state: &Arc<State>, reg: &mut Registry) {
     reg.add_typed("engineering_plan", Window, move |x: PlanArg, _| {
         let st = s.engineering()?;
         let ship = st.fleet.ships.iter().find(|s| s.id == x.plan.ship_id).ok_or("ship not in the fleet")?;
-        Ok(astromech_engineering::evaluate(ship, &x.plan, &st.ledger))
+        Ok(astromech_engineering::evaluate(ship, &x.plan, &st.fleet.stored_modules, &st.ledger))
+    });
+    // The same for several ships' plans together, sharing one inventory.
+    let s = state.clone();
+    reg.add_typed("engineering_plans", Window, move |x: PlansArg, _| {
+        let st = s.engineering()?;
+        Ok(astromech_engineering::evaluate_many(&st.fleet.ships, &x.plans, &st.fleet.stored_modules, &st.ledger))
     });
     // A ship's stats as fitted and with a build plan done.
     let s = state.clone();
     reg.add_typed("engineering_stats", Window, move |x: PlanArg, _| {
         let st = s.engineering()?;
         let ship = st.fleet.ships.iter().find(|s| s.id == x.plan.ship_id).ok_or("ship not in the fleet")?;
-        astromech_ship::compare(ship, &x.plan.targets).map_err(|e| e.to_string())
+        astromech_ship::compare(ship, &x.plan, &st.fleet.stored_modules).map_err(|e| e.to_string())
     });
     // Shield, DPS and jump range for every ship card, from the current modules.
     let s = state.clone();
