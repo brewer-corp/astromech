@@ -1561,7 +1561,7 @@ one Choice over the page (`engineering/View.svelte`). The active loadout has a c
   card, a stored copy that is gone shows as a plain one to buy, and the reason is under the card's lines
   after an orange "!". *Why:* the figures and the cost on the page are the core's, so a card that showed
   something else contradicted them.
-- **What it costs** is one line under the loadout's name, in Plan: materials short, trades, engineers, and
+- **What it costs** is one line under the figures, in Plan: materials short, trades, engineers, and
   jobs without an unlocked engineer. An active one links to Materials.
 - **Set as active** is a Seam Lit outline, never a filled button; its check and word are Orange Lit while
   on. *Why:* it says which loadout the other pages and the arrival callouts follow, which is a state and not the page's

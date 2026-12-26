@@ -141,7 +141,7 @@ one full grade recipe, and how many a grade takes depends on engineer rank and l
 1, 2, 3, 4 and 5 rolls for grades 1 to 5. Change them if your experience differs; **Reset to 1–5**
 returns to the default. Each loadout has its own.
 
-The line under the loadout's name sums up its engineering: how many materials you are short of, how many
+The steel-blue line under the figures sums up its engineering: how many materials you are short of, how many
 trades would cover some of them, how many engineers to visit, and how many jobs no engineer you have
 unlocked can do. It counts this loadout alone, as if no other ship needed anything.
 
