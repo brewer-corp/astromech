@@ -3,7 +3,8 @@
   // Docked, the station leads with its services board; in space, the system; with Elite not
   // running, the last place. Under it the few answers that change while playing, each shown
   // only when it has something to say: what the hold would fetch, this session, the Powerplay
-  // cycle and a mining run. The next route stop is the sidebar's, not this page's.
+  // cycle and a mining run. Between the two, the quests: the route followed and the active loadouts
+  // (QuestLog.svelte).
   //
   // It reads the frame's status and ship polls, and polls the rest as the page each block
   // summarises does. The page's one main value is the first block that shows a figure of: the
@@ -26,6 +27,7 @@
   import Services from "../station/Board.svelte";
   import Block from "./Block.svelte";
   import { Poll } from "./poll.svelte";
+  import QuestLog from "./QuestLog.svelte";
   import Sale from "./Sale.svelte";
 
   const { frame, own } = useFrame();
@@ -115,6 +117,8 @@
           </p>
         {/if}
       </div>
+
+      <QuestLog />
 
       <Blocks>
         <!-- In the order the main value is picked: the block that can hold it leads the row. -->

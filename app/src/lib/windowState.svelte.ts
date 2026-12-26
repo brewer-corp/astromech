@@ -18,6 +18,8 @@ const entries = $state<Record<string, string>>({});
 /** Keys written locally since the last reset; an in-flight hydration never overwrites them. */
 const dirty: Record<string, true> = {};
 let hydrated = false;
+/** `hydrated`, for what follows it (`windowStateReady`). */
+let ready = $state(false);
 let loading: Promise<boolean> | null = null;
 /** Bumped by `resetWindowState` so an in-flight hydration or write from an earlier test is ignored. */
 let epoch = 0;
@@ -27,6 +29,17 @@ let pendingWrite: Promise<void> = Promise.resolve();
 /** Read a remembered window choice, or null if none is stored. Reactive in Svelte components. */
 export function getWindowState(key: string): string | null {
   return Object.hasOwn(entries, key) ? entries[key]! : null;
+}
+
+/** Whether the core's saved entries have been read: until then an entry that is missing may only be
+ * unread. Reactive. */
+export function windowStateReady(): boolean {
+  return ready;
+}
+
+/** The keys that start with `prefix` and have an entry. Reactive. */
+export function windowStateKeys(prefix: string): string[] {
+  return Object.keys(entries).filter((k) => k.startsWith(prefix));
 }
 
 /** Remember (or with `null`, remove) a window choice, updating the UI at once and persisting to the core. */
@@ -53,7 +66,7 @@ export function hydrateWindowState(): Promise<boolean> {
       for (const [k, v] of Object.entries(r.entries)) {
         if (!dirty[k]) entries[k] = v;
       }
-      hydrated = true;
+      hydrated = ready = true;
       return true;
     }
     loading = null;
@@ -72,7 +85,7 @@ export function resetWindowState(): void {
   epoch++;
   for (const k of Object.keys(entries)) delete entries[k];
   for (const k of Object.keys(dirty)) delete dirty[k];
-  hydrated = false;
+  hydrated = ready = false;
   loading = null;
   pendingWrite = Promise.resolve();
 }

@@ -1,10 +1,11 @@
 <script lang="ts">
   // Fleet > a ship: its head (name, where it is, the builder links), then the ship as fitted or one
   // of its named loadouts, with its figures and its modules. Fitted is what the journal says and can't
-  // be changed; a loadout is where the commander tries engineering and swaps, and the active one is
-  // what the core's arrival callouts listen for. The sidebar's ship selector (lib/ui/NavSidebar.svelte)
-  // picks the ship. The link is #/engineering/<id>, with ?build=<loadout> for a loadout, and /plan
-  // before it for what the loadout costs (with none named, the active one's).
+  // be changed; a loadout is where the commander tries engineering and swaps, and the active one is a
+  // quest: Now and the engineering pages follow what it needs (lib/activeQuests.svelte.ts). Any loadout,
+  // a draft too, has one line on what it costs. The sidebar's ship selector (lib/ui/NavSidebar.svelte)
+  // picks the ship. The link is #/engineering/<id>, with ?build=<loadout> for a loadout; an old link's
+  // /plan opens the active one.
   import { tip } from "../../lib/ui/tip";
   import Button from "../../lib/ui/Button.svelte";
   import Choice from "../../lib/ui/Choice.svelte";
@@ -23,7 +24,6 @@
   import ShipIcon from "../../lib/ui/ShipIcon.svelte";
   import SystemChip from "../../lib/ui/SystemChip.svelte";
   import ExtLinks from "../../lib/ui/ExtLinks.svelte";
-  import Build from "./Build.svelte";
   import Loadout from "./Loadout.svelte";
   import Stats from "./Stats.svelte";
   import { ShipPlan } from "./plan.svelte";
@@ -101,14 +101,25 @@
     return ships.find((s) => s.id === want.id) ?? ships.find((s) => s.current) ?? ships[0];
   });
   const sp: ShipPlan = new ShipPlan(() => fleet, () => ship?.id, () => want.build ?? (want.plan ? (sp.activeId ?? sp.builds[0]?.id ?? null) : null));
-  /** What a loadout costs, in place of its modules. */
-  const costs = $derived(want.plan && sp.build !== null);
   const stats = $derived(compared && "current" in compared ? compared.current : null);
   const unknownHull = $derived(compared && "unknown_hull" in compared ? compared.unknown_hull : null);
   const headline = $derived(ship ? headlines[ship.id] : undefined);
   /** Everything the figures leave out, by slot and name. */
   const unresolved = $derived([...new Set([...(stats?.unresolved ?? headline?.unresolved ?? []), ...(planned?.unresolved ?? [])])].map(named));
-  const short = $derived(sp.result?.materials.filter((m) => m.short > 0).length ?? 0);
+  /** What the loadout on screen costs, in the core's own words for it: null until it has answered. */
+  const cost = $derived.by(() => {
+    const r = sp.result;
+    if (!r) return null;
+    const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+    const short = r.materials.filter((m) => m.short > 0).length;
+    const { trip } = sp;
+    return [
+      `${count(short, "material")} short`,
+      ...(r.trades.length ? [count(r.trades.length, "trade")] : []),
+      ...(trip?.stops.length ? [count(trip.stops.length, "engineer")] : []),
+      ...(trip?.blocked.length ? [`${count(trip.blocked.length, "job")} without an unlocked engineer`] : []),
+    ].join(" · ");
+  });
 
   /** The stats' "MainEngines: int_engine_size9_class9" in the ship's own words. */
   function named(line: string): string {
@@ -178,8 +189,8 @@
       });
   });
 
-  function show(build: string | null, plan = false) {
-    if (ship) location.hash = pageHash(`engineering/${ship.id}${plan ? "/plan" : ""}`, { build });
+  function show(build: string | null) {
+    if (ship) location.hash = pageHash(`engineering/${ship.id}`, { build });
   }
 
   function add(from?: Saved) {
@@ -336,7 +347,7 @@
           label="Loadout"
           options={[{ value: "", label: "Fitted" }, ...sp.builds.map((x) => ({ value: x.id, label: x.name, ...(x.id === sp.activeId && { mark: "check" as const, ariaLabel: `${x.name}, active` }) }))]}
           value={b?.id ?? ""}
-          onchange={(id) => show(id || null, want.plan && !!id)}
+          onchange={(id) => show(id || null)}
         />
         <Button onclick={() => add()}>+ New loadout</Button>
         {#if b && naming !== null}
@@ -362,7 +373,7 @@
           </form>
         {:else if b}
           <span class="own">
-            <button type="button" class="type-cell active" class:lit={b.id === sp.activeId} aria-label="Set as active" aria-pressed={b.id === sp.activeId} {@attach tip(b.id === sp.activeId ? "Arrival callouts name the materials it still needs. Press to stop." : "Hear on arrival when a system has materials it still needs")} onclick={() => sp.setActive(b.id === sp.activeId ? null : b.id)}
+            <button type="button" class="type-cell active" class:lit={b.id === sp.activeId} aria-label="Set as active" aria-pressed={b.id === sp.activeId} {@attach tip(b.id === sp.activeId ? "Now and the Engineering pages follow what it still needs, and arrival callouts name it. Press to stop." : "Follow what it still needs on Now and the Engineering pages, and hear on arrival when a system has it")} onclick={() => sp.setActive(b.id === sp.activeId ? null : b.id)}
               >{#if b.id === sp.activeId}<Glyph name="check" size={12} />Active{:else}Set as active{/if}</button
             >
             <Button aria-expanded={showRolls} onclick={() => (showRolls = !showRolls)}>Rolls <span class="turn" class:up={showRolls}><Glyph name="chevron" size={12} /></span></Button>
@@ -427,18 +438,20 @@
       </section>
 
       {#if b}
-        <div class="views">
-          <Choice label="View" options={[{ value: "modules", label: "Modules" }, { value: "plan", label: "Materials and trip" }]} value={costs ? "plan" : "modules"} onchange={(v) => show(b.id, v === "plan")} />
-          {#if short}<span class="planned">{short} {short === 1 ? "material" : "materials"} short</span>{/if}
-        </div>
+        {#if sp.failed}
+          <p class="err" role="alert"><b>!</b> {sp.failed}</p>
+        {:else if cost}
+          <p class="cost" role="status" {@attach tip(b.id === sp.activeId ? null : "Set it as active to see which, on Now and the Engineering pages")}>
+            <span class="planned">{cost}</span>{#if b.id === sp.activeId}<a class="type-label link" href="#/materials?needed=1">Materials</a>{/if}
+          </p>
+        {/if}
+        {#if sp.tripFailed}<p class="type-label"><b class="mark">!</b> The engineer trip could not be planned: {sp.tripFailed}</p>{/if}
       {/if}
     {/if}
   </div>
 
   {#if !ship.loadout_ts}
     <p class="type-body state">The journal has no loadout for this ship, so its modules are unknown: it has not been flown since your oldest journal file.</p>
-  {:else if costs}
-    <Build {ship} {sp} />
   {:else}
     <Board><Loadout {fleet} {ship} {sp} open={openSlot} onopen={(slot) => (openSlot = slot)} /></Board>
   {/if}
@@ -465,8 +478,10 @@
   .err { margin: 0; color: var(--alarm); }
   .err b { font-weight: 600; }
   .mark { color: var(--accent); font-weight: 600; }
-  .bar, .own, .rolls, .views { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
-  .views { margin-top: var(--sp-2); }
+  .bar, .own, .rolls, .cost { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
+  .page p { margin: 0; }
+  .link { color: var(--accent); text-decoration: underline 1px var(--orange-mid); text-underline-offset: 3px; }
+  .link:hover { color: var(--orange-lit); }
   .gone { display: flex; align-items: center; gap: var(--sp-1); margin: 0; }
   /* A quiet outline, never a fill: tracking a loadout is a state, not the page's next step. */
   .active { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-1); height: var(--row); padding: 0 var(--sp-3); border: 1px solid var(--line-hi); background: var(--panel-bg); color: var(--options-grey); }

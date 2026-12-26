@@ -19,6 +19,7 @@
   import NavSidebar from "./lib/ui/NavSidebar.svelte";
   import { coreStatus, onRoute } from "./lib/core";
   import { provideFrame } from "./lib/frame.svelte";
+  import { provideQuests } from "./lib/activeQuests.svelte";
   import StatusBar from "./lib/ui/StatusBar.svelte";
   import Toasts from "./lib/ui/Toasts.svelte";
   import Onboarding from "./lib/onboarding/Onboarding.svelte";
@@ -93,6 +94,9 @@
   });
   // The core's status and the ship's, polled once for the frame and any page that reads them.
   const frame = provideFrame();
+  // The active loadouts, for every page that marks what they need and for the core's shopping list.
+  const quests = provideQuests();
+  $effect(() => quests.start());
   const status = $derived(frame.status);
   const ship = $derived(frame.ship);
   const setup = $derived(status?.setup_needed ?? []);

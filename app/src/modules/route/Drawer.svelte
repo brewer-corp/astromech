@@ -10,6 +10,7 @@
   // itself: a route plotted there is followed quietly. A route replaced by any of them is parked
   // to resume. Skip and Back are voice commands only. A failed action or first read is DESIGN.md's
   // hard error: a red "!", the words, and TRY AGAIN.
+  import { TRIP_SOURCE, useQuests } from "../../lib/activeQuests.svelte";
   import { getRouteDetails, resumeRoute, routeLeft, routeWarning, type RouteView } from "../../lib/route";
   import Button from "../../lib/ui/Button.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -24,6 +25,8 @@
 
   const { follow, own } = useFollow();
   if (own) $effect(() => follow.start());
+  const { quests, own: ownQuests } = useQuests();
+  if (ownQuests) $effect(() => quests.start());
 
   /** The last action (Copy, Make next, Clear, import) failed; it stays until the next action. */
   let err = $state<string | null>(null);
@@ -53,6 +56,8 @@
   });
 
   const route = $derived(view?.route ?? null);
+  /** What there is to craft at each stop, when the route is an engineer trip. */
+  const trip = $derived(route?.source === TRIP_SOURCE ? quests.followed(route.name) : null);
   const done = $derived(route ? route.next >= route.waypoints.length : false);
   const warning = $derived(view ? routeWarning(view) : null);
   const parked = $derived(view?.parked ?? null);
@@ -90,7 +95,7 @@
   </div>
 
   {#if route && view}
-    <div class="tl"><Timeline {view} act={run} /></div>
+    <div class="tl"><Timeline {view} {trip} needs={trip ? quests.needs(trip.ship_id) : null} act={run} /></div>
   {/if}
 </div>
 

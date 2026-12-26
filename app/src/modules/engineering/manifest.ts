@@ -4,7 +4,7 @@ import type { ModuleManifest } from "../../lib/modules";
 const manifest: ModuleManifest = {
   id: "engineering",
   title: "Ships",
-  summary: "Your fleet, ship stats, and a build plan for any ship: materials, trades, farming and engineer trips",
+  summary: "Your fleet, ship stats, and named loadouts to engineer, swap and strip any ship",
   help: "ships.md",
   api: ["engineering"],
   load: () => import("./View.svelte"),
