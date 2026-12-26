@@ -83,8 +83,8 @@ corner = false       # no cards over the game
 Id: `arrival`. On each jump (or carrier jump), it says only what matters for your goals, as
 separate short lines:
 
-- **A faction state the shopping list wants.** The shopping list is what your build plans in
-  [Ships](ships.md) still have to collect. If the most influential faction in the system is in a state that
+- **A faction state the shopping list wants.** The shopping list is what the active loadouts in
+  [Ships](ships.md#loadouts) still have to collect. If the most influential faction in the system is in a state that
   gives a material you still need, it says so: "Boom here. Proto Heat Radiators." (Boom, war, civil
   war, civil unrest and outbreak give High Grade Emissions; famine helps wake scans.) In a system of
   over a billion people, a Federation or Empire pool counts too: "Good for Imperial Shielding."

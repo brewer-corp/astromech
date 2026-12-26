@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import sample from "../preview/fixtures/engineering.json";
 import ships from "../preview/fixtures/ships.json";
-import { fittedLine, samePlan, shoppingChange, slotGroup, type ModuleSwap, type Plan, type PlanResult, type Ship } from "./engineering";
+import { fittedLine, samePlan, savedPlan, saveShipBuilds, shipBuilds, shoppingChange, slotGroup, type ModuleSwap, type Plan, type PlanResult, type Ship } from "./engineering";
+import { setWindowState } from "./windowState.svelte";
 
 describe("slotGroup", () => {
   // Every slot name in the preview's recorded fleets, and the military slot they lack.
@@ -79,5 +80,46 @@ describe("samePlan", () => {
     const strip = { slot: "Slot01_Size6", item: null };
     expect(samePlan(plan(stored, strip), plan(strip, { ...stored }))).toBe(true);
     expect(samePlan(plan(), sample.plan_input as unknown as Plan)).toBe(true);
+  });
+});
+
+describe("shipBuilds", () => {
+  const entry = "astromech.engineering.plan.40";
+  const target = { slot: "MainEngines", blueprint: "Engine_Dirty", grade: 5, experimental: null };
+  const swaps: ModuleSwap[] = [
+    { slot: "TinyHardpoint1", item: null },
+    { slot: "FrameShiftDrive", item: "int_hyperdrive_size5_class5", stored: { item: "int_hyperdrive_size5_class5", storage_slot: 1, key: "k", system: "Sol", blueprint: "FSD_LongRange", grade: 3 } },
+  ];
+
+  it("reads the one plan an older version saved as the active loadout", () => {
+    setWindowState(entry, JSON.stringify({ ship_id: 40, targets: [target], rolls: [1, 1, 2, 2, 3] }));
+    const { activeId, builds } = shipBuilds(40);
+    expect(builds).toEqual([{ id: activeId, name: "Upgrade Plan", targets: [target], swaps: [], rolls: [1, 1, 2, 2, 3] }]);
+    expect(savedPlan(40)).toEqual({ ship_id: 40, targets: [target], swaps: [], rolls: [1, 1, 2, 2, 3] });
+  });
+
+  it("reads an old plan with nothing in it as no loadout", () => {
+    setWindowState(entry, JSON.stringify({ ship_id: 40, targets: [], rolls: [1, 2, 3, 4, 5] }));
+    expect(shipBuilds(40)).toEqual({ activeId: null, builds: [] });
+  });
+
+  it("gives the active loadout's plan with its swaps, and a plan that changes nothing with none active", () => {
+    const b = { id: "a", name: "Miner", targets: [target], swaps, rolls: [1, 2, 3, 4, 6] as [number, number, number, number, number] };
+    saveShipBuilds(40, { activeId: "a", builds: [b] });
+    expect(savedPlan(40)).toEqual({ ship_id: 40, targets: [target], swaps, rolls: b.rolls });
+    saveShipBuilds(40, { activeId: null, builds: [b] });
+    expect(savedPlan(40).targets).toEqual([]);
+  });
+
+  it.each([
+    ["not JSON", "{", []],
+    ["a loadout without a name", JSON.stringify({ activeId: "x", builds: [{ id: "x" }, { id: "y", name: "Y" }] }), ["y"]],
+    ["parts of the wrong kind", JSON.stringify({ activeId: 3, builds: [{ id: "y", name: "Y", targets: 1, swaps: null, rolls: [1] }] }), ["y"]],
+  ])("keeps what it can of a damaged entry: %s", (_, raw, ids) => {
+    setWindowState(entry, raw);
+    const { activeId, builds } = shipBuilds(40);
+    expect(activeId).toBeNull();
+    expect(builds.map((b) => b.id)).toEqual(ids);
+    for (const b of builds) expect(b).toMatchObject({ targets: [], swaps: [], rolls: [1, 2, 3, 4, 5] });
   });
 });

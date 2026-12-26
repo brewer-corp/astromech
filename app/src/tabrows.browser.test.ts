@@ -104,16 +104,16 @@ describe("Folded levels keep their links", () => {
 
   const pressed = (name: string | RegExp) => screen.getByRole("button", { name, pressed: true });
 
-  it("#/engineering/<id>/plan opens that ship's plan with Plan chosen", async () => {
+  it("#/engineering/<id>/plan opens what that ship's active loadout costs", async () => {
     location.hash = "#/engineering/7/plan";
     render(App);
-    await waitFor(() => expect(pressed("Plan")).toBeTruthy());
-    expect(screen.getByRole("button", { name: "Loadout", pressed: false })).toBeTruthy();
-    await fireEvent.click(screen.getByRole("button", { name: "Loadout", pressed: false }));
+    await waitFor(() => expect(pressed("Materials and trip")).toBeTruthy());
+    expect(pressed("Upgrade Plan, active")).toBeTruthy();
+    await fireEvent.click(screen.getByRole("button", { name: "Modules", pressed: false }));
+    expect(location.hash).toBe("#/engineering/7?build=upgrade-plan");
+    await waitFor(() => expect(pressed("Modules")).toBeTruthy());
+    await fireEvent.click(screen.getByRole("button", { name: "Fitted", pressed: false }));
     expect(location.hash).toBe("#/engineering/7");
-    await waitFor(() => expect(pressed("Loadout")).toBeTruthy());
-    await fireEvent.click(screen.getByRole("button", { name: "Plan", pressed: false }));
-    expect(location.hash).toBe("#/engineering/7/plan");
   });
 
   it("#/materials/<id> chooses the material's kind; #/materials?kind= chooses a kind", async () => {
