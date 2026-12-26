@@ -425,6 +425,78 @@ describe("the top bar and the sidebar as the window narrows", () => {
     await fireEvent.keyDown(box()!, { key: "Escape" });
     expect(box()).toBeNull();
   });
+
+  // Focus that was in the panel is on the body once the panel closes, so nothing in the box hears
+  // the next Escape (review 1-il1z).
+  it.each([
+    ["an inspector drawer", "materials/iron", "Details"],
+    ["the route drawer", "materials", "Route"],
+  ])("closes the plot panel, then the box over a narrow top bar, before %s under it on Escape", async (_, route, under) => {
+    startPreview("/?core=ready&route=exact");
+    location.hash = `#/${route}`;
+    await page.viewport(875, 971);
+    render(App);
+    const box = () => screen.queryByRole("combobox", { name: "Find or plot" });
+    const beneath = () => screen.queryByRole("complementary", { name: under });
+    const plot = () => screen.queryByRole("dialog", { name: "Plot to Colonia" });
+    await screen.findByText(/^Raw sites near you/);
+    if (under === "Route") await fireEvent.click(await screen.findByRole("button", { name: "Show the route" }));
+    await waitFor(() => expect(beneath()).toBeTruthy());
+    const from = within(beneath()!).getAllByRole("button")[0]!;
+    from.focus();
+    await fireEvent.keyDown(from, { key: "k", ctrlKey: true });
+    await fireEvent.input(box()!, { target: { value: "Colonia" } });
+    await fireEvent.click(await screen.findByRole("button", { name: "Plot a route to Colonia" }));
+
+    const plotter = within(plot()!).getByRole("button", { name: /^Plotter/ });
+    plotter.focus();
+    await fireEvent.click(plotter);
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(plot(), "only the dropdown closed").toBeTruthy();
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(plot(), "the panel closed").toBeNull();
+    expect(box(), "the box stays").toBeTruthy();
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(box(), "the box closed").toBeNull();
+    expect(beneath(), `${under} stays`).toBeTruthy();
+    expect(document.activeElement, "the keyboard is back where it was").toBe(from);
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(beneath(), `${under} closes last`).toBeNull());
+  });
+
+  it("closes the box over a narrow top bar from its Clear button, and goes back to the search icon", async () => {
+    startPreview("/?core=ready");
+    location.hash = "#/materials";
+    await page.viewport(875, 971);
+    render(App);
+    await screen.findByText(/^Raw sites near you/);
+    const box = () => screen.queryByRole("combobox", { name: "Find or plot" });
+    const icon = screen.getByRole("button", { name: "Find or plot" });
+    icon.focus();
+    await fireEvent.click(icon);
+    await fireEvent.input(box()!, { target: { value: "sell" } });
+    const clear = screen.getByRole("button", { name: "Clear the search" });
+    clear.focus();
+    await fireEvent.keyDown(clear, { key: "Escape" });
+    expect(screen.queryByRole("listbox", { name: "Matches" }), "the list closed").toBeNull();
+    expect(box(), "the box stays").toBeTruthy();
+    await fireEvent.keyDown(clear, { key: "Escape" });
+    expect(box()).toBeNull();
+    expect(document.activeElement).toBe(icon);
+  });
+
+  it("keeps a plot panel in view when the window narrows under it", async () => {
+    startPreview("/?core=ready");
+    location.hash = "#/materials";
+    await page.viewport(1400, 800);
+    render(App);
+    const box = await screen.findByRole("combobox", { name: "Find or plot" });
+    await fireEvent.input(box, { target: { value: "Colonia" } });
+    await fireEvent.click(await screen.findByRole("button", { name: "Plot a route to Colonia" }));
+    await page.viewport(875, 971);
+    await screen.findByRole("button", { name: "Find or plot" });
+    expect(screen.getByRole("dialog", { name: "Plot to Colonia" })).toBeTruthy();
+  });
 });
 
 describe("the inspector drawer in the frame", () => {

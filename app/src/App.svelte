@@ -7,6 +7,7 @@
   // commander is doing at the moment. Onboarding replaces the frame on first launch (until finished or skipped) and
   // at #/setup or #/setup/<step>. Find or plot (PlotBar) finds a page, finder, material, module or
   // ship, or plots to a system, from any page; Ctrl+K puts the cursor in it.
+  import { untrack } from "svelte";
   import { layer } from "./lib/ui/layers";
   import { tip } from "./lib/ui/tip";
   import { findModule, modules } from "./lib/modules";
@@ -71,7 +72,9 @@
     const close = () => (follow.open = false);
     const el = drawer;
     const from = document.activeElement;
-    el.focus();
+    // Untracked: focus runs other parts' focusin listeners here, and what they read (Find or plot's
+    // open list and panel) would run this again and take the keyboard back from them.
+    untrack(() => el.focus());
     const leave = layer("frame", close);
     const down = (e: PointerEvent) => {
       const t = e.target instanceof Element ? e.target : null;

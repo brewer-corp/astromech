@@ -1431,7 +1431,9 @@ they are in one spot whatever page is open.
 
 The top bar's one search box: an input, 320 px, placeholder "Find or plot", "Ctrl+K" at its
 right end in Label size, Label Grey. Where the bar has no room for it, it is a search icon; a press or
-Ctrl+K opens the box over the whole bar, and Escape or leaving it closes it. A system plots or adds
+Ctrl+K opens the box over the whole bar, and Escape or leaving it closes it. The box, its list and
+its plot panel are one Escape layer: the list closes first, then the panel, then the box over the bar,
+wherever the keyboard is. They lie over the route drawer. A system plots or adds
 a stop; a phrase opens a finder. Results in a popover: one 37 px row each, the name in Options
 Grey and what it is in Label, Label Grey ("System", "Material traders", "Page · Trade"),
 systems and entries ranked together. The highlighted row is a Cell Hover. A system row ends with
@@ -1480,7 +1482,7 @@ nothing selected.
 
 **Escape closes one layer.** One press closes the topmost open layer and nothing else. From the
 bottom up, layers are `page` (a finder's open filters, the inspector drawer), `frame` (the route
-drawer), `popover` (menus, pickers, Find or plot's list and panel) and `dialog`; of two at
+drawer), `popover` (menus, pickers, Find or plot's list, panel and box over a narrow bar) and `dialog`; of two at
 the same height, the one opened later goes first. A new layer joins with
 `$effect(() => { if (open) return layer("page", close); })` from `app/src/lib/ui/layers.ts`, giving
 its height and its own way of closing. It never listens for Escape on the window, and never asks
