@@ -2,11 +2,11 @@
 schema: atelier.item
 schema_version: 3
 id: astromech-ttq7
-title: Narrow host::run's clock-lint allow to its one Instant::now, and point stale shell-proxy comments at host.rs
+title: Comments in astromech-api still say a shell proxy forwards the window's calls
 status: draft
 mission: null
 labels: []
-priority: medium
+priority: low
 blocked_by: []
 implementers: []
 ready: null
