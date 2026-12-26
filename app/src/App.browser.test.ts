@@ -44,7 +44,7 @@ describe("Find or plot in the window", () => {
     await fireEvent.keyDown(input, { key: "Enter" });
 
     expect(await screen.findByRole("heading", { name: "Datamined Wake Exceptions" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Encoded", pressed: true })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Encoded\b/, pressed: true })).toBeTruthy();
   });
 
   it("opens finders filled in from phrases typed in the header's one box", async () => {
@@ -171,7 +171,7 @@ describe("Find or plot in the window", () => {
   it("opens the page with nothing selected on a mangled material link", async () => {
     location.hash = "#/materials/%E0%A4%A";
     render(App);
-    expect(await screen.findByRole("button", { name: "Raw", pressed: true })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /^Raw\b/, pressed: true })).toBeTruthy();
     expect(screen.queryByRole("complementary", { name: "Details" })).toBeNull();
   });
 });
@@ -389,23 +389,23 @@ describe("the top bar and the sidebar as the window narrows", () => {
     }
   });
 
-  it("picks a ship in the sidebar, or in its dropdown in a narrow window, and keeps the Plan open", async () => {
+  it("picks a ship in the sidebar, or in its dropdown in a narrow window", async () => {
     startPreview("/?core=ready");
-    location.hash = "#/engineering/7/plan";
+    location.hash = "#/engineering/7";
     await page.viewport(SIDEBAR, 800);
     render(App);
     const fleet = within(await screen.findByRole("navigation", { name: "Fleet" }));
     const flown = await fleet.findByRole("button", { name: /^Heavy Lifter/ });
     expect(fleet.getByRole("button", { current: "page" }).textContent).toContain("Long Way Round");
     await fireEvent.click(flown);
-    expect(location.hash).toBe("#/engineering/3/plan");
+    expect(location.hash).toBe("#/engineering/3");
     await waitFor(() => expect(flown.getAttribute("aria-current")).toBe("page"));
 
     await page.viewport(SIDEBAR - 1, 800);
     const ship = await screen.findByRole("combobox", { name: "Ship" });
     expect((ship as HTMLSelectElement).value).toBe("3");
     await fireEvent.change(ship, { target: { value: "7" } });
-    expect(location.hash).toBe("#/engineering/7/plan");
+    expect(location.hash).toBe("#/engineering/7");
   });
 
   it("opens Find or plot over a narrow top bar, and puts it away when it is left", async () => {
@@ -607,10 +607,10 @@ describe("Places in the window", () => {
     await fireEvent.click(await screen.findByRole("link", { name: /Material traders/ }));
     expect(await screen.findByRole("heading", { level: 1, name: "Material traders" })).toBeTruthy();
     await waitFor(() => expect(location.hash).toBe("#/places/material-traders/raw"));
-    expect(screen.getByRole("button", { name: "Raw trader" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: /^Raw trader/ }).getAttribute("aria-pressed")).toBe("true");
     await waitFor(() => expect(stationsSpy).toHaveBeenLastCalledWith(expect.objectContaining({ want: { kind: "service", service: "raw_trader" }, origin: null })));
 
-    await fireEvent.click(screen.getByRole("button", { name: "Encoded trader" }));
+    await fireEvent.click(screen.getByRole("button", { name: /^Encoded trader/ }));
     expect(location.hash).toBe("#/places/material-traders/encoded");
     await waitFor(() => expect(stationsSpy).toHaveBeenLastCalledWith(expect.objectContaining({ want: { kind: "service", service: "encoded_trader" }, origin: null })));
   });

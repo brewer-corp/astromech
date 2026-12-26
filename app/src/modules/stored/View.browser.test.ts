@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/svelte";
 import sample from "../../preview/fixtures/engineering.json";
 import type { Fleet } from "../../lib/engineering";
 import { answer, idle } from "../../test/transport";
+import { flyQuests } from "../../test/quests";
 import View from "./View.svelte";
 
 let fleet: Fleet;
@@ -44,4 +45,14 @@ it("keeps the selected module in the panel when another one leaves storage", asy
   await idle();
   expect(screen.queryByText("5A Frame Shift Drive")).toBeNull();
   expect(within(screen.getByRole("complementary", { name: "Details" })).getByRole("heading").textContent).toBe("5A Shield Generator");
+});
+
+it("marks the one copy the core keeps for an active loadout, not another like it", async () => {
+  const kept = fleet.stored_modules[0]!;
+  fleet.stored_modules.push({ ...kept, key: "slot:9|copy", storage_slot: 9 });
+  flyQuests();
+  render(View);
+  await idle();
+  expect(screen.getAllByText("5A Frame Shift Drive")).toHaveLength(2);
+  expect(screen.getAllByText("For Long Way Round")).toHaveLength(1);
 });

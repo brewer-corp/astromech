@@ -50,11 +50,21 @@ export function previewAnswer<T = any>(cmd: string, args: unknown = null): Promi
   return previewTransport.call(cmd, args) as Promise<T>;
 }
 
-/** Once every call the window has sent has answered and the page has drawn the answers. A call
+/** Once every call the window has sent has answered and the page has drawn the answers, with the calls
+ * those answers led to (the saved loadouts read, then what they cost). A call
  * that never answers (`?slow=never`) never lets this resolve: wait on `sent` for those. */
 export async function idle(): Promise<void> {
-  while (inflight.size) await Promise.allSettled([...inflight]);
-  await tick();
+  do {
+    await Promise.allSettled([...inflight]);
+    // The caller's own `then`s come after ours: a task later they have run, and what they changed is
+    // drawn, or has sent the next call.
+    await new Promise<void>((done) => {
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = () => (port1.close(), done());
+      port2.postMessage(null);
+    });
+    await tick();
+  } while (inflight.size);
 }
 
 /** Run the preview at `url` (`/?core=ready&fail=route`), from a fresh fake core. */

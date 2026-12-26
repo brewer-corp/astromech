@@ -36,10 +36,10 @@ function tabRows(root: ParentNode): Element[] {
 
 const describeRow = (r: Element) => [...r.children].map((c) => c.textContent?.trim()).join(" | ");
 
-/** Every page, the Ships page's plan, every Places finder and the folded levels' own links. */
+/** Every page, a ship's own page, every Places finder and the folded levels' own links. */
 const ROUTES = [
   ...modules.map((m) => m.id),
-  "engineering/7/plan",
+  "engineering/7",
   ...FINDERS.map((f) => `places/${f.id}`),
   "materials?kind=manufactured",
   "materials?kind=onfoot",
@@ -104,14 +104,10 @@ describe("Folded levels keep their links", () => {
 
   const pressed = (name: string | RegExp) => screen.getByRole("button", { name, pressed: true });
 
-  it("#/engineering/<id>/plan opens what that ship's active loadout costs", async () => {
+  it("an old #/engineering/<id>/plan link opens the ship's active loadout", async () => {
     location.hash = "#/engineering/7/plan";
     render(App);
-    await waitFor(() => expect(pressed("Materials and trip")).toBeTruthy());
-    expect(pressed("Upgrade Plan, active")).toBeTruthy();
-    await fireEvent.click(screen.getByRole("button", { name: "Modules", pressed: false }));
-    expect(location.hash).toBe("#/engineering/7?build=upgrade-plan");
-    await waitFor(() => expect(pressed("Modules")).toBeTruthy());
+    await waitFor(() => expect(pressed("Upgrade Plan, active")).toBeTruthy());
     await fireEvent.click(screen.getByRole("button", { name: "Fitted", pressed: false }));
     expect(location.hash).toBe("#/engineering/7");
   });
@@ -120,15 +116,15 @@ describe("Folded levels keep their links", () => {
     location.hash = "#/materials/dataminedwake";
     render(App);
     await screen.findByRole("heading", { name: "Datamined Wake Exceptions" });
-    expect(pressed("Encoded")).toBeTruthy();
-    await fireEvent.click(screen.getByRole("button", { name: "Manufactured", pressed: false }));
+    expect(pressed(/^Encoded\b/)).toBeTruthy();
+    await fireEvent.click(screen.getByRole("button", { name: /^Manufactured\b/, pressed: false }));
     expect(location.hash).toBe("#/materials?kind=manufactured");
-    await waitFor(() => expect(pressed("Manufactured")).toBeTruthy());
+    await waitFor(() => expect(pressed(/^Manufactured\b/)).toBeTruthy());
     cleanup();
 
     location.hash = "#/materials?kind=encoded";
     render(App);
-    await waitFor(() => expect(pressed("Encoded")).toBeTruthy());
+    await waitFor(() => expect(pressed(/^Encoded\b/)).toBeTruthy());
   });
 
   it("#/materials?kind=onfoot opens the On foot kind, and an on-foot item opens in the panel", async () => {

@@ -1,0 +1,1438 @@
+{
+  "combined": {
+    "farm": [
+      {
+        "capacity": 100,
+        "collect": 10,
+        "grade": 5,
+        "have": 0,
+        "id": "dataminedwake",
+        "kind": "encoded",
+        "name": "Datamined Wake Exceptions",
+        "over_cap": false,
+        "sources": [
+          {
+            "hint": "A fast ship with a wake scanner: busy stations with a tourist beacon (Luyten's Star works well), or distribution centres in Famine systems. Wakes fade, so get to them early.",
+            "kind": "wake_scan",
+            "query": "famine",
+            "summary": "Wake scanning where traffic never stops."
+          }
+        ]
+      },
+      {
+        "capacity": 100,
+        "collect": 5,
+        "grade": 5,
+        "have": 0,
+        "id": "pharmaceuticalisolators",
+        "kind": "manufactured",
+        "name": "Pharmaceutical Isolators",
+        "over_cap": false,
+        "sources": [
+          {
+            "hint": "Independent or Alliance systems in Outbreak, population about a million or more.",
+            "kind": "hge",
+            "query": "pharma",
+            "summary": "High Grade Emissions spawned by an Independent or Alliance faction in Outbreak."
+          }
+        ]
+      },
+      {
+        "capacity": 150,
+        "collect": 9,
+        "grade": 4,
+        "have": 1,
+        "id": "chemicalmanipulators",
+        "kind": "manufactured",
+        "name": "Chemical Manipulators",
+        "over_cap": false
+      },
+      {
+        "capacity": 150,
+        "collect": 4,
+        "grade": 4,
+        "have": 0,
+        "id": "configurablecomponents",
+        "kind": "manufactured",
+        "name": "Configurable Components",
+        "over_cap": false
+      },
+      {
+        "capacity": 150,
+        "collect": 4,
+        "grade": 4,
+        "have": 0,
+        "id": "selenium",
+        "kind": "raw",
+        "name": "Selenium",
+        "over_cap": false,
+        "sources": [
+          {
+            "hint": "Reported: HR 3230 3 a a (brain trees). Shoot them (turrets or flak), then collect with the SRV; limpets no longer work on brain trees.",
+            "kind": "brain_tree",
+            "summary": "Guardian brain trees and crystalline shards drop grade 4 raw."
+          }
+        ]
+      },
+      {
+        "capacity": 150,
+        "collect": 3,
+        "grade": 4,
+        "have": 6,
+        "id": "hyperspacetrajectories",
+        "kind": "encoded",
+        "name": "Eccentric Hyperspace Trajectories",
+        "over_cap": false,
+        "sources": [
+          {
+            "hint": "A fast ship with a wake scanner: busy stations with a tourist beacon (Luyten's Star works well), or distribution centres in Famine systems. Wakes fade, so get to them early.",
+            "kind": "wake_scan",
+            "query": "famine",
+            "summary": "Wake scanning where traffic never stops."
+          }
+        ]
+      },
+      {
+        "capacity": 150,
+        "collect": 1,
+        "grade": 4,
+        "have": 0,
+        "id": "polonium",
+        "kind": "raw",
+        "name": "Polonium",
+        "over_cap": false,
+        "sources": [
+          {
+            "hint": "Reported: HIP 36601 C 1 a (crystalline shards); Synuefe BY-F d12-39 A 2 (brain trees). Shoot them (turrets or flak), then collect with the SRV; limpets no longer work on brain trees.",
+            "kind": "brain_tree",
+            "summary": "Guardian brain trees and crystalline shards drop grade 4 raw."
+          }
+        ],
+        "then": [
+          {
+            "get": 9,
+            "get_id": "arsenic",
+            "get_name": "Arsenic",
+            "give": 1,
+            "give_id": "polonium",
+            "give_name": "Polonium",
+            "trader": "Raw material trader"
+          }
+        ]
+      },
+      {
+        "capacity": 200,
+        "collect": 5,
+        "grade": 3,
+        "have": 0,
+        "id": "industrialfirmware",
+        "kind": "encoded",
+        "name": "Cracked Industrial Firmware",
+        "over_cap": false,
+        "sources": [
+          {
+            "hint": "HIP 12099 1 B. Scan every data point from the SRV, exit to the main menu and log back in, scan again. Nearest encoded trader: Ray Gateway, Diaguandri.",
+            "kind": "jameson",
+            "summary": "Jameson Crash Site data points."
+          }
+        ]
+      },
+      {
+        "capacity": 200,
+        "collect": 3,
+        "grade": 3,
+        "have": 0,
+        "id": "focuscrystals",
+        "kind": "manufactured",
+        "name": "Focus Crystals",
+        "over_cap": false
+      },
+      {
+        "capacity": 200,
+        "collect": 2,
+        "grade": 3,
+        "have": 0,
+        "id": "mechanicalcomponents",
+        "kind": "manufactured",
+        "name": "Mechanical Components",
+        "over_cap": false
+      },
+      {
+        "capacity": 250,
+        "collect": 7,
+        "grade": 2,
+        "have": 0,
+        "id": "consumerfirmware",
+        "kind": "encoded",
+        "name": "Modified Consumer Firmware",
+        "over_cap": false,
+        "sources": [
+          {
+            "hint": "HIP 12099 1 B. Scan every data point from the SRV, exit to the main menu and log back in, scan again. Nearest encoded trader: Ray Gateway, Diaguandri.",
+            "kind": "jameson",
+            "summary": "Jameson Crash Site data points."
+          }
+        ]
+      },
+      {
+        "capacity": 250,
+        "collect": 3,
+        "grade": 2,
+        "have": 0,
+        "id": "galvanisingalloys",
+        "kind": "manufactured",
+        "name": "Galvanising Alloys",
+        "over_cap": false
+      }
+    ],
+    "materials": [
+      {
+        "capacity": 100,
+        "grade": 5,
+        "group": "Wake Scans",
+        "have": 0,
+        "id": "dataminedwake",
+        "kind": "encoded",
+        "name": "Datamined Wake Exceptions",
+        "need": 10,
+        "over_cap": false,
+        "short": 10,
+        "sources": [
+          {
+            "hint": "A fast ship with a wake scanner: busy stations with a tourist beacon (Luyten's Star works well), or distribution centres in Famine systems. Wakes fade, so get to them early.",
+            "kind": "wake_scan",
+            "query": "famine",
+            "summary": "Wake scanning where traffic never stops."
+          }
+        ]
+      },
+      {
+        "capacity": 100,
+        "grade": 5,
+        "group": "Chemical",
+        "have": 0,
+        "id": "pharmaceuticalisolators",
+        "kind": "manufactured",
+        "name": "Pharmaceutical Isolators",
+        "need": 5,
+        "over_cap": false,
+        "short": 5,
+        "sources": [
+          {
+            "hint": "Independent or Alliance systems in Outbreak, population about a million or more.",
+            "kind": "hge",
+            "query": "pharma",
+            "summary": "High Grade Emissions spawned by an Independent or Alliance faction in Outbreak."
+          }
+        ]
+      },
+      {
+        "capacity": 150,
+        "grade": 4,
+        "group": "Chemical",
+        "have": 1,
+        "id": "chemicalmanipulators",
+        "kind": "manufactured",
+        "name": "Chemical Manipulators",
+        "need": 10,
+        "over_cap": false,
+        "short": 9
+      },
+      {
+        "capacity": 150,
+        "grade": 4,
+        "group": "Mechanical Components",
+        "have": 0,
+        "id": "configurablecomponents",
+        "kind": "manufactured",
+        "name": "Configurable Components",
+        "need": 4,
+        "over_cap": false,
+        "short": 4
+      },
+      {
+        "capacity": 150,
+        "grade": 4,
+        "group": "Wake Scans",
+        "have": 6,
+        "id": "hyperspacetrajectories",
+        "kind": "encoded",
+        "name": "Eccentric Hyperspace Trajectories",
+        "need": 9,
+        "over_cap": false,
+        "short": 3,
+        "sources": [
+          {
+            "hint": "A fast ship with a wake scanner: busy stations with a tourist beacon (Luyten's Star works well), or distribution centres in Famine systems. Wakes fade, so get to them early.",
+            "kind": "wake_scan",
+            "query": "famine",
+            "summary": "Wake scanning where traffic never stops."
+          }
+        ]
+      },
+      {
+        "capacity": 150,
+        "grade": 4,
+        "group": "Category 4",
+        "have": 0,
+        "id": "selenium",
+        "kind": "raw",
+        "name": "Selenium",
+        "need": 4,
+        "over_cap": false,
+        "short": 4,
+        "sources": [
+          {
+            "hint": "Reported: HR 3230 3 a a (brain trees). Shoot them (turrets or flak), then collect with the SRV; limpets no longer work on brain trees.",
+            "kind": "brain_tree",
+            "summary": "Guardian brain trees and crystalline shards drop grade 4 raw."
+          }
+        ]
+      },
+      {
+        "capacity": 200,
+        "grade": 3,
+        "group": "Category 3",
+        "have": 0,
+        "id": "cadmium",
+        "kind": "raw",
+        "name": "Cadmium",
+        "need": 5,
+        "over_cap": false,
+        "short": 5,
+        "sources": [
+          {
+            "hint": "Fill Ruthenium at brain trees or crystalline shards. Also from surface prospecting and mining.",
+            "kind": "trade_down",
+            "summary": "Trade down from Ruthenium (1 → 3 at a raw trader)."
+          }
+        ]
+      },
+      {
+        "capacity": 200,
+        "grade": 3,
+        "group": "Chemical",
+        "have": 2,
+        "id": "chemicaldistillery",
+        "kind": "manufactured",
+        "name": "Chemical Distillery",
+        "need": 8,
+        "over_cap": false,
+        "short": 6
+      },
+      {
+        "capacity": 200,
+        "grade": 3,
+        "group": "Encoded Firmware",
+        "have": 0,
+        "id": "industrialfirmware",
+        "kind": "encoded",
+        "name": "Cracked Industrial Firmware",
+        "need": 5,
+        "over_cap": false,
+        "short": 5,
+        "sources": [
+          {
+            "hint": "HIP 12099 1 B. Scan every data point from the SRV, exit to the main menu and log back in, scan again. Nearest encoded trader: Ray Gateway, Diaguandri.",
+            "kind": "jameson",
+            "summary": "Jameson Crash Site data points."
+          }
+        ]
+      },
+      {
+        "capacity": 200,
+        "grade": 3,
+        "group": "Crystals",
+        "have": 0,
+        "id": "focuscrystals",
+        "kind": "manufactured",
+        "name": "Focus Crystals",
+        "need": 3,
+        "over_cap": false,
+        "short": 3
+      },
+      {
+        "capacity": 200,
+        "grade": 3,
+        "group": "Mechanical Components",
+        "have": 0,
+        "id": "mechanicalcomponents",
+        "kind": "manufactured",
+        "name": "Mechanical Components",
+        "need": 2,
+        "over_cap": false,
+        "short": 2
+      },
+      {
+        "capacity": 200,
+        "grade": 3,
+        "group": "Wake Scans",
+        "have": 4,
+        "id": "wakesolutions",
+        "kind": "encoded",
+        "name": "Strange Wake Solutions",
+        "need": 3,
+        "over_cap": false,
+        "short": 0,
+        "sources": [
+          {
+            "hint": "A fast ship with a wake scanner: busy stations with a tourist beacon (Luyten's Star works well), or distribution centres in Famine systems. Wakes fade, so get to them early.",
+            "kind": "wake_scan",
+            "query": "famine",
+            "summary": "Wake scanning where traffic never stops."
+          }
+        ]
+      },
+      {
+        "capacity": 250,
+        "grade": 2,
+        "group": "Category 6",
+        "have": 3,
+        "id": "arsenic",
+        "kind": "raw",
+        "name": "Arsenic",
+        "need": 10,
+        "over_cap": false,
+        "short": 7,
+        "sources": [
+          {
+            "hint": "Fill Polonium at brain trees or crystalline shards. Also from surface prospecting and mining.",
+            "kind": "trade_down",
+            "summary": "Trade down from Polonium (1 → 9 at a raw trader)."
+          }
+        ]
+      },
+      {
+        "capacity": 250,
+        "grade": 2,
+        "group": "Chemical",
+        "have": 12,
+        "id": "chemicalprocessors",
+        "kind": "manufactured",
+        "name": "Chemical Processors",
+        "need": 5,
+        "over_cap": false,
+        "short": 0
+      },
+      {
+        "capacity": 250,
+        "grade": 2,
+        "group": "Category 2",
+        "have": 0,
+        "id": "chromium",
+        "kind": "raw",
+        "name": "Chromium",
+        "need": 2,
+        "over_cap": false,
+        "short": 2,
+        "sources": [
+          {
+            "hint": "Fill Technetium at brain trees or crystalline shards. Also from surface prospecting and mining.",
+            "kind": "trade_down",
+            "summary": "Trade down from Technetium (1 → 9 at a raw trader)."
+          }
+        ]
+      },
+      {
+        "capacity": 250,
+        "grade": 2,
+        "group": "Alloys",
+        "have": 0,
+        "id": "galvanisingalloys",
+        "kind": "manufactured",
+        "name": "Galvanising Alloys",
+        "need": 3,
+        "over_cap": false,
+        "short": 3
+      },
+      {
+        "capacity": 250,
+        "grade": 2,
+        "group": "Category 3",
+        "have": 10,
+        "id": "manganese",
+        "kind": "raw",
+        "name": "Manganese",
+        "need": 8,
+        "over_cap": false,
+        "short": 0,
+        "sources": [
+          {
+            "hint": "Fill Ruthenium at brain trees or crystalline shards. Also from surface prospecting and mining.",
+            "kind": "trade_down",
+            "summary": "Trade down from Ruthenium (1 → 9 at a raw trader)."
+          }
+        ]
+      },
+      {
+        "capacity": 250,
+        "grade": 2,
+        "group": "Encoded Firmware",
+        "have": 0,
+        "id": "consumerfirmware",
+        "kind": "encoded",
+        "name": "Modified Consumer Firmware",
+        "need": 9,
+        "over_cap": false,
+        "short": 9,
+        "sources": [
+          {
+            "hint": "HIP 12099 1 B. Scan every data point from the SRV, exit to the main menu and log back in, scan again. Nearest encoded trader: Ray Gateway, Diaguandri.",
+            "kind": "jameson",
+            "summary": "Jameson Crash Site data points."
+          }
+        ]
+      },
+      {
+        "capacity": 300,
+        "grade": 1,
+        "group": "Wake Scans",
+        "have": 30,
+        "id": "disruptedwakeechoes",
+        "kind": "encoded",
+        "name": "Atypical Disrupted Wake Echoes",
+        "need": 8,
+        "over_cap": false,
+        "short": 0,
+        "sources": [
+          {
+            "hint": "A fast ship with a wake scanner: busy stations with a tourist beacon (Luyten's Star works well), or distribution centres in Famine systems. Wakes fade, so get to them early.",
+            "kind": "wake_scan",
+            "query": "famine",
+            "summary": "Wake scanning where traffic never stops."
+          }
+        ]
+      },
+      {
+        "capacity": 300,
+        "grade": 1,
+        "group": "Category 2",
+        "have": 20,
+        "id": "phosphorus",
+        "kind": "raw",
+        "name": "Phosphorus",
+        "need": 3,
+        "over_cap": false,
+        "short": 0,
+        "sources": [
+          {
+            "hint": "Fill Technetium at brain trees or crystalline shards. Also from surface prospecting and mining.",
+            "kind": "trade_down",
+            "summary": "Trade down from Technetium (1 → 27 at a raw trader)."
+          }
+        ]
+      },
+      {
+        "capacity": 300,
+        "grade": 1,
+        "group": "Encoded Firmware",
+        "have": 0,
+        "id": "legacyfirmware",
+        "kind": "encoded",
+        "name": "Specialised Legacy Firmware",
+        "need": 2,
+        "over_cap": false,
+        "short": 2,
+        "sources": [
+          {
+            "hint": "HIP 12099 1 B. Scan every data point from the SRV, exit to the main menu and log back in, scan again. Nearest encoded trader: Ray Gateway, Diaguandri. Mission rewards also give encoded data.",
+            "kind": "trade_down",
+            "summary": "Trade from Adaptive Encryptors Capture (Jameson Crash Site)."
+          }
+        ]
+      },
+      {
+        "capacity": 300,
+        "grade": 1,
+        "group": "Category 3",
+        "have": 300,
+        "id": "sulphur",
+        "kind": "raw",
+        "name": "Sulphur",
+        "need": 6,
+        "over_cap": false,
+        "short": 0,
+        "sources": [
+          {
+            "hint": "Fill Ruthenium at brain trees or crystalline shards. Also from surface prospecting and mining.",
+            "kind": "trade_down",
+            "summary": "Trade down from Ruthenium (1 → 27 at a raw trader)."
+          }
+        ]
+      }
+    ],
+    "not_in_fleet": [],
+    "ships": [
+      {
+        "materials": [
+          [
+            "arsenic",
+            5
+          ],
+          [
+            "cadmium",
+            5
+          ],
+          [
+            "chemicaldistillery",
+            4
+          ],
+          [
+            "chemicalmanipulators",
+            5
+          ],
+          [
+            "chromium",
+            2
+          ],
+          [
+            "configurablecomponents",
+            4
+          ],
+          [
+            "consumerfirmware",
+            9
+          ],
+          [
+            "dataminedwake",
+            5
+          ],
+          [
+            "disruptedwakeechoes",
+            5
+          ],
+          [
+            "focuscrystals",
+            3
+          ],
+          [
+            "galvanisingalloys",
+            3
+          ],
+          [
+            "hyperspacetrajectories",
+            5
+          ],
+          [
+            "industrialfirmware",
+            5
+          ],
+          [
+            "legacyfirmware",
+            2
+          ],
+          [
+            "manganese",
+            4
+          ],
+          [
+            "mechanicalcomponents",
+            2
+          ],
+          [
+            "pharmaceuticalisolators",
+            5
+          ],
+          [
+            "selenium",
+            4
+          ],
+          [
+            "sulphur",
+            6
+          ]
+        ],
+        "rolls": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "ship_id": 7,
+        "shopping": [
+          {
+            "id": "dataminedwake",
+            "until": 10
+          },
+          {
+            "id": "pharmaceuticalisolators",
+            "until": 5
+          },
+          {
+            "id": "chemicalmanipulators",
+            "until": 10
+          },
+          {
+            "id": "configurablecomponents",
+            "until": 4
+          },
+          {
+            "id": "selenium",
+            "until": 4
+          },
+          {
+            "id": "hyperspacetrajectories",
+            "until": 9
+          },
+          {
+            "id": "polonium",
+            "until": 1
+          },
+          {
+            "id": "industrialfirmware",
+            "until": 5
+          },
+          {
+            "id": "focuscrystals",
+            "until": 3
+          },
+          {
+            "id": "mechanicalcomponents",
+            "until": 2
+          },
+          {
+            "id": "consumerfirmware",
+            "until": 7
+          },
+          {
+            "id": "galvanisingalloys",
+            "until": 3
+          }
+        ],
+        "swaps": [
+          {
+            "item": "int_powerplant_size6_class5",
+            "name": "6A Power Plant",
+            "note": null,
+            "slot": "PowerPlant",
+            "slot_name": "Power plant",
+            "state": "buy",
+            "stored": null
+          },
+          {
+            "item": "int_hyperdrive_size5_class5",
+            "name": "5A Frame Shift Drive",
+            "note": null,
+            "slot": "FrameShiftDrive",
+            "slot_name": "Frame shift drive",
+            "state": "stored",
+            "stored": "slot:1|int_hyperdrive_size5_class5|FSD_LongRange|3"
+          },
+          {
+            "item": null,
+            "name": null,
+            "note": null,
+            "slot": "TinyHardpoint1",
+            "slot_name": "Utility 1",
+            "state": "strip",
+            "stored": null
+          },
+          {
+            "item": "int_engine_size6_class5",
+            "name": "6A Thrusters",
+            "note": null,
+            "slot": "MainEngines",
+            "slot_name": "Thrusters",
+            "state": "done",
+            "stored": null
+          }
+        ],
+        "targets": [
+          {
+            "blueprint": "FSD_LongRange",
+            "blueprint_name": "Increased range",
+            "engineers": [
+              "Elvira Martuuk",
+              "Felicity Farseer",
+              "Mel Brandon"
+            ],
+            "experimental": "special_fsd_heavy",
+            "experimental_name": "Mass Manager",
+            "experimental_needed": true,
+            "from": {
+              "blueprint": "FSD_LongRange",
+              "blueprint_name": "Increased range",
+              "engineer": null,
+              "experimental": null,
+              "experimental_name": null,
+              "grade": 3,
+              "quality": 1.0
+            },
+            "grade": 5,
+            "materials": [
+              [
+                "arsenic",
+                5
+              ],
+              [
+                "chemicaldistillery",
+                4
+              ],
+              [
+                "chemicalmanipulators",
+                5
+              ],
+              [
+                "dataminedwake",
+                5
+              ],
+              [
+                "disruptedwakeechoes",
+                5
+              ],
+              [
+                "galvanisingalloys",
+                3
+              ],
+              [
+                "hyperspacetrajectories",
+                5
+              ],
+              [
+                "manganese",
+                4
+              ]
+            ],
+            "module": "5A Frame Shift Drive",
+            "note": "Estimate: the journal doesn't give a stored module's roll or experimental, so its grade counts as complete and any experimental as still to apply.",
+            "slot": "FrameShiftDrive",
+            "slot_name": "Frame shift drive",
+            "steps": [
+              [
+                4,
+                4
+              ],
+              [
+                5,
+                5
+              ]
+            ]
+          },
+          {
+            "blueprint": "Engine_Dirty",
+            "blueprint_name": "Dirty",
+            "engineers": [
+              "Chloe Sedesi",
+              "Mel Brandon",
+              "Professor Palin"
+            ],
+            "experimental": "special_engine_overloaded",
+            "experimental_name": "Drag Drives",
+            "experimental_needed": false,
+            "from": {
+              "blueprint": "Engine_Dirty",
+              "blueprint_name": "Dirty",
+              "engineer": "Professor Palin",
+              "experimental": "special_engine_overloaded",
+              "experimental_name": "Drag Drives",
+              "grade": 3,
+              "quality": 0.5
+            },
+            "grade": 5,
+            "materials": [
+              [
+                "cadmium",
+                5
+              ],
+              [
+                "chromium",
+                2
+              ],
+              [
+                "configurablecomponents",
+                4
+              ],
+              [
+                "consumerfirmware",
+                4
+              ],
+              [
+                "industrialfirmware",
+                5
+              ],
+              [
+                "legacyfirmware",
+                2
+              ],
+              [
+                "mechanicalcomponents",
+                2
+              ],
+              [
+                "pharmaceuticalisolators",
+                5
+              ],
+              [
+                "selenium",
+                4
+              ]
+            ],
+            "module": "6A Thrusters",
+            "note": null,
+            "slot": "MainEngines",
+            "slot_name": "Thrusters",
+            "steps": [
+              [
+                3,
+                2
+              ],
+              [
+                4,
+                4
+              ],
+              [
+                5,
+                5
+              ]
+            ]
+          },
+          {
+            "blueprint": "Weapon_LongRange",
+            "blueprint_name": "Long range",
+            "engineers": [
+              "Broo Tarquin",
+              "Mel Brandon",
+              "The Dweller"
+            ],
+            "experimental": null,
+            "experimental_name": null,
+            "experimental_needed": false,
+            "from": null,
+            "grade": 3,
+            "materials": [
+              [
+                "consumerfirmware",
+                5
+              ],
+              [
+                "focuscrystals",
+                3
+              ],
+              [
+                "sulphur",
+                6
+              ]
+            ],
+            "module": "2F Pulse Laser",
+            "note": null,
+            "slot": "MediumHardpoint1",
+            "slot_name": "Medium hardpoint 1",
+            "steps": [
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "materials": [
+          [
+            "arsenic",
+            5
+          ],
+          [
+            "chemicaldistillery",
+            4
+          ],
+          [
+            "chemicalmanipulators",
+            5
+          ],
+          [
+            "chemicalprocessors",
+            5
+          ],
+          [
+            "dataminedwake",
+            5
+          ],
+          [
+            "disruptedwakeechoes",
+            3
+          ],
+          [
+            "hyperspacetrajectories",
+            4
+          ],
+          [
+            "manganese",
+            4
+          ],
+          [
+            "phosphorus",
+            3
+          ],
+          [
+            "wakesolutions",
+            3
+          ]
+        ],
+        "rolls": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "ship_id": 3,
+        "shopping": [
+          {
+            "id": "dataminedwake",
+            "until": 10
+          },
+          {
+            "id": "chemicalmanipulators",
+            "until": 10
+          },
+          {
+            "id": "hyperspacetrajectories",
+            "until": 9
+          },
+          {
+            "id": "polonium",
+            "until": 1
+          }
+        ],
+        "swaps": [
+          {
+            "item": "int_shieldgenerator_size6_class5",
+            "name": "6A Shield Generator",
+            "note": "This ship has no such slot.",
+            "slot": "PowerPlant",
+            "slot_name": "Power plant",
+            "state": "ignored",
+            "stored": null
+          }
+        ],
+        "targets": [
+          {
+            "blueprint": "FSD_LongRange",
+            "blueprint_name": "Increased range",
+            "engineers": [
+              "Elvira Martuuk",
+              "Felicity Farseer",
+              "Mel Brandon"
+            ],
+            "experimental": null,
+            "experimental_name": null,
+            "experimental_needed": false,
+            "from": null,
+            "grade": 5,
+            "materials": [
+              [
+                "arsenic",
+                5
+              ],
+              [
+                "chemicaldistillery",
+                4
+              ],
+              [
+                "chemicalmanipulators",
+                5
+              ],
+              [
+                "chemicalprocessors",
+                5
+              ],
+              [
+                "dataminedwake",
+                5
+              ],
+              [
+                "disruptedwakeechoes",
+                3
+              ],
+              [
+                "hyperspacetrajectories",
+                4
+              ],
+              [
+                "manganese",
+                4
+              ],
+              [
+                "phosphorus",
+                3
+              ],
+              [
+                "wakesolutions",
+                3
+              ]
+            ],
+            "module": "6A Frame Shift Drive",
+            "note": null,
+            "slot": "FrameShiftDrive",
+            "slot_name": "Frame shift drive",
+            "steps": [
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                4,
+                4
+              ],
+              [
+                5,
+                5
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "snapshot_ts": "2026-10-03T09:00:02Z",
+    "trades": [
+      {
+        "get": 5,
+        "get_id": "cadmium",
+        "get_name": "Cadmium",
+        "give": 180,
+        "give_id": "sulphur",
+        "give_name": "Sulphur",
+        "trader": "Raw material trader"
+      },
+      {
+        "get": 5,
+        "get_id": "chemicaldistillery",
+        "get_name": "Chemical Distillery",
+        "give": 180,
+        "give_id": "chemicalstorageunits",
+        "give_name": "Chemical Storage Units",
+        "trader": "Manufactured material trader"
+      },
+      {
+        "get": 1,
+        "get_id": "chemicaldistillery",
+        "get_name": "Chemical Distillery",
+        "give": 6,
+        "give_id": "chemicalprocessors",
+        "give_name": "Chemical Processors",
+        "trader": "Manufactured material trader"
+      },
+      {
+        "get": 3,
+        "get_id": "arsenic",
+        "get_name": "Arsenic",
+        "give": 108,
+        "give_id": "sulphur",
+        "give_name": "Sulphur",
+        "trader": "Raw material trader"
+      },
+      {
+        "get": 1,
+        "get_id": "arsenic",
+        "get_name": "Arsenic",
+        "give": 36,
+        "give_id": "iron",
+        "give_name": "Iron",
+        "trader": "Raw material trader"
+      },
+      {
+        "get": 2,
+        "get_id": "chromium",
+        "get_name": "Chromium",
+        "give": 12,
+        "give_id": "phosphorus",
+        "give_name": "Phosphorus",
+        "trader": "Raw material trader"
+      },
+      {
+        "get": 2,
+        "get_id": "consumerfirmware",
+        "get_name": "Modified Consumer Firmware",
+        "give": 12,
+        "give_id": "fsdtelemetry",
+        "give_name": "Anomalous FSD Telemetry",
+        "trader": "Encoded material trader"
+      },
+      {
+        "get": 2,
+        "get_id": "legacyfirmware",
+        "get_name": "Specialised Legacy Firmware",
+        "give": 12,
+        "give_id": "disruptedwakeechoes",
+        "give_name": "Atypical Disrupted Wake Echoes",
+        "trader": "Encoded material trader"
+      }
+    ]
+  },
+  "finished": {
+    "farm": [],
+    "materials": [],
+    "not_in_fleet": [],
+    "ships": [
+      {
+        "materials": [],
+        "rolls": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "ship_id": 7,
+        "shopping": [],
+        "swaps": [
+          {
+            "item": "int_powerplant_size7_class5",
+            "name": "7A Power Plant",
+            "note": null,
+            "slot": "PowerPlant",
+            "slot_name": "Power plant",
+            "state": "done",
+            "stored": null
+          }
+        ],
+        "targets": [
+          {
+            "blueprint": "PowerPlant_Boosted",
+            "blueprint_name": "Overcharged",
+            "engineers": [
+              "Etienne Dorn",
+              "Hera Tani"
+            ],
+            "experimental": null,
+            "experimental_name": null,
+            "experimental_needed": false,
+            "from": {
+              "blueprint": "PowerPlant_Boosted",
+              "blueprint_name": "Overcharged",
+              "engineer": "Felicity Farseer",
+              "experimental": null,
+              "experimental_name": null,
+              "grade": 5,
+              "quality": 1.0
+            },
+            "grade": 5,
+            "materials": [],
+            "module": "7A Power Plant",
+            "note": "Already done.",
+            "slot": "PowerPlant",
+            "slot_name": "Power plant",
+            "steps": []
+          }
+        ]
+      }
+    ],
+    "snapshot_ts": "2026-10-03T09:00:02Z",
+    "trades": []
+  },
+  "finished_loadouts": [
+    {
+      "rolls": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ship_id": 7,
+      "swaps": [
+        {
+          "item": "int_powerplant_size7_class5",
+          "slot": "PowerPlant"
+        }
+      ],
+      "targets": [
+        {
+          "blueprint": "PowerPlant_Boosted",
+          "experimental": null,
+          "grade": 5,
+          "slot": "PowerPlant"
+        }
+      ]
+    }
+  ],
+  "loadouts": [
+    {
+      "rolls": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ship_id": 7,
+      "swaps": [
+        {
+          "item": "int_powerplant_size6_class5",
+          "slot": "PowerPlant"
+        },
+        {
+          "item": "int_hyperdrive_size5_class5",
+          "slot": "FrameShiftDrive",
+          "stored": {
+            "blueprint": "FSD_LongRange",
+            "grade": 3,
+            "item": "int_hyperdrive_size5_class5",
+            "key": "slot:1|int_hyperdrive_size5_class5|FSD_LongRange|3",
+            "storage_slot": 1,
+            "system": "Shinrarta Dezhra"
+          }
+        },
+        {
+          "item": null,
+          "slot": "TinyHardpoint1"
+        },
+        {
+          "item": "int_engine_size6_class5",
+          "slot": "MainEngines"
+        }
+      ],
+      "targets": [
+        {
+          "blueprint": "FSD_LongRange",
+          "experimental": "special_fsd_heavy",
+          "grade": 5,
+          "slot": "FrameShiftDrive"
+        },
+        {
+          "blueprint": "Engine_Dirty",
+          "experimental": "special_engine_overloaded",
+          "grade": 5,
+          "slot": "MainEngines"
+        },
+        {
+          "blueprint": "Weapon_LongRange",
+          "experimental": null,
+          "grade": 3,
+          "slot": "MediumHardpoint1"
+        }
+      ]
+    },
+    {
+      "rolls": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ship_id": 3,
+      "swaps": [
+        {
+          "item": "int_shieldgenerator_size6_class5",
+          "slot": "PowerPlant"
+        }
+      ],
+      "targets": [
+        {
+          "blueprint": "FSD_LongRange",
+          "experimental": null,
+          "grade": 5,
+          "slot": "FrameShiftDrive"
+        }
+      ]
+    }
+  ],
+  "trip": {
+    "blocked": [
+      {
+        "job": {
+          "blueprint": "Weapon_LongRange",
+          "grade": 3,
+          "kind": "grades",
+          "module": "2F Pulse Laser",
+          "slot": "MediumHardpoint1",
+          "slot_name": "Medium hardpoint 1",
+          "what": "Long range G1 → G3"
+        },
+        "reason": "No unlocked engineer offers Long range G3.",
+        "unlock": [
+          [
+            "Broo Tarquin",
+            "Unknown"
+          ],
+          [
+            "The Dweller",
+            "Unknown"
+          ],
+          [
+            "Mel Brandon",
+            "Unknown"
+          ]
+        ]
+      }
+    ],
+    "exact": false,
+    "range": 32.5,
+    "start": "Shinrarta Dezhra",
+    "stops": [
+      {
+        "engineer": "Professor Palin",
+        "hop": {
+          "exact": false,
+          "jumps": 2,
+          "ly": 41.09843129229509
+        },
+        "jobs": [
+          {
+            "blueprint": "Engine_Dirty",
+            "grade": 5,
+            "kind": "grades",
+            "module": "6A Thrusters",
+            "note": "Rank rises as you craft in person: Professor Palin (rank 3).",
+            "slot": "MainEngines",
+            "slot_name": "Thrusters",
+            "what": "Dirty G3 → G5"
+          }
+        ],
+        "rank": 3,
+        "system": "Arque"
+      },
+      {
+        "engineer": "Felicity Farseer",
+        "hop": {
+          "exact": false,
+          "jumps": 4,
+          "ly": 128.1139972409826
+        },
+        "jobs": [
+          {
+            "blueprint": "FSD_LongRange",
+            "grade": 5,
+            "kind": "grades",
+            "module": "5A Frame Shift Drive",
+            "note": "Could be rolled remotely if Increased range is pinned at Felicity Farseer.",
+            "slot": "FrameShiftDrive",
+            "slot_name": "Frame shift drive",
+            "what": "Increased range G4 → G5"
+          },
+          {
+            "blueprint": "FSD_LongRange",
+            "grade": 0,
+            "kind": "experimental",
+            "module": "5A Frame Shift Drive",
+            "slot": "FrameShiftDrive",
+            "slot_name": "Frame shift drive",
+            "what": "Mass Manager"
+          }
+        ],
+        "rank": 5,
+        "system": "Deciat"
+      }
+    ],
+    "total_jumps": 6
+  }
+}

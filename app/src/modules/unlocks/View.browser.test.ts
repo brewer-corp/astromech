@@ -2,6 +2,7 @@ import { afterEach, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import View from "./View.svelte";
 import { answer, idle, watch } from "../../test/transport";
+import { flyQuests } from "../../test/quests";
 import searches from "../../preview/fixtures/engineer-search.json";
 
 afterEach(() => {
@@ -172,3 +173,14 @@ it("keeps a route action with the engineer it was pressed for when the selection
   expect(set.mock.calls[1]![0]).toMatchObject({ name: "Wyrd", waypoints: [{ system: "Wyrd", label: "The Dweller" }] });
 });
 
+
+it("lists an active loadout's job no unlocked engineer does, with who could and what each still wants", async () => {
+  flyQuests();
+  render(View);
+  await idle();
+  const blocked = within(screen.getByRole("region", { name: "Needs an unlock" }));
+  expect(blocked.getByText("Long range G1 → G3")).toBeTruthy();
+  expect(blocked.getAllByRole("listitem").map((l) => l.querySelector("button")?.textContent)).toEqual(["Broo Tarquin", "The Dweller", "Mel Brandon"]);
+  await fireEvent.click(blocked.getByRole("button", { name: "The Dweller" }));
+  expect(within(panel()).getByRole("heading", { name: "The Dweller" })).toBeTruthy();
+});
