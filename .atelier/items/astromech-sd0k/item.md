@@ -6,8 +6,7 @@ title: Which exobiology value wins where sources disagree?
 status: ready
 mission: astromech-7q0z
 labels:
-- decision
-- needs-human
+- size-s
 priority: low
 blocked_by: []
 implementers: []
