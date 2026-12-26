@@ -95,7 +95,7 @@
   {#if current}
     <span class="ship"><Glyph name="ship" /><span class="name">{current.name ?? current.type_name}</span>{#if current.name}<span class="more">{current.type_name}</span>{/if}</span>
     {#if current.max_jump_range}
-      <span class="stat jump"><span class="label">Jump</span><span>{current.max_jump_range.toFixed(1)}<span class="unit">ly</span></span></span>
+      <span class="stat jump" {@attach tip("The game's own figure, from your last loadout: one jump's fuel, no cargo")}><span class="label">Jump</span><span>{current.max_jump_range.toFixed(1)}<span class="unit">ly</span></span></span>
     {/if}
   {/if}
   {#if fuel !== null}

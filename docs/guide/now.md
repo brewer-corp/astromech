@@ -46,8 +46,9 @@ with **Try again**; the other answers stay.
 ### Active quests
 
 A quest is the route you follow, or a ship's [active loadout](ships.md#loadouts), the ship you are flying
-first. Its head says how many of the loadout's changes are made ("1 of 7"). Under it is one line for each
-kind of thing left, with the page that does it:
+first. Its head counts the lines under it ("5 to do"), and the bar fills as the loadout's changes are made: point
+at the count for how many ("1 of 7 changes to this loadout are made"). There is one line for each kind of thing
+left, with the page that does it:
 
 | Line | Opens |
 |---|---|
@@ -59,7 +60,7 @@ kind of thing left, with the page that does it:
 | "Visit 2 engineers" | nothing: **Follow trip** starts the [engineer trip](ships.md#the-engineer-trip) as your route |
 | "Unlock an engineer for Long range G1 → G3" | [Engineers](engineering.md#jobs-that-need-an-unlock) |
 
-A long line is cut short; point at it for all of it. A line goes by itself when the journal says it is
+[Fleet](ships.md#what-a-loadout-costs) says the same of the loadout, in the same words. A line goes by itself when the journal says it is
 done: a module fitted, a material collected, a grade rolled. When the core can't make a change you planned,
 an orange **!** line says why. While you follow a loadout's engineer trip, its line is the next jump.
 
@@ -115,7 +116,7 @@ change them); hover **best nearby** for the rule.
 ### The station
 
 Under the market, when you are docked: the station's **faction** and the faction's state,
-government and allegiance, **economy** shares, **landing pads** by size. The Spansh and Inara
+government and allegiance, **economy** shares, **landing pads** by size, or a line saying the journal gave none of them. The Spansh and Inara
 buttons for the station and the system are beside their names at the top. Services Overview's board doesn't show (an engineer, tuning, carrier
 services and the like) are listed on one line, "Also: …". Not docked: the system you are in with
 its Spansh and Inara buttons, and "Dock somewhere and the station's facts show here."

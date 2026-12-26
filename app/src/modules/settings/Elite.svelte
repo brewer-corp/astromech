@@ -71,7 +71,6 @@
   }
 
   const bad = $derived(binds.rows.filter((r) => r.issues.some((i) => i.level === "error")));
-  const keyless = $derived(bad.filter((r) => r.issues.some((i) => i.code === "no_keyboard")));
   const check = $derived.by(() => {
     if (binds.error) return binds.error;
     if (!binds.state) return "Reading your presets…";
@@ -112,8 +111,10 @@
     <dd class="hint type-label"><span>Only Elite's built-in presets need it. Your own work without it.</span></dd>
   {/if}
   <RowError text={errors.of("install")} />
+  <!-- A "!" only when they can't be read: voice works without a preset, or with some actions unbound, and the
+       setup cue counts neither. -->
   <dt class="type-name">Keybindings</dt>
-  <dd class:value={bad.length > 0} class:warn={!!binds.error || (!!binds.state && !binds.view) || keyless.length > 0}>
+  <dd class:value={bad.length > 0} class:warn={!!binds.error}>
     <span>{check}</span>
     {#if bad.length}<Button aria-expanded={listed} onclick={() => (listed = !listed)}>{listed ? "Hide" : "Show"}</Button>{/if}
   </dd>

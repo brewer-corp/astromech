@@ -3,7 +3,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
 import { followRoute } from "../../lib/route";
 import { answer, idle, previewAnswer, startPreview } from "../../test/transport";
-import { flyQuests, journalMoves } from "../../test/quests";
+import { combined, flyQuests, journalMoves } from "../../test/quests";
+import Fleet from "../engineering/View.svelte";
 import QuestLog from "./QuestLog.svelte";
 
 const quest = (name: string) => within(screen.getByRole("article", { name }));
@@ -29,6 +30,24 @@ it("follows a loadout's engineer trip, parks the route it replaces, and shows th
   expect(quest("Long Way Round").getByText("Replaced Colonia run.")).toBeTruthy();
   expect(quest("Long Way Round").getByText("Jump to Arque")).toBeTruthy();
   expect(screen.queryByRole("article", { name: /^Engineer trip/ }), "one quest, not two").toBeNull();
+});
+
+it("counts the lines it lists, and Fleet gives the same loadout the same lines", async () => {
+  // What the core says of the loadout alone, which has the other ship's trades in it here: Fleet must not count from it.
+  answer("engineering_plan", () => ({ ...combined, ...combined.ships[0] }));
+  const { unmount } = render(QuestLog);
+  await idle();
+  const lines = quest("Long Way Round").getAllByRole("listitem").map((li) => li.querySelector(".what > span")!.textContent!);
+  expect(quest("Long Way Round").getByText(`${lines.length} to do`)).toBeTruthy();
+  unmount();
+
+  location.hash = "#/engineering/7?build=build-7";
+  render(Fleet);
+  await idle();
+  const cost = lines.filter((l) => /^(Collect|Trade|Visit|Unlock)/.test(l));
+  expect(cost).toHaveLength(4);
+  expect(screen.getByText(cost.join(" · "))).toBeTruthy();
+  location.hash = "";
 });
 
 it("keeps the quest and says so while engineer progress can't be read", async () => {

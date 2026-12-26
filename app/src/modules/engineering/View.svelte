@@ -15,7 +15,9 @@
   import { DEFAULT_ROLLS, loadFleet, loadHeadlines, shipStats, type Compared, type Fleet, type Headline, type Ship, type ShipStats, type Build as Saved } from "../../lib/engineering";
   import { openUrl } from "../../lib/core";
   import { when } from "../../lib/logbook";
+  import { useQuests } from "../../lib/activeQuests.svelte";
   import { hashParam, pageHash } from "../../lib/hashstate";
+  import { suppliesAlone, suppliesOf, toCraft } from "../../lib/quests";
   import { moduleName } from "../../lib/moduleCatalog";
   import Board from "../../lib/ui/layout/Board.svelte";
   import Input from "../../lib/ui/Input.svelte";
@@ -101,24 +103,29 @@
     return ships.find((s) => s.id === want.id) ?? ships.find((s) => s.current) ?? ships[0];
   });
   const sp: ShipPlan = new ShipPlan(() => fleet, () => ship?.id, () => want.build ?? (want.plan ? (sp.activeId ?? sp.builds[0]?.id ?? null) : null));
+  /** The ship as fitted, worked out from its modules. */
   const stats = $derived(compared && "current" in compared ? compared.current : null);
+  /** The game's own jump range, the one the status bar shows, while its last `Loadout` still has the
+   * modules the ship has (no builder links: something was engineered since). */
+  const gameJump = $derived(ship?.links ? ship.max_jump_range : null);
+  /** The ship as the Fitted figures give it: the game's word where it has one. Beside a loadout both
+   * sides are worked out, so that only what the loadout changes differs. */
+  const fitted = $derived(!planned && stats?.jump && gameJump ? { ...stats, jump: { ...stats.jump, max: gameJump } } : stats);
   const unknownHull = $derived(compared && "unknown_hull" in compared ? compared.unknown_hull : null);
   const headline = $derived(ship ? headlines[ship.id] : undefined);
   /** Everything the figures leave out, by slot and name. */
   const unresolved = $derived([...new Set([...(stats?.unresolved ?? headline?.unresolved ?? []), ...(planned?.unresolved ?? [])])].map(named));
-  /** What the loadout on screen costs, in the core's own words for it: null until it has answered. */
+  const { quests, own } = useQuests();
+  if (own) $effect(() => quests.start());
+  /** What the loadout on screen costs, null until the core has answered. The active one's is Now's own
+   * lines, worked out together with the other ships' active loadouts; any other counts alone. */
   const cost = $derived.by(() => {
     const r = sp.result;
     if (!r) return null;
-    const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-    const short = r.materials.filter((m) => m.short > 0).length;
-    const { trip } = sp;
-    return [
-      `${count(short, "material")} short`,
-      ...(r.trades.length ? [count(r.trades.length, "trade")] : []),
-      ...(trip?.stops.length ? [count(trip.stops.length, "engineer")] : []),
-      ...(trip?.blocked.length ? [`${count(trip.blocked.length, "job")} without an unlocked engineer`] : []),
-    ].join(" · ");
+    const needs = sp.build?.id === sp.activeId ? quests.needs(r.ship_id) : null;
+    const steps = needs && quests.combined ? suppliesOf(quests.combined, needs, quests.trip(r.ship_id)) : suppliesAlone(r, sp.trip);
+    if (steps.length) return steps.map((s) => s.text).join(" · ");
+    return r.targets.some(toCraft) ? null : "Nothing to collect or craft";
   });
 
   /** The stats' "MainEngines: int_engine_size9_class9" in the ship's own words. */
@@ -241,14 +248,15 @@
   }
   const gauges = $derived.by((): Gauge[] => {
     const s = planned ?? stats;
+    const stale = ship?.current && !planned && !gameJump && ship.max_jump_range ? ` You engineered a module since the game last gave its own figure, ${ship.max_jump_range.toFixed(1)} ly, which the status bar shows until you re-dock or relog.` : "";
     return [
       {
         label: "Jump range",
-        now: stats?.jump?.max ?? headline?.jump ?? null,
+        now: stats ? (fitted?.jump?.max ?? null) : (headline?.jump ?? null),
         then: planned?.jump?.max ?? null,
         digits: 1,
         unit: "ly",
-        why: s?.jump ? `With one jump's fuel and no cargo; ${s.jump.unladen.toFixed(2)} ly on a full tank, ${s.jump.laden.toFixed(2)} ly laden.` : headline?.jump != null ? "With one jump's fuel and no cargo." : missing("No frame shift drive, or it is switched off."),
+        why: s?.jump ? `With one jump's fuel and no cargo; ${s.jump.unladen.toFixed(2)} ly on a full tank, ${s.jump.laden.toFixed(2)} ly laden.${stale}` : headline?.jump != null ? "With one jump's fuel and no cargo." : missing("No frame shift drive, or it is switched off."),
       },
       {
         label: "Shields",
@@ -323,15 +331,22 @@
           {/if}
           {#if ship.current}
             <span>flying now</span>
-          {:else if ship.system}
-            <span class="where">{ship.in_transit ? "in transit to" : "stored at"} <SystemChip name={ship.system} /> <ExtLinks system={ship.system} />
-              {#if ship.market_id != null && !ship.in_transit}station <ExtLinks system={ship.system} marketId={ship.market_id} />{/if}</span>
-          {:else}
+          {:else if !ship.system}
             <span>{ship.in_transit ? "in transit" : "stored"}</span>
           {/if}
           <span {@attach tip("What the ship is worth: the shipyard's value for a stored ship, else hull and modules")}>value {cr(ship.value)}</span>
           <span {@attach tip("Insurance to pay if the ship is lost")}>rebuy {cr(ship.rebuy)}</span>
         </p>
+        {#if ship.system && !ship.current}
+          <p class="type-label line where">
+            {#if ship.station && !ship.in_transit}
+              <span>stored at {ship.station} <ExtLinks system={ship.system} station={ship.station} marketId={ship.market_id} /></span>
+              <span><SystemChip name={ship.system} /> <ExtLinks system={ship.system} /></span>
+            {:else}
+              <span>{ship.in_transit ? "in transit to" : "stored at"} <SystemChip name={ship.system} /> <ExtLinks system={ship.system} /></span>
+            {/if}
+          </p>
+        {/if}
         {#if !ship.links && ship.loadout_ts && ship.modules.some((m) => m.engineering)}
           <p class="type-label" {@attach tip("You engineered a module since the game last saved this loadout, so the link would show the old build.")}>Re-dock or relog to refresh the Coriolis / EDSY link</p>
         {/if}
@@ -432,7 +447,7 @@
         {#if headlinesErr}<p class="type-label"><b class="mark">!</b> {headlinesErr}</p>{/if}
 
         {#if stats}
-          {#if showStats}<Stats type={ship.ship_type} now={stats} {planned} />{/if}
+          {#if showStats}<Stats type={ship.ship_type} now={fitted ?? stats} {planned} />{/if}
           <div class="foot"><Button aria-expanded={showStats} onclick={() => (showStats = !showStats)}>{planned ? "Compare with fitted" : "Full ship specs"} <span class="turn" class:up={showStats}><Glyph name="chevron" size={12} /></span></Button></div>
         {/if}
       </section>
@@ -466,14 +481,16 @@
   }
   /* The head is as wide as what it holds: the builder links sit right after the ship's name and its
      line, never at the far edge of a wide page (The Next To It Rule). */
-  .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-6); }
+  .head { display: flex; align-items: center; gap: var(--sp-6); }
   .who { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
   .who h2 { margin: 0; }
   .titlerow { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2) var(--sp-6); }
   .who p { margin: 0; }
   .line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--sp-2); }
   .line > span + span::before { content: "·"; margin-right: var(--sp-2); }
-  .where { display: inline-flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--sp-1); }
+  .where { align-items: center; }
+  .where > span { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: var(--sp-1); }
+  .where :global(.chip) { align-items: center; }
   .open { display: inline-flex; align-items: center; gap: var(--sp-1); }
   .err { margin: 0; color: var(--alarm); }
   .err b { font-weight: 600; }

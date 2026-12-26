@@ -104,6 +104,7 @@
 
       <section aria-labelledby="facts-head">
         <h3 class="section" id="facts-head">The station</h3>
+        {#if here.faction || here.government || here.allegiance || here.economies.length || pads.length}
         <dl class="framed facts">
           {#if here.faction}
             <div>
@@ -133,6 +134,9 @@
             </div>
           {/if}
         </dl>
+        {:else}
+          <p class="type-label">The journal gave no faction, government, economy or landing pads for this station.</p>
+        {/if}
         {#if also.length}<p class="also type-label">Also: {#each also as s (s)}<span class="service"><Glyph name={serviceGlyph(s)} />{serviceName(s)}</span>{/each}</p>{/if}
         {#if here.source}<p class="type-label">{here.source}</p>{/if}
       </section>

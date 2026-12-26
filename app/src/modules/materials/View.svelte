@@ -392,12 +392,15 @@
   .gh, .rowhead, .corner { min-height: 2.5rem; display: flex; align-items: center; }
   .gh { padding: 0 var(--sp-3); }
   .rowhead { padding: 0 var(--sp-3) 0 0; }
-  /* DESIGN.md Material tile: a 76 px tile in a 1 px Seam outline on Void, the count in Value XL
+  /* DESIGN.md Material tile: an 80 px tile in a 1 px Seam outline on Void, the count in Value XL
      (Options Grey) top left, the name below in Label size and Prose Grey, at most one Meta corner
      mark top right, and the 2 px track along the bottom edge. None held is all Grey Dim; the
      selected one, which the drawer explains, is Hull Raised with its count and name White. */
   .cell { position: relative; display: grid; grid-template-rows: auto 1fr; height: var(--tile); padding: var(--sp-2) var(--sp-3); text-align: left; background: linear-gradient(90deg, var(--track)) bottom / 100% 2px no-repeat, var(--bg); outline: 1px solid var(--line); outline-offset: -1px; }
-  .n { align-self: end; color: var(--prose); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Two lines at most, up from the bottom edge, and a little past the padding on the right: at 875 px every
+     name but the longest (Exceptional Scrambled Emission Data) is whole, and the drawer has that one. */
+  .n { align-self: end; color: var(--prose); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.2; margin-right: calc(-1 * var(--sp-2)); }
+  .q { line-height: 1; }
   .mark { position: absolute; top: 0.625rem; right: var(--sp-3); }
   .cell:hover { background-color: var(--row-hover); }
   .cell.empty :is(.n, .q, .mark:not(.planned, .over)) { color: var(--grey-dim); }

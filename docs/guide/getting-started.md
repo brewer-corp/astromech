@@ -31,7 +31,8 @@ key presses and astromech tells you so.
 
 The window opens on **Now**. Until voice can work, the bar at the foot of the window names the first
 thing missing, such as "Setup: push-to-talk not set". Click it to open [Settings](settings.md), where
-everything is set in its own row. Rows marked with an orange "!" need you.
+everything is set in its own row. The rows it counts are marked with an orange "!"; "(recommended)" is
+advice, and voice works without it.
 
 1. **Push-to-talk.** Click **Set**, press the button, hat direction or key you will hold to speak, and
    **Save**. Do the same for the **kill switch** with a button Elite does not use. It is optional but

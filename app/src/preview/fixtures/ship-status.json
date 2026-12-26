@@ -2984,6 +2984,7 @@
             "slot_name": "Optional 1 (size 7)"
           }
         ],
+        "station": null,
         "system": null,
         "type_name": "Anaconda",
         "value": 165000000

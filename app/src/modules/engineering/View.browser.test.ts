@@ -152,16 +152,28 @@ it("opens the loadout in Coriolis and EDSY, and the system on Spansh and Inara",
   opened.mockRestore();
 });
 
-it("links a stored ship's station on Spansh by its market id", async () => {
+it("names a stored ship's station with its links, and has no station link without a name", async () => {
   const opened = vi.spyOn(window, "open").mockImplementation(() => null);
-  Object.assign(fleet.ships[0]!, { current: false, system: "Sol", market_id: 128016640 });
-  render(View);
-  await fireEvent.click(await screen.findByRole("button", { description: "Open the station in Sol on Spansh" }));
+  Object.assign(fleet.ships[0]!, { current: false, system: "Sol", market_id: 128016640, station: "Galileo" });
+  const { unmount } = render(View);
+  await fireEvent.click(await screen.findByRole("button", { description: "Open Galileo on Spansh" }));
   expect(opened.mock.calls.map((c) => c[0])).toEqual(["https://spansh.co.uk/station/128016640"]);
-  // Its name is unknown, so there is no Inara station search; the system links stay.
-  expect(screen.queryByRole("button", { description: "Open the station in Sol on Inara" })).toBeNull();
-  expect(screen.getByRole("button", { description: "Open Sol on Inara" })).toBeTruthy();
   opened.mockRestore();
+  unmount();
+  fleet.ships[0]!.station = null;
+  render(View);
+  await screen.findByRole("button", { description: "Open Sol on Spansh" });
+  expect(screen.getAllByRole("button", { name: "Spansh" })).toHaveLength(1);
+});
+
+it("gives the game's own jump range while its last loadout stands, as the status bar does, and the worked out one after", async () => {
+  fleet.ships[0]!.max_jump_range = 25.3;
+  const { unmount } = render(View);
+  await vi.waitFor(async () => expect(await hero("Jump range")).toBe("25.3ly"));
+  unmount();
+  delete fleet.ships[0]!.links; // engineered since
+  render(View);
+  await vi.waitFor(async () => expect(await hero("Jump range")).toBe("24.9ly"));
 });
 
 it("says to refresh the loadout when the saved one is stale", async () => {

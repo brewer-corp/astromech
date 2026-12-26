@@ -36,6 +36,20 @@ it("opens over the content without moving or narrowing it, and leaves it in use"
   expect(document.activeElement, "the keyboard stays in the list").toBe(screen.getByRole("button", { name: "Iron" }));
 });
 
+it("slides the content only as far as brings the selected item out from under it, and back on closing", async () => {
+  const row = html(`<div style="display: flex; justify-content: space-between"><button>Iron</button><button class="sel">Zinc</button></div>`);
+  const zinc = () => screen.getByRole("button", { name: "Zinc" }).getBoundingClientRect();
+  const { rerender } = render(Split, { children: row, panel: null, selected: null, onclose });
+  const before = zinc();
+  await rerender({ children: row, panel, selected: "zinc", onclose });
+  const edge = drawer()!.getBoundingClientRect().left;
+  expect(before.right, "it would be covered").toBeGreaterThan(edge);
+  expect(zinc().right).toBeLessThan(edge);
+  expect(edge - zinc().right).toBeLessThan(20);
+  await rerender({ children: row, panel: null, selected: null, onclose });
+  expect(zinc()).toEqual(before);
+});
+
 it("closes on ×, and gives the keyboard back to the item it described", async () => {
   await open();
   await userEvent.click(screen.getByRole("button", { name: "Close details" }));

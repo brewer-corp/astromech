@@ -217,8 +217,9 @@ voice is missing something (no push-to-talk, no speech models) the status bar na
 
 **First run (astromech-a652).** There is no setup wizard. The window opens on Now, and the setup cue in
 the status bar opens Settings, where push-to-talk, the kill switch, the speech models, the microphone and
-its calibration, Elite's folders, the keybindings check and the controllers each have their own row,
-marked with an orange "!" while voice needs them. The target is the same: a fresh install to a verified
+its calibration, Elite's folders, the keybindings check and the controllers each have their own row. The ones
+the cue counts, because voice can't work without them, are marked with an orange "!"; the kill switch and
+calibration say "(recommended)", and elsewhere a "!" marks only what is broken, such as a folder that isn't there. The target is the same: a fresh install to a verified
 "gear down" in under 5 minutes, which `scripts/onboarding_smoke.py` measures through Settings. *Why:* the
 wizard was a second copy of Settings, one step at a time, that every later change went back to.
 

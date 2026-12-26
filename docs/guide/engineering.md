@@ -60,6 +60,8 @@ see that engineer in the drawer.
   - **Barred**: the name and reason in red.
   - **Not introduced**: dim, saying "Not introduced".
   Point at an engineer for what their state means.
+- A steel-blue "For Long Way Round" marks an engineer an [active loadout](ships.md#loadouts) has work for.
+  The details then list the work under **For your loadouts**, with a link to the loadout.
 - **Select an engineer** to see their details in the drawer.
   The engineers who introduce them, and the lines to them, light up. The details show where
   they are, with a copy button for the galaxy map, and how far from your current system; how
@@ -69,7 +71,8 @@ see that engineer in the drawer.
   rank gets you today, grey outlines for grades that need more rank), or each mod a suit engineer fits, where a "(?)" means the wiki
   disagrees with itself on whether they fit it. Last, who they introduce, a suit engineer's
   referral task, and **Set destination** and **Add stop**. Select the engineer again to close
-  the details.
+  the details. Where the drawer would cover the engineer you selected, the page slides left until they are
+  clear of it.
 - With no engineer progress in the journal yet, the engineers everyone knows show as known and
   the rest as not introduced.
 

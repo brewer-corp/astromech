@@ -184,3 +184,14 @@ it("lists an active loadout's job no unlocked engineer does, with who could and 
   await fireEvent.click(blocked.getByRole("button", { name: "The Dweller" }));
   expect(within(panel()).getByRole("heading", { name: "The Dweller" })).toBeTruthy();
 });
+
+it("marks the engineers the active loadouts' trips stop at, and says what for", async () => {
+  flyQuests([7]);
+  render(View);
+  await waitFor(() => expect(node("Felicity Farseer").textContent).toContain("For Long Way Round"));
+  await fireEvent.click(node("Felicity Farseer"));
+  const jobs = within(panel()).getByRole("link", { name: "Long Way Round" }).parentElement!.nextElementSibling!;
+  expect(jobs.textContent).toMatch(/Frame shift drive: Increased range/);
+  const marked = [...document.querySelectorAll(".node:has(.plan-badge)")].map((n) => n.getAttribute("aria-label"));
+  expect(marked.sort()).toEqual(["Felicity Farseer", "Professor Palin"]);
+});

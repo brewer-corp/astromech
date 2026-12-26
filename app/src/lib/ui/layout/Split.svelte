@@ -2,8 +2,9 @@
   // A page's content at its full width, and the inspector drawer that describes the item selected
   // in it (DESIGN.md Inspector drawer), shared by Board and ListDetail. The drawer runs from the
   // page's top to the status bar, right beside the content (`.beside` in tokens.css) where the
-  // window has the room, else over the page's right edge, and the content never moves, narrows
-  // or dims, so the next item is still one click away. × and Escape close it.
+  // window has the room, else over the page's right edge, and the content never narrows or dims,
+  // so the next item is still one click away. It moves only when the selected item would be under
+  // the drawer: it then slides left until the item is clear. × and Escape close it.
   import type { Snippet } from "svelte";
   import IconButton from "../IconButton.svelte";
   import { layer } from "../layers";
@@ -47,6 +48,33 @@
     if (body) body.scrollTop = 0;
   });
 
+  /** The least the item keeps between itself and the drawer, in px: under the drawer's own gap to the
+   * content (`--sp-8`), so moving the content never moves the drawer. */
+  const CLEAR = 12;
+  let split = $state<HTMLElement>();
+  let content = $state<HTMLElement>();
+  /** How far the content is slid left. */
+  let slid = 0;
+  // Bring the selected item (the content's `.sel`) out from under the drawer, as a scroll would, and
+  // no further. It stays put while it is clear, so the next click lands where it was aimed. One wider
+  // than what is left of the page keeps its start in view.
+  $effect(() => {
+    void selected;
+    void width;
+    void scale.step;
+    if (!content || !split) return;
+    content.style.left = ""; // the drawer stands where the content at rest puts it
+    const item = drawer && content.querySelector(".sel")?.getBoundingClientRect();
+    if (!item) {
+      slid = 0;
+      return;
+    }
+    const least = item.right + CLEAR - drawer!.getBoundingClientRect().left;
+    const most = item.left - split.getBoundingClientRect().left;
+    slid = Math.max(0, Math.min(Math.max(slid, least), most));
+    if (slid) content.style.left = `${-slid}px`;
+  });
+
   function close() {
     const back = drawer?.contains(document.activeElement) ? opener : null;
     onclose?.();
@@ -59,8 +87,8 @@
   });
 </script>
 
-<div class="split" bind:clientWidth={width}>
-  {@render children()}
+<div class="split" bind:clientWidth={width} bind:this={split}>
+  <div class="content" bind:this={content}>{@render children()}</div>
   {#if panel}
     <aside aria-label={label} bind:this={drawer}>
       <div class="bar">
@@ -74,6 +102,7 @@
 
 <style>
   .split { min-width: 0; padding: var(--sp-6) 0 var(--sp-12); }
+  .content { position: relative; }
   /* Docked to the page column (App.svelte's `main`, the --page anchor), whatever the frame above it
      takes; to the window where there is no frame. Its left edge is a gap past the content it
      describes (the --beside anchor), but never so far that it runs off the page, where it lies

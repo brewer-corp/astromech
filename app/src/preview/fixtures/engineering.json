@@ -3299,6 +3299,7 @@
             "slot_name": "Optional 1 (size 7)"
           }
         ],
+        "station": null,
         "system": null,
         "type_name": "Anaconda",
         "value": 165000000
@@ -3433,6 +3434,7 @@
             "slot_name": "Optional 1 (size 6)"
           }
         ],
+        "station": "Jameson Memorial",
         "system": "Shinrarta Dezhra",
         "type_name": "Krait MkII",
         "value": 134000000
@@ -3450,6 +3452,7 @@
         "rebuy": null,
         "ship_type": "asp",
         "slots": [],
+        "station": null,
         "system": "Sol",
         "type_name": "Asp Explorer",
         "value": 6000000

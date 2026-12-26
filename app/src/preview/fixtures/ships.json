@@ -4204,6 +4204,7 @@
             "slot_name": "Optional 9 (size 1)"
           }
         ],
+        "station": null,
         "system": null,
         "type_name": "Krait MkII",
         "value": null

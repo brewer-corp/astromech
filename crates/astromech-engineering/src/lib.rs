@@ -401,6 +401,9 @@ mod tests {
         );
         let markets: Vec<_> = f.ships.iter().map(|s| (s.id, s.market_id)).collect();
         assert_eq!(markets, vec![(3, None), (7, Some(128_666_762)), (12, Some(128_016_640))]);
+        // Only a station docked at in these journals has a name.
+        let named: Vec<_> = f.ships.iter().map(|s| s.station.as_deref()).collect();
+        assert_eq!(named, vec![None, Some("Jameson Memorial"), None]);
         let stored: Vec<_> = f
             .stored_modules
             .iter()

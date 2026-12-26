@@ -346,6 +346,9 @@ describe("a fresh install", () => {
     expect(await screen.findByRole("button", { name: "Set push-to-talk" })).toBeTruthy();
     expect(location.hash).toBe("#/settings");
     expect(screen.queryByRole("button", { name: /^Setup:/ }), "Settings has the rows themselves").toBeNull();
+    await screen.findByText("Not calibrated (recommended)");
+    const marked = [...document.querySelectorAll(".rows > dd.warn")].map((dd) => dd.previousElementSibling?.textContent);
+    expect(marked, "a row is marked for each thing the cue counted").toEqual(["Push-to-talk", "Speech models"]);
   });
 
   it.each(["#/setup", "#/setup/mic"])("opens Settings at the old address %s", async (hash) => {

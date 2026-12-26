@@ -45,6 +45,9 @@ pub struct Ship {
     pub in_transit: bool,
     /// Market id of the station a stored ship is at, for the Spansh station link.
     pub market_id: Option<i64>,
+    /// That station's name, from the last time the commander docked there: `StoredShips` gives only
+    /// the id. `None` when no journal kept says.
+    pub station: Option<String>,
     /// When this loadout was last seen. `None`: never flown while a journal was kept.
     pub loadout_ts: Option<String>,
     /// Unladen maximum from the last `Loadout`.
@@ -189,6 +192,8 @@ pub struct FleetBuilder {
     here: Option<String>,
     /// Market id of the last dock, for the same.
     here_market: Option<i64>,
+    /// The name of every station docked at, by market id.
+    stations: HashMap<i64, String>,
 }
 
 impl FleetBuilder {
@@ -262,13 +267,19 @@ impl FleetBuilder {
                 let current = self.current;
                 self.loadouts.retain(|id, _| Some(*id) == current || self.stored.contains_key(id));
             }
-            JournalEvent::Docked { star_system, market_id, .. } => {
+            JournalEvent::Docked { star_system, station_name, market_id, .. } => {
                 self.here = Some(star_system.clone());
                 self.here_market = *market_id;
+                if let Some(id) = market_id {
+                    self.stations.insert(*id, station_name.clone());
+                }
             }
-            JournalEvent::Location { star_system, docked, market_id, .. } => {
+            JournalEvent::Location { star_system, docked, station_name, market_id, .. } => {
                 self.here = docked.then(|| star_system.clone());
                 self.here_market = market_id.filter(|_| *docked);
+                if let Some((id, name)) = self.here_market.zip(station_name.as_ref()) {
+                    self.stations.insert(id, name.clone());
+                }
             }
             JournalEvent::ShipTransfer { ship_id, ship_type, transfer_time, .. } => {
                 // It arrives where we are: in transit until `TransferTime` has passed.
@@ -535,6 +546,7 @@ impl FleetBuilder {
             current: self.current == Some(id),
             in_transit: stored.is_some_and(|s| s.in_transit),
             market_id: stored.and_then(|s| s.market_id),
+            station: stored.and_then(|s| s.market_id).and_then(|id| self.stations.get(&id).cloned()),
             loadout_ts: seen.map(|s| s.ts.clone()),
             max_jump_range: seen.and_then(|s| s.max_jump_range),
             value: stored.and_then(|s| s.value).or_else(|| seen.and_then(|s| s.value)),

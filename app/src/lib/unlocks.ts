@@ -4,6 +4,7 @@
  * journal's EngineerProgress, and what is left to unlock each.
  */
 import type { EngineerSearch } from "./api/types/EngineerSearch";
+import type { Job } from "./api/types/Job";
 import type { Node as UnlockNode } from "./api/types/Node";
 import type { Tree as UnlockTree } from "./api/types/Tree";
 import { call } from "./transport";
@@ -77,6 +78,14 @@ export function treeSummary(t: UnlockTree): string {
  * lowercase letters and digits, so 'Tod "The Blaster" McQuinn' finds "Tod 'The Blaster' McQuinn". */
 export function engineerKey(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+/** What an active loadout wants of an engineer. */
+export interface Wants {
+  /** The ship's name, and its page on that loadout. */
+  ship: string;
+  href: string;
+  jobs: Job[];
 }
 
 /** Straight-line light years between two positions. */
