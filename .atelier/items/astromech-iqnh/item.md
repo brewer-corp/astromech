@@ -3,14 +3,15 @@ schema: atelier.item
 schema_version: 3
 id: astromech-iqnh
 title: Final multi-resolution UI verification, CI check, and fresh-agent usability walkthrough
-status: open
+status: building
 mission: astromech-wrqb
 labels: []
 priority: medium
 blocked_by:
 - astromech-a652
 - astromech-12xl
-implementers: []
+implementers:
+- thread:delegated-task:command%3Amcp%3A2aed509e-f003-4f7a-a617-8f101ffe90a9%3Adelegate-task%3A586fa1cc-141e-446c-ad4a-09275fefcf47
 ready: null
 trivial: null
 caused_by: null
