@@ -59,8 +59,7 @@ pub struct Ship {
     #[serde(skip)]
     pub loadout: Vec<ModuleSnap>,
     /// Every outfitting slot this ship's `Loadout`s have listed, also ones empty now: the journal
-    /// leaves an empty slot out, so this is how a plan can fill one again.
-    #[serde(skip)]
+    /// leaves an empty slot out, so this is how a plan can fill one again. In outfitting's order.
     pub slots: Vec<KnownSlot>,
     /// Builder links for this loadout. `None` when the raw `Loadout` was not kept, or an
     /// `EngineerCraft` since then means it no longer matches the ship.
@@ -70,9 +69,10 @@ pub struct Ship {
 }
 
 /// An outfitting slot a ship is known to have.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, ts_rs::TS)]
 pub struct KnownSlot {
     pub slot: String,
+    pub slot_name: String,
     /// The largest module class seen in it: no more than a lower bound on the slot's size, unless
     /// it can't take a smaller module.
     pub class: Option<u8>,
@@ -541,9 +541,7 @@ impl FleetBuilder {
             rebuy: seen.and_then(|s| s.rebuy),
             modules,
             loadout: seen.map(|s| s.modules.clone()).unwrap_or_default(),
-            slots: seen
-                .map(|s| s.slots.iter().map(|(slot, class)| KnownSlot { slot: slot.clone(), class: *class }).collect())
-                .unwrap_or_default(),
+            slots: seen.map(|s| known_slots(&s.slots)).unwrap_or_default(),
             links: seen
                 .filter(|s| !s.crafted)
                 .and_then(|s| s.raw.as_ref())
@@ -640,6 +638,15 @@ pub(crate) fn fitted_module(m: &ModuleSnap) -> Fitted {
         group,
         engineering,
     }
+}
+
+fn known_slots(seen: &BTreeMap<String, Option<u8>>) -> Vec<KnownSlot> {
+    let mut slots: Vec<KnownSlot> = seen
+        .iter()
+        .map(|(slot, class)| KnownSlot { slot: slot.clone(), slot_name: slot_name(slot), class: *class })
+        .collect();
+    slots.sort_by_key(|k| slot_order(&k.slot));
+    slots
 }
 
 /// In outfitting's order: core, hardpoints largest first, utility, optional.

@@ -287,6 +287,26 @@ fn a_stripped_slot_costs_nothing_and_can_be_filled_again() {
     assert_eq!((states(&r), r.targets[0].module.as_str()), (vec![SwapState::Buy], "3C Beam Laser"));
 }
 
+/// The window draws an emptied slot from `slots`, since the journal's `Loadout` leaves it out. In
+/// outfitting's order, and without the cosmetics, which no plan can change.
+#[test]
+fn the_window_is_told_of_every_slot_seen_also_one_emptied_since() {
+    let fleet = fleet_after(&[
+        r#"{"timestamp":"2026-10-16T09:00:00Z","event":"Loadout","Ship":"vulture","ShipID":9,"Modules":[{"Slot":"Slot02_Size5","Item":"int_cargorack_size5_class1"},{"Slot":"LargeHardpoint1","Item":"hpt_pulselaser_fixed_large"},{"Slot":"PowerPlant","Item":"int_powerplant_size4_class5"},{"Slot":"PaintJob","Item":"paintjob_vulture_black"}]}"#,
+        r#"{"timestamp":"2026-10-16T10:00:00Z","event":"Loadout","Ship":"vulture","ShipID":9,"Modules":[{"Slot":"PowerPlant","Item":"int_powerplant_size4_class5"}]}"#,
+    ]);
+    let window = serde_json::to_value(ship(&fleet, 9)).unwrap();
+    assert_eq!(window["modules"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        window["slots"],
+        serde_json::json!([
+            { "slot": "PowerPlant", "slot_name": "Power plant", "class": 4 },
+            { "slot": "LargeHardpoint1", "slot_name": "Large hardpoint 1", "class": 3 },
+            { "slot": "Slot02_Size5", "slot_name": "Optional 2 (size 5)", "class": 5 },
+        ])
+    );
+}
+
 /// The journal never gives the size of a core or military bay, and most take a smaller module than
 /// they could, so what has been fitted there is no limit.
 #[test]

@@ -3282,6 +3282,23 @@
         "name": "Heavy Lifter",
         "rebuy": 12000000,
         "ship_type": "anaconda",
+        "slots": [
+          {
+            "class": 1,
+            "slot": "Armour",
+            "slot_name": "Armour"
+          },
+          {
+            "class": 6,
+            "slot": "FrameShiftDrive",
+            "slot_name": "Frame shift drive"
+          },
+          {
+            "class": 7,
+            "slot": "Slot01_Size7",
+            "slot_name": "Optional 1 (size 7)"
+          }
+        ],
         "system": null,
         "type_name": "Anaconda",
         "value": 165000000
@@ -3379,6 +3396,43 @@
         "name": "Long Way Round",
         "rebuy": 6700000,
         "ship_type": "krait_mkii",
+        "slots": [
+          {
+            "class": 1,
+            "slot": "Armour",
+            "slot_name": "Armour"
+          },
+          {
+            "class": 7,
+            "slot": "PowerPlant",
+            "slot_name": "Power plant"
+          },
+          {
+            "class": 6,
+            "slot": "MainEngines",
+            "slot_name": "Thrusters"
+          },
+          {
+            "class": 5,
+            "slot": "FrameShiftDrive",
+            "slot_name": "Frame shift drive"
+          },
+          {
+            "class": 2,
+            "slot": "MediumHardpoint1",
+            "slot_name": "Medium hardpoint 1"
+          },
+          {
+            "class": 0,
+            "slot": "TinyHardpoint1",
+            "slot_name": "Utility 1"
+          },
+          {
+            "class": 6,
+            "slot": "Slot01_Size6",
+            "slot_name": "Optional 1 (size 6)"
+          }
+        ],
         "system": "Shinrarta Dezhra",
         "type_name": "Krait MkII",
         "value": 134000000
@@ -3395,6 +3449,7 @@
         "name": null,
         "rebuy": null,
         "ship_type": "asp",
+        "slots": [],
         "system": "Sol",
         "type_name": "Asp Explorer",
         "value": 6000000
