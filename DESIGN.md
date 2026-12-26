@@ -467,6 +467,10 @@ Settings, set in its rows: [1920 x 1080](docs/design/revision-6/settings-1920x10
 [button being bound](docs/design/revision-6/settings-press-to-bind-1920x1080-after.png) and
 [Data sharing](docs/design/revision-6/datasharing-1920x1080-after.png).
 
+The finished window is in `docs/design/revision-6/final/`: eleven views of the main pages, each named
+`<view>-<window>-<Text size>.png`, at 1100 x 700, 1920 x 1080, 3840 x 2160 and 875 x 971 and at 100 and
+130 percent Text size. Where an earlier capture of this revision differs, those are the later ones.
+
 The approved mockups of earlier revisions, at 2560 x 1440 unless named. They show the direction; where a capture
 and a rule here differ, the rule wins, and the differences are said where the capture is cited.
 
