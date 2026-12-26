@@ -283,6 +283,51 @@ describe("route sidebar in the frame", () => {
     expect(location.hash, "the page stayed").toBe("#/materials");
   });
 
+  it("closes only the topmost open layer on each Escape: the route over the page, then the drawer under it", async () => {
+    preview("/?core=ready&route=exact");
+    location.hash = "#/materials/iron";
+    render(App);
+    const details = () => screen.queryByRole("complementary", { name: "Details" });
+    await screen.findByRole("heading", { name: "Iron" });
+    const s = await screen.findByRole("region", { name: "Route" });
+    await fireEvent.click(await within(s).findByRole("button", { name: "Show the route" }));
+    expect(sidebar()).toBeTruthy();
+
+    // A click on plain text leaves the keyboard on the body.
+    (document.activeElement as HTMLElement | null)?.blur();
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(sidebar(), "the route closes").toBeNull();
+    expect(details(), "the drawer under it stays").toBeTruthy();
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(details()).toBeNull());
+
+    // A drawer that opens while the route is over the page is still under it.
+    await fireEvent.click(within(s).getByRole("button", { name: "Show the route" }));
+    location.hash = "#/materials/iron";
+    await waitFor(() => expect(details()).toBeTruthy());
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(sidebar()).toBeNull();
+    expect(details()).toBeTruthy();
+  });
+
+  it("closes a finder's open filters before the drawer on Escape", async () => {
+    preview("/?core=ready");
+    location.hash = "#/places/sell/painite";
+    render(App);
+    const details = () => screen.queryByRole("complementary", { name: "Details" });
+    await waitFor(() => expect(document.querySelector(".row.result .pick")).toBeTruthy());
+    await fireEvent.click(document.querySelector(".row.result .pick")!);
+    await waitFor(() => expect(details()).toBeTruthy());
+    await fireEvent.click(screen.getByRole("button", { name: "Change filters" }));
+    const done = screen.getByRole("button", { name: "Done" });
+    done.focus();
+    await fireEvent.keyDown(done, { key: "Escape" });
+    expect(screen.queryByRole("button", { name: "Done" }), "the filters close").toBeNull();
+    expect(details(), "the drawer stays").toBeTruthy();
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(details()).toBeNull());
+  });
+
   it("shows the no-route rail docked, and the strip's No route below the dock width, and imports a first route from each", async () => {
     const csv = '"System Name","Jumps"\n"Sol","0"\n"Shinrarta Dezhra","3"\n"Colonia","40"\n';
     const importFrom = async (button: HTMLElement) => {

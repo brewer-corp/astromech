@@ -640,7 +640,7 @@ are read; colour that means nothing is what made every page loud.
 | A star in the route | scoopable Orange Mid; neutron star White; any other Label Grey; past stops Mark Off | what you do there: refuel, boost, nothing | the star type icon and its Tip |
 | The next stop in the route | Orange Lit name; its note (Fuel) in Orange | where to go now, and what to do there | raised, and "Next stop" above it |
 | Security of an inhabited stop | low Orange Mid; anarchy Red Low; others Prose Grey | how risky the stop is | the word ("Low security", "Anarchy") |
-| An engineer's state | unlocked: name Options Grey, rank hexagons White. Known: name Orange Mid, the step to unlock in Prose Grey. Barred: name and reason Red Low. Not introduced: Grey Dim | can you use them, work toward them, or not | the hexagons, or the step or reason in words |
+| An engineer's state | unlocked: name Options Grey, rank hexagons Orange. Known: name Orange Mid, the step to unlock in Prose Grey. Barred: name and reason Red Low. Not introduced: Grey Dim | can you use them, work toward them, or not | the hexagons, or the step or reason in words |
 | Engineer rank and blueprint grade | reached (a rank held, a grade fitted, the grade a held rank gets today) the full mark Orange; what a plan adds the full mark Plan Icon; a grade an engineer offers that is neither, the ring alone without its centre, Label Grey; unreached the full mark Mark Off. *Why:* Orange beside Orange Mid read as one lit row at 16 px, so a plan looked done (astromech-59n6); installed and planned now differ by hue, and offered and unreached by shape as well as colour | how far you are, how far the plan takes you, and what an engineer could give you | the count of lit hexagons, and the accessible name ("Grade 3 of 5, grade 5 planned") |
 | Planned work: a grade to roll, a module to swap in or buy, a stored module set aside for a ship, a material a loadout is still short of | Plan, its icons and hexagons Plan Icon; the card or tile may take the Plan Soft wash and Plan Border | not done yet | italics, and the words ("grade 5 planned", "4 / 12") |
 | A short amount outside a plan (need more than have) | "!" and the have figure in Orange | collect this | the "!" |
@@ -1023,7 +1023,7 @@ cards. *Why:* the game is square-cornered and nearly line-free.
 
 One set of line icons drawn for astromech: a 16 px grid, a 1.35 stroke with round ends and
 joins, `currentColor`, sized in rem so they grow with the text. They live in `app/src/lib/ui/Glyph.svelte`: copy and
-copied, **add stop** (a route with a plus), **set destination** (a flag; replaces the route),
+copied, **check** (done, in a toast), **add stop** (a route with a plus), **set destination** (a flag; replaces the route),
 **open external** (a box with an arrow out), **you are here** (a map pin, the commander's row in the route), **chevron** (dropdowns), **clear** (an ×, the end
 action that empties an input), **more** (three dots, a menu of one-off actions), **help** (a
 question mark, an explanation in its Tip), ship, the superpowers and other factions, the top areas and
@@ -1410,9 +1410,8 @@ their own, with `pane` padding.
   unless its link names an item.
 - **It doesn't block the page.** Nothing is dimmed and nothing under it moves. Clicking another
   row or tile swaps its contents and starts them at the top.
-- **It closes** on the ×, and on Escape when the focus is in the page or the drawer and nothing
-  nearer wants the key (an open list, a dialog, suggestions under an input). Closing clears the
-  selection, and focus goes back to the row or tile that opened it.
+- **It closes** on the ×, and on Escape when it is the topmost thing open (below). Closing clears
+  the selection, and focus goes back to the row or tile that opened it.
 - **Its contents:** the title in White, its place in Label Grey, the key value in Value XL, Orange
   Lit (the drawer's one main value), facts in Options Grey with Label Grey heads, prose in Prose
   Grey, actions as the primary button and text actions.
@@ -1422,6 +1421,17 @@ make room, and dropped below it in a small window. Over the page, the list keeps
 the details are where the game puts them, at the right (the white item name, its facts, the key
 price brightest). Controls keeps its "About this setting" column, which has something to say with
 nothing selected.
+
+**Escape closes one layer.** One press closes the topmost open layer and nothing else. From the
+bottom up, layers are `page` (a finder's open filters, the inspector drawer), `frame` (the route
+over the page), `popover` (menus, pickers, Find or plot's list and panel) and `dialog`; of two at
+the same height, the one opened later goes first. A new layer joins with
+`$effect(() => { if (open) return layer("page", close); })` from `app/src/lib/ui/layers.ts`, giving
+its height and its own way of closing. It never listens for Escape on the window, and never asks
+what else is open. A control that uses Escape itself while it has the keyboard (suggestions under
+an input, a search it clears) handles it on its own element and prevents the default, and no layer
+closes. *Why:* each layer used to listen for itself, and the one that happened to listen first
+closed, so Escape in the filters closed the drawer (astromech-r7l5).
 
 A row that opens a drawer (Ships Loadout and Plan, Stored modules, Suits, System, and Places
 finders inside List with detail) carries a quiet 12 px right-pointing chevron at its trailing end:

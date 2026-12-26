@@ -113,7 +113,9 @@
       value={q}
       oninput={(e) => typed(e.currentTarget.value)}
       onkeydown={(e) => {
-        if (e.key === "Escape" && q) typed("");
+        if (e.key !== "Escape" || !q) return;
+        e.preventDefault(); // the search's own: no layer closes (lib/ui/layers.ts)
+        typed("");
       }}
     >
       {#snippet end()}{#if q}<IconButton icon="clear" label="Clear the search" onclick={() => typed("")} />{/if}{/snippet}

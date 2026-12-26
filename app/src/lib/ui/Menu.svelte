@@ -11,6 +11,7 @@
   // or a click runs an item and closes the menu, Escape or a click outside closes it.
   import type { GlyphName } from "./Glyph.svelte";
   import IconButton from "./IconButton.svelte";
+  import { layer } from "./layers";
 
   let { icon = "more", label, items }: { icon?: GlyphName; label: string; items: MenuItem[] } = $props();
 
@@ -35,12 +36,17 @@
     item.onselect();
   }
 
-  function key(e: KeyboardEvent) {
+  $effect(() => {
     if (!open) return;
-    if (e.key === "Escape") {
+    return layer("popover", () => {
       open = false;
       trigger()?.focus();
-    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    });
+  });
+
+  function key(e: KeyboardEvent) {
+    if (!open) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       const all = buttons();
       const n = all.length;
       if (!n) return;

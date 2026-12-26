@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { cleanup, render, screen } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
+import Dialog from "../Dialog.svelte";
 import Split from "./Split.svelte";
 
 const html = (markup: string) => createRawSnippet(() => ({ render: () => markup }));
@@ -51,12 +52,11 @@ it("closes on Escape from the list, but not while a dropdown list or a dialog is
   await userEvent.keyboard("{Escape}");
   expect(onclose, "Escape closed the dropdown's list").not.toHaveBeenCalled();
 
-  const dialog = document.createElement("dialog");
-  document.body.append(dialog);
-  dialog.showModal();
+  const shut = vi.fn(() => dialog.unmount());
+  const dialog = render(Dialog, { title: "Import", onclose: shut, children: html("<p>Paste it</p>") });
   await userEvent.keyboard("{Escape}");
-  expect(onclose, "Escape closed the dialog").not.toHaveBeenCalled();
-  dialog.remove();
+  expect(shut, "Escape closed the dialog").toHaveBeenCalledOnce();
+  expect(onclose).not.toHaveBeenCalled();
 
   screen.getByRole("button", { name: "Iron" }).focus();
   await userEvent.keyboard("{Escape}");

@@ -5,6 +5,7 @@
   export type GlyphName =
     | "copy"
     | "copied"
+    | "check"
     | "add-stop"
     | "destination"
     | "external"
@@ -213,6 +214,8 @@
     <rect x="5.5" y="2.5" width="7" height="9" />
     <path d="M3.5 5.5h6v8h-6z" />
     <path d="M5 10.2l1.4 1.4 2.6-3" />
+  {:else if name === "check"}
+    <path d="M3 8.5l3.25 3.25L13 5" />
   {:else if name === "add-stop"}
     <circle cx="4.5" cy="3.5" r="1.5" />
     <circle cx="4.5" cy="12.5" r="1.5" />

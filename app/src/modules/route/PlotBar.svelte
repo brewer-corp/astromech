@@ -25,6 +25,7 @@
   import FollowNoteLine from "../../lib/ui/FollowNote.svelte";
   import IconButton from "../../lib/ui/IconButton.svelte";
   import Input from "../../lib/ui/Input.svelte";
+  import { layer } from "../../lib/ui/layers";
   import Plot from "./Plot.svelte";
 
   let {
@@ -181,16 +182,21 @@
       else if (open && row && asking && !moved && !(row.kind === "entry" && row.sure)) plotTo(text);
       else if (open && row) choose(row);
       else plotTo(text);
-    } else if (e.key === "Escape") {
-      if (open) open = false;
-      else if (panel) close();
-      else {
-        input?.blur();
-        if (before instanceof HTMLElement && before.isConnected) before.focus();
-      }
+    } else if (e.key === "Escape" && !open && !panel) {
+      input?.blur();
+      if (before instanceof HTMLElement && before.isConnected) before.focus();
     } else return;
     e.preventDefault();
   }
+
+  // Escape closes the popover, then the panel, then (in `key`) leaves the box.
+  const paneled = $derived(!!panel);
+  $effect(() => {
+    if (paneled) return layer("popover", close);
+  });
+  $effect(() => {
+    if (open) return layer("popover", () => (open = false));
+  });
 
   function globalKey(e: KeyboardEvent) {
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "k") return;

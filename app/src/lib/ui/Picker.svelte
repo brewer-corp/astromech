@@ -14,6 +14,7 @@
   // cell's Tip and accessible name still give it.
   import type { Snippet } from "svelte";
   import Glyph from "./Glyph.svelte";
+  import { layer } from "./layers";
   import { tip } from "./tip";
 
   let {
@@ -62,11 +63,16 @@
    * options (the Efficiency field) keeps its own. */
   const onList = (t: EventTarget | null) => t === cell || (t instanceof Element && t.getAttribute("role") === "option");
 
-  function key(e: KeyboardEvent) {
-    if (e.key === "Escape" && open) {
+  $effect(() => {
+    if (!open) return;
+    return layer("popover", () => {
       open = false;
       cell?.focus();
-    } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && open && onList(e.target)) {
+    });
+  });
+
+  function key(e: KeyboardEvent) {
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && open && onList(e.target)) {
       const all = items();
       const i = all.indexOf(document.activeElement as HTMLButtonElement);
       const n = all.length;

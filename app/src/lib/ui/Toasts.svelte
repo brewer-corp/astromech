@@ -54,7 +54,7 @@
 <div class="toasts" aria-live="polite">
   {#each shown as t (t.id)}
     <p class={t.kind}>
-      {#if t.kind === "ok"}<Glyph name="copied" />{:else if t.kind === "error"}<b>!</b>{/if}
+      {#if t.kind === "ok"}<Glyph name="check" />{:else if t.kind === "error"}<b>!</b>{/if}
       <span>{t.text}</span>
     </p>
   {/each}

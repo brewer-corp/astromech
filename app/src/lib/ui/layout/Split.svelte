@@ -5,6 +5,7 @@
   // moves, narrows or dims, so the next item is still one click away. × and Escape close it.
   import type { Snippet } from "svelte";
   import IconButton from "../IconButton.svelte";
+  import { layer } from "../layers";
   import { at100 } from "./layout";
   import PanelBoundary from "./PanelBoundary.svelte";
   import { scale } from "../../scale.svelte";
@@ -33,7 +34,6 @@
   let width = $state(0);
   $effect.pre(() => onroom?.(at100(width, scale.step)));
 
-  let split = $state<HTMLElement>();
   let drawer = $state<HTMLElement>();
   let body = $state<HTMLElement>();
   /** Where the keyboard was when the item was selected, to go back to on closing. */
@@ -52,21 +52,13 @@
     back?.focus();
   }
 
-  // Escape belongs to the innermost thing open: a control that took it, a dialog, an open dropdown
-  // list, or something outside the page (the route sidebar over it) comes first.
-  function key(e: KeyboardEvent) {
-    if (e.key !== "Escape" || e.defaultPrevented || !panel || !onclose) return;
-    const at = e.target instanceof Element ? e.target : document.body;
-    if (at !== document.body && !split?.contains(at)) return;
-    if (at.closest("select")?.matches(":open") || document.querySelector("dialog:modal")) return;
-    e.preventDefault();
-    close();
-  }
+  const closable = $derived(!!panel && !!onclose);
+  $effect(() => {
+    if (closable) return layer("page", close);
+  });
 </script>
 
-<svelte:window onkeydown={key} />
-
-<div class="split" bind:this={split} bind:clientWidth={width}>
+<div class="split" bind:clientWidth={width}>
   {@render children()}
   {#if panel}
     <aside aria-label={label} bind:this={drawer}>

@@ -8,6 +8,7 @@
   // commander is doing at the moment. Onboarding replaces the frame on first launch (until finished or skipped) and
   // at #/setup or #/setup/<step>. The header's Find or plot box (PlotBar) finds a page, finder,
   // material, module or ship, or plots to a system, from any page; Ctrl+K puts the cursor in it.
+  import { layer } from "./lib/ui/layers";
   import { tip } from "./lib/ui/tip";
   import { groups, groupModules, findModule, modules } from "./lib/modules";
   import { MOVED_FINDERS } from "./lib/places";
@@ -91,24 +92,19 @@
     if (follow.docked) follow.overlay = false;
   });
   let overlay = $state<HTMLElement>();
-  // Open over the page, the sidebar closes on Escape (unless something inside it, a dropdown or
-  // the destination's suggestions, took it first, or a dialog is open) and on a click outside it
+  // Open over the page, the sidebar closes on Escape (lib/ui/layers.ts) and on a click outside it
   // (the strip's chevron toggles it itself).
   $effect(() => {
     if (!over) return;
-    const key = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented || (e.target instanceof Element && e.target.closest("dialog"))) return;
-      follow.overlay = false;
-    };
+    const leave = layer("frame", () => (follow.overlay = false));
     const down = (e: PointerEvent) => {
       const t = e.target instanceof Element ? e.target : null;
       if (!t || overlay?.contains(t) || t.closest(".fold, dialog, .tip")) return;
       follow.overlay = false;
     };
-    window.addEventListener("keydown", key);
     window.addEventListener("pointerdown", down);
     return () => {
-      window.removeEventListener("keydown", key);
+      leave();
       window.removeEventListener("pointerdown", down);
     };
   });
