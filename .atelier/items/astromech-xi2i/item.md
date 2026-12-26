@@ -23,6 +23,8 @@ created_at: 2026-10-17T21:41:11.975557061Z
 
 Look at the commands below 95% on the synthetic eval (astromech-yil0, docs/evidence/astromech-yil0/report.md); every family is at or above 95%, so these are per-command shortfalls. The T1 and ship-control ones are filed separately as alpha (throttle.zero, confirm, galaxy_map.paste).
 
+Once the clips of astromech-cgrw exist, an agent checks how "rebuy", "handbrake off" and "drive assist on" were heard, then adds an alias or MISHEARD entry, or uses the longer phrase "rebuy cost" if "rebuy" also fails on real clips. Never map "goodbye". Then rerun scripts/voice-eval.sh and record the result.
+
 ## Done when
 
 - [ ] Each is fixed (alias, MISHEARD entry or a better phrase) or judged acceptable against real clips (astromech-cgrw), and `scripts/voice-eval.sh` is rerun.

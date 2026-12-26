@@ -24,6 +24,8 @@ created_at: 2026-10-15T20:36:13.656533845Z
 
 Run `--eval` on Sumeet's VR clip set and check at least 95% execute-or-ask.
 
+Include "rebuy", "handbrake off" and "drive assist on" a few times each in the clip set (astromech-xi2i).
+
 ## Done when
 
 - [ ] The eval report shows ≥ 95% execute-or-ask, attached as an evidence receipt.
