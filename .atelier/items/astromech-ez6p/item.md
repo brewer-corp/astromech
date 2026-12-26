@@ -180,3 +180,7 @@ The restart journey starts from an old single plan, copies it, renames the copy,
 changes its rolls, then finds both loadouts after the core restarts on a new port. The browser test for
 late `shopping_set` replies fails when the ordering guard is taken out. No agent new to the page has tried
 it yet; I left that to the lead, as my brief says not to start a reviewer.
+
+### Responses
+
+- 1-vrqf.1: fixed in 3fbf023a39942fd25ed2450b0bc9a9de1cb0cbbc
