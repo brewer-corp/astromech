@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-ez6p
 title: "Rebuild Fleet ship view: read-only Fitted ground truth, named loadouts, inline workshop, and module swapper"
-status: open
+status: building
 mission: astromech-wrqb
 labels: []
 priority: high
@@ -11,7 +11,8 @@ blocked_by:
 - astromech-r7l5
 - astromech-045f
 - astromech-brjl
-implementers: []
+implementers:
+- thread:delegated-task:command%3Amcp%3A77dac41b-6e14-40b5-82b9-66eb6064ad1d%3Adelegate-task%3A41f231b2-91e9-42b3-bb6b-64e32cf54c3e
 ready: null
 trivial: null
 caused_by: null
