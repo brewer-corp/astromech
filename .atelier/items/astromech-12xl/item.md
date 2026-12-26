@@ -264,3 +264,7 @@ Run on this machine, on `main` at `87aa5270` merged in:
 | `node --test 'app/journeys/*.journey.ts'` | `tests 10`, `pass 10`, `fail 0` |
 | `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings` | exit 0 |
 | `cargo test --workspace --locked` | 1504 passed, 0 failed, 3 ignored |
+
+### Responses
+
+- 1-3clw.1: rebutted: No name was doubled: ModuleInfo::display() matched "F", "G" and "T", but data/catalog/engineering.json stores "Fixed", "Gimballed" and "Turreted", so the core never added a mount and the chip added the only one. Fixed that cause instead: display() now reads the catalogue values through a Mount enum, a Rust test checks the name of every weapon in the catalogue, and the Outfitting chips and Fleet cards use the core name without adding a mount. Outfitting.browser.test.ts covers a gimballed purchase.
