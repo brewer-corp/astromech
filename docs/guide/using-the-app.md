@@ -42,8 +42,8 @@ then, while Elite is running, its fuel and cargo against what the tank and hold 
 32 t", "Cargo 120 | 256 t"). They follow the game every few seconds, and the jump range updates after
 you refit or swap ships. With Elite closed, or if astromech can't read them, the fuel and cargo
 figures are left out and the ship stays. A narrow window leaves out the system, the ship's type and
-the jump range. **Finish setup** appears at its right end while voice is missing something; it opens
-the health check.
+the jump range. While voice is missing something, the right end of the bar names it ("Setup:
+push-to-talk not set", and "+1" when there is another); click it to open [Settings](settings.md).
 
 Times and dates are in your PC's own time zone and format ("Today", "Yesterday", then the date).
 
@@ -63,10 +63,10 @@ how old it is stays on the page, in one small line.
 
 Pages that follow the game (ships, materials, suits, station, session, exploration, biology,
 mining, colonisation, Powerplay, the logbook, the route, data sharing and diagnostics) read your journal again
-every few seconds, and so do Settings, setup and the engineer trip. If a later read fails, the page keeps what it last showed and adds a line,
+every few seconds, and so do Settings and the engineer trip. If a later read fails, the page keeps what it last showed and adds a line,
 "Could not refresh:" and the reason. The line goes away on the next read that works. If the first
-read fails, the page says "Could not read" and the reason instead (setup's push-to-talk and
-kill switch rows say only "Could not read").
+read fails, the page says "Could not read" and the reason instead. Settings says that
+astromech didn't answer.
 
 ## Find or plot
 

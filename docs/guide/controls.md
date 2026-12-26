@@ -4,7 +4,7 @@ Four pages under **Controls** show and fix your Elite keybindings: **My controll
 keybinds**, **Presets** and **Key tester**. They read the Bindings folder Elite writes. Nothing
 is changed unless you choose to bind something, and every change makes a backup first.
 
-**What they need:** Elite's keybindings found (setup step 1), which exist after Elite has run
+**What they need:** Elite's keybindings found ([Settings](settings.md#elite) says), which exist after Elite has run
 once. A connected controller helps but is not required. No network.
 
 All of them listen to your sticks and keys while the window is open, so you can **press a

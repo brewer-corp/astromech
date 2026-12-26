@@ -61,8 +61,7 @@ export interface Journey {
   world: string;
   /** The core's current ephemeral HTTP port. */
   httpPort: number;
-  /** Past onboarding (the window's `onboarding_done`, what Skip setup sends), then load the
-   * page at `#/<route>`. Call it once: the page loads once per journey. */
+  /** Load the page at `#/<route>`. Call it once: the page loads once per journey. */
   open(route: string): Promise<void>;
   /** Move the page's clock on by `ms`, firing the timers due. */
   runFor(ms: number): Promise<void>;
@@ -248,7 +247,6 @@ function driver(core: WorldCore, page: Page, base: string, start: number, proble
     async open(route) {
       if (opened) throw new Error("open() once per journey: the page loads once");
       opened = true;
-      await core.callWindow("onboarding_done");
       // Installed, the page's clock runs on with real time; paused at once, it moves only on runFor.
       await page.clock.install({ time: start });
       await page.clock.pauseAt(start);

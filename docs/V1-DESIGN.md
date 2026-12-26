@@ -119,7 +119,7 @@ those problems; see §3 for why this beats a pictorial main view.
 **Shell.**
 - A branded GPUI tray popover (`astromech-hud.exe`, with a native `tray-icon` fallback menu if
   GPU surfaces are unavailable: status, live ship/route context, open, pause voice, kill switch,
-  check for updates, quit), one settings list, first-run onboarding, Diagnostics (key tester,
+  check for updates, quit), one settings list that also does first-run setup, Diagnostics (key tester,
   health report, logs, bundle).
 - Autostart at login, wakes when Elite runs, signed in-app updates from GitHub Releases (§7.3).
 
@@ -151,7 +151,7 @@ Value and effort are relative (S ≈ ≤ 3 days, M ≈ 1–2 weeks, L ≈ 3+ wee
 
 | # | Item | Value | Effort | v1? | Note |
 |---|---|---|---|---|---|
-| 1 | **First-run onboarding wizard**: find Elite, detect devices, press-to-bind PTT and kill switch, mic pick + level check + 3-phrase calibration, binds health check with one-click fixes | High | M | **v1** | Removes every failure Sumeet hit in the CLI rounds (misnamed config, wrong PTT, quiet mic, missing keyboard keys). |
+| 1 | **First-run setup** (a wizard until astromech-a652; now in Settings itself, §2.2): find Elite, detect devices, press-to-bind PTT and kill switch, mic pick + level check + 3-phrase calibration, binds health check with one-click fixes | High | M | **v1** | Removes every failure Sumeet hit in the CLI rounds (misnamed config, wrong PTT, quiet mic, missing keyboard keys). |
 | 2 | **Diagnostics bundle export** (zip: logs, redacted config, health report, device list, clip stats, versions; saved clips only if the Debug setting is on and the box is ticked) | High | S | **v1** | Every remote debug round so far needed this. |
 | 3 | **Binds backup/restore** | High | S | **v1** | Prerequisite for any edit; cheap. |
 | 4 | **Personal phrase learning**: when the user confirms a did-you-mean, store the heard phrase as a per-user alias that executes next time (still capped by policy). Since astromech-1c66: a key-pressing command needs two confirmations, and phrases with a word from the mishearing table ("you're down", "I'll stop", "pays") always ask and are never stored | High | S | **v1** | The most direct fix for *his* recurring mishearings; stays local. |
@@ -166,8 +166,8 @@ Value and effort are relative (S ≈ ≤ 3 days, M ≈ 1–2 weeks, L ≈ 3+ wee
 ### 2.1 Tasks and how often
 | Task | Frequency | Where |
 |---|---|---|
-| Install, find the game, detect devices, bind PTT + kill switch, pick and calibrate the mic, first health check | **Once** (and after a new PC or mic) | Onboarding |
-| Re-calibrate after changing mic or headset | Rare | Settings → Microphone → Calibration: "Run again" (re-opens that onboarding step only) |
+| Install, find the game, detect devices, bind PTT + kill switch, pick and calibrate the mic, first health check | **Once** (and after a new PC or mic) | Settings, from the status bar's setup cue |
+| Re-calibrate after changing mic or headset | Rare | Settings → Microphone → Calibration: "Run again" |
 | "What should I bind for exploring / trading / mining?" | Occasional; often when starting a new activity | Activities |
 | "What does this button do?" / "Where is X bound?" | **Occasional**, between sessions; very frequent while setting up a new ship or device | All keybinds (search, press a control) |
 | Fix a health issue (missing key for voice, Joy > 32, device drift) | Occasional, prompted by a marker | Keybinds row → about panel |
@@ -184,7 +184,6 @@ setup work at a desk: big readable text, one thing at a time.
 ### 2.2 Screens (each with one purpose)
 | Screen | Single purpose | Deliberately NOT here |
 |---|---|---|
-| **Onboarding** (first run; individual steps re-runnable) | Get from install to "gear down works" in under 5 minutes | Any setting not needed for that; explanations beyond one line per step |
 | **All keybinds** | Find and understand any binding; fix what's broken | Device pictures, statistics, voice settings, a separate health dashboard, colour-coded categories |
 | **My controller** (default tab) | See one device as its manufacturer drew it, with what each control does; filter to one activity to see what matters for it and what's missing | Every action in the game (that's All keybinds); editing beyond "Bind this"; actions for other devices |
 | **Presets** | Which preset is active, switch, back up, restore | Bindings themselves |
@@ -198,7 +197,7 @@ setup work at a desk: big readable text, one thing at a time.
 | **Galaxy: Route** | The route followed: the chip in the top bar on every page (next stop, n of N, refuel and off-route warnings), and the route drawer it opens over any page with every stop, Copy, Make next, Clear, Resume for a paused route, and Import. Routes come from Find or plot (Plot, Add stop, Set destination on a system), the galaxy map, the engineer trip and every result row; one is followed at a time and the one it replaces is paused, never dropped silently | Typing into the game, several routes followed at once |
 | **Exploration: System** (`#/exploration`) | The system you are in, its bodies as you scan them, and those scanned and mapped on earlier visits when you return (from the history; the game does not scan a body twice) (FSS, `Scan`, `SAASignalsFound`, `SAAScanComplete`): class, distance, gravity, terraformable, landable, rings, biological and geological signals, first discovery, and each body's estimated value now and mapped efficiently (the community's formulae, `crates/astromech-exploration/src/value.rs`), with the planets worth mapping (500 k cr or more mapped) marked; how often the commander landed on each before (from the history: a flown `Touchdown` or a dropship `Disembark`), and "First footfall likely" on a landable body nobody had discovered (`WasDiscovered: false`) in an unpopulated system (true first footfall is not in the journal); "5 of 7 bodies scanned" from the honk; the system's value now and with the best mapped. Follows the journal every 3 s. **Unsold data**: what the cartographic data (every body scanned, mapped where mapped) and organic samples (species values, `data/catalog/exobiology.json`) aboard would fetch, since the last death and less what was sold (`SellExplorationData` / `MultiSellExplorationData` by system, `SellOrganicData` by species), with a reminder at 50 M cr or more that dying loses it, and **Where to sell**: the nearest Universal Cartographics or Vista Genomics on the search kit (the Services lookup and its filters). Replaces OD Explorer's system view. By voice (astromech-m3xd), from the same folds: "what is this system worth" (now, and with the best mapped), "is this system worth mapping" (the planets worth mapping, best first, up to three), "which organics haven't I scanned here" (genera left to sample by body: found by the DSS or a sample and not yet analysed; before the DSS, the signals left), "how much is my unsold data worth" (total, then cartographic and organic) | Bodies not yet scanned from EDSM or Spansh, the galaxy map, exobiology predictions (the System biology summary, astromech-a63r) |
 | **Powerplay** | My Powerplay standing from the journal: power, rank, merits (lifetime, this weekly cycle, this session), time pledged, the next rank and its reward (rules in `data/catalog/powerplay.json`); the current system's Powerplay state from the last jump (controlling power, state, control progress, reinforcement vs undermining this cycle, other active powers, acquisition progress) and what it offers my power; **Where to work**: my power's nearest acquisition, reinforcement and undermining systems within 20/40/80 ly (Spansh, on the search kit) with state and progress. By voice, the same search within 40 ly of the current system with the same remembered filters: "where can I undermine near me", "nearest system to reinforce", "nearest acquisition target" (unpledged: "Not pledged to a power, so there are no targets.") | Weekly assignments (not in the journal), the galaxy map's Powerplay views |
-| **Settings** | Every voice and control setting in **one list** | Calibration flows, press logs, live transcripts, anything that isn't a setting |
+| **Settings** | Every voice and control setting in **one list**, each changed in its own row, and everything a first run needs: from install to "gear down works" in under 5 minutes | A setup flow or steps, press logs, live transcripts, anything that isn't a setting |
 | **Diagnostics** | Prove what the app sees: key tester (live press log), device list, health report, logs, "Save diagnostics" | Settings (except links to them) |
 | **Voice tester** (next to Diagnostics) | Try a voice command safely: type a phrase, or use push-to-talk while the page is open, and see the transcript, the matched intent and its confidence, what astromech would say and the keys it would send. Tests are dry runs; **Run live** sends the command through the policy like a spoken one, once Elite is the active window (it waits 5 s for you to switch, with a countdown; needs Elite running; it skips the confirmation a spoken command would ask). While the page is open and visible, push-to-talk only tests; closing, hiding or minimising it hands push-to-talk back within 3 s | Editing the grammar or aliases, the eval harness |
 | **Tray popover** (GPUI, dark; native menu fallback) | Status header, optional live ship/system/route context strip, attention rows (crash, Finish setup, Restart to update), `OPEN ASTROMECH`, pause voice, kill switch (while active), Check for updates, quit (§7.1) | Any Chromium/Electron window; settings, file browsers, full logs (all in the window) |
@@ -213,7 +212,15 @@ Powerplay, Logbook), with **Controls** (My Controller, All Keybinds, Presets, Ke
 table above are the ones each page had before. `app/src/lib/nav.ts` is the list; DESIGN.md's Frame has
 the order and why. The top bar's **Find or plot** box (Ctrl+K) plots to a system or opens a page or finder by
 name or phrase, from any page. While
-setup is unfinished (no push-to-talk, no speech models) the header shows **Finish setup**.
+voice is missing something (no push-to-talk, no speech models) the status bar names the first of them
+("Setup: push-to-talk not set"); one click opens Settings.
+
+**First run (astromech-a652).** There is no setup wizard. The window opens on Now, and the setup cue in
+the status bar opens Settings, where push-to-talk, the kill switch, the speech models, the microphone and
+its calibration, Elite's folders, the keybindings check and the controllers each have their own row,
+marked with an orange "!" while voice needs them. The target is the same: a fresh install to a verified
+"gear down" in under 5 minutes, which `scripts/onboarding_smoke.py` measures through Settings. *Why:* the
+wizard was a second copy of Settings, one step at a time, that every later change went back to.
 
 **How the three binding views fit together.** They show the same bindings two ways:
 - **My controller** answers "what does each control on this stick do?" ("All"), and "what do I
@@ -224,12 +231,10 @@ Every action links to the others: "Show in all keybinds", "Show on my controller
 **Pressing a control.** In any of these views, pressing a button, hat or axis on a stick (or a
 key) highlights every action bound to it. On a sheet, its box is outlined. In the list, the view
 scrolls to the first match and marks all of them. Nothing is sent to the game; astromech only
-listens. Onboarding is a separate full-window
-flow, not a tab.
+listens.
 
 ### 2.3 Where each piece lives
-- **Calibration** → onboarding step 4; "Run again" in Settings → Microphone opens just that
-  step. Not a panel in settings.
+- **Calibration** → a dialog from its row in Settings → Microphone ("Calibrate", "Run again").
 - **Button press log / bounce display** → Diagnostics → Key tester. Settings only shows the
   bound button.
 - **Health check results** → inline markers on Keybinds rows + an "Issues" filter; the full
@@ -571,14 +576,14 @@ Still noisier than the game (and what I changed):
    Windows default recording device to the headset while SteamVR runs ("Audio → Set
    microphone to …"). The preview follows the *default* device, so in VR it may record the
    headset mic, not the BlackShark. Fix: astromech records a **chosen device by ID**, logs the
-   device name on every clip, and warns when the default changes. Onboarding asks which mic
-   he uses in VR.
+   device name on every clip, and warns when the default changes. Settings lists them by
+   name, for the one he uses in VR.
 2. **Gain normalisation before STT.** Per clip, after the existing gate: measure the speech
    level (loudest 30 ms frames above the noise floor), apply gain so speech peaks reach about
    **−6 dBFS** (max **+30 dB**), with a soft limiter, and no gain on frames under the noise
    floor + 6 dB (so we don't amplify hiss into words). At his −39 dBFS loudest frame that's
    about +30 dB. This is a pure Rust step, deterministic and testable offline.
-3. **Per-user calibration in onboarding.** Three phrases ("gear down", "deploy hardpoints",
+3. **Per-user calibration.** Three phrases ("gear down", "deploy hardpoints",
    "request docking"): measure noise floor and speech level, set the gain and the
    `min_level_dbfs` gate, check the transcripts, store per device. Re-run from settings.
 4. **Domain-vocabulary matcher (already in).** v0.13 vocabulary normalisation, the mishearing
@@ -860,7 +865,7 @@ On a `v*` tag (`.github/workflows/release.yml`):
    + `sign-update`).
 2. Smoke-test silent install, `--background` (verifying 0 Electron processes), status, single
    instance, autostart, `--quit` (verifying daemon and HUD helper exit), and uninstall.
-3. Run `scripts/onboarding_smoke.py` (fresh install → onboarding wizard → live "gear down"
+3. Run `scripts/onboarding_smoke.py` (fresh install → set up in Settings → live "gear down"
    against `mockgame.exe`) and `scripts/app_cost.py --checks-only` against the installed app.
 4. Upgrade test (the `upgrade` job, `scripts/upgrade_smoke.py`): pins `v1.0.0-alpha.6`, the last
    release built with Tauri, installed and running as a player has it, upgraded to this build by
@@ -959,15 +964,17 @@ Total about **11 weeks**.
 
 ### 7.14 As built in M4 onboarding and calibration (16 Oct 2026)
 - **Calibration is one path.** `astromech_core::calibration` measures and stores the gate for the CLI
-  (`--calibrate-files`) and the window (Settings → Microphone → Calibration, onboarding step 5). The
+  (`--calibrate-files`) and the window (Settings → Microphone → Calibration). The
   key is the device name the session's recorder opens for `[voice] mic` (before, the CLI keyed it by
   the setting as typed, so a substring like "BlackShark" never matched the session's lookup).
-- **Onboarding** is a full-window flow shown until finished or skipped (`onboarding.done` in SQLite):
+- **Onboarding** *(removed in astromech-a652: every control below is now a row in Settings, `#/setup` and
+  `#/setup/<step>` open Settings, and the window no longer reads or sets `onboarding.done`)* was a
+  full-window flow shown until finished or skipped (`onboarding.done` in SQLite):
   find Elite (Bindings and journal folders, install optional; a folder can be pasted), controllers
   (the window's device scan and a live last press), press-to-bind push-to-talk and kill switch, mic
   by name with a level check, calibration, and a health check whose rows each have a fix (go to the
   step, download models, or the press-to-bind dialog for a voice action with no keyboard key).
-  `#/setup` re-runs it and `#/setup/<step>` opens one step; Settings links there.
+  `#/setup` re-ran it and `#/setup/<step>` opened one step.
 - **Setup edits go through the core.** The control API takes `args`; `set_ptt`, `set_kill_switch`,
   `set_mic` and `set_folders` edit `astromech.toml` with `toml_edit` (comments kept, never written
   if the result doesn't parse) and swap the core's config. A running voice session picks them up

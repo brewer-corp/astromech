@@ -1,26 +1,21 @@
 <script lang="ts">
-  // Each callout's switch and cooldown, written to [callouts.<id>] in astromech.toml by the core.
-  // A change applies from the next session. The cooldown is how long a callout stays quiet after
-  // it speaks, so a burst of the same event gives one line. Above them, the switch for the
-  // in-flight corner popups ([popups] corner), which applies at once.
+  // The in-flight corner popups' switch ([popups] corner), which applies at once, then each
+  // callout's switch and cooldown, written to [callouts.<id>] in astromech.toml by the core, which
+  // apply from the next session. The cooldown is how long a callout stays quiet after it speaks,
+  // so a burst of the same event gives one line.
   import Button from "../../lib/ui/Button.svelte";
-  import Choice from "../../lib/ui/Choice.svelte";
   import Input from "../../lib/ui/Input.svelte";
+  import RowError from "../../lib/ui/layout/RowError.svelte";
+  import Rows from "../../lib/ui/layout/Rows.svelte";
+  import { rowErrors } from "../../lib/ui/rowErrors.svelte";
+  import { notify } from "../../lib/ui/Toasts.svelte";
+  import Toggle from "../../lib/ui/Toggle.svelte";
   import { changeCallout, loadCallouts, parseCooldown, setCornerPopups, type CalloutSetting } from "../../lib/callouts";
-  import { announcer } from "../../lib/ui/announce";
 
   let list = $state<CalloutSetting[]>([]);
   /** Null until the core has answered. */
   let cornerPopups = $state<boolean | null>(null);
-  /** The last save's "Saved" or error, for the live region below. */
-  let status = $state("");
-  let warn = $state(false);
-
-  const announce = announcer((t) => (status = t));
-  function say(text: string, isError: boolean) {
-    warn = isError;
-    return announce(text);
-  }
+  const errors = rowErrors();
 
   async function reload() {
     const settings = await loadCallouts();
@@ -28,28 +23,30 @@
     cornerPopups = settings.cornerPopups;
   }
   $effect(() => {
-    reload().catch((e: unknown) => say(String(e), true));
+    reload().catch((e: unknown) => errors.say("load", String(e)));
   });
 
   /** `box`: the cooldown box the change came from; it goes back to the saved value if refused. */
   async function change(c: CalloutSetting, what: { enabled: boolean } | { cooldown_s: number | null }, box?: HTMLInputElement) {
+    errors.clear(c.id);
     try {
       await changeCallout(c.id, what);
       await reload();
-      await say("Saved. It applies the next time Elite starts.", false);
+      notify("Saved. It applies the next time Elite starts.");
     } catch (e) {
       if (box) box.value = String(c.cooldown_s);
-      await say(`${c.title}: ${String(e)}`, true);
+      errors.say(c.id, String(e));
     }
   }
 
   async function changeCornerPopups(on: boolean) {
+    errors.clear("popups");
     try {
       await setCornerPopups(on);
       await reload();
-      await say("Saved.", false);
+      notify(on ? "Corner popups are on." : "Corner popups are off.");
     } catch (e) {
-      await say(`In-flight corner popups: ${String(e)}`, true);
+      errors.say("popups", String(e));
     }
   }
 
@@ -57,69 +54,59 @@
     const s = parseCooldown(box.value);
     if (s === "invalid") {
       box.value = String(c.cooldown_s);
-      void say(`${c.title}: enter a number of seconds from 0 to 86400.`, true);
+      errors.say(c.id, "Enter a number of seconds from 0 to 86400.");
       return;
     }
     void change(c, { cooldown_s: s }, box);
   }
 </script>
 
-<dl>
+<Rows>
   {#if cornerPopups !== null}
     <dt class="type-name">In-flight corner popups</dt>
-    <dd>
-      <Choice
-        label="In-flight corner popups on or off"
-        value={cornerPopups ? "on" : "off"}
-        options={[{ value: "on", label: "On" }, { value: "off", label: "Off" }]}
-        onchange={(v) => {
-          if ((v === "on") !== cornerPopups) void changeCornerPopups(v === "on");
-        }}
-      />
-      <span class="type-label">A small card over the game, top right, for six seconds</span>
+    <dd class="bare">
+      <Toggle checked={cornerPopups} label="In-flight corner popups" onchange={changeCornerPopups} />
+      <span class="type-label">A small card, top right of the game, for six seconds</span>
     </dd>
   {/if}
-  {#each list as c (c.id)}
-    <dt class="type-name">{c.title}</dt>
-    <dd>
-      <Choice
-        label={`${c.title} on or off`}
-        value={c.enabled ? "on" : "off"}
-        options={[{ value: "on", label: "On" }, { value: "off", label: "Off" }]}
-        onchange={(v) => {
-          if ((v === "on") !== c.enabled) void change(c, { enabled: v === "on" });
-        }}
-      />
-      <label>
-        <Input
-          short
-          type="text"
-          inputmode="decimal"
-          aria-label={`${c.title} cooldown, seconds`}
-          value={c.cooldown_s}
-          onchange={(e) => setCooldown(c, e.currentTarget)}
-        />
-        <span class="type-label">s quiet after it speaks</span>
-      </label>
-      {#if c.cooldown_s !== c.default_cooldown_s}
-        <Button onclick={() => change(c, { cooldown_s: null })}>Reset to {c.default_cooldown_s} s</Button>
-      {/if}
-    </dd>
-  {/each}
-</dl>
-<!-- Always there, so a screen reader announces each "Saved" or error, repeats included. -->
-<p class="hint type-label" class:warn-text={warn} aria-live="polite">{status}</p>
+  <RowError text={errors.of("popups")} />
+  <RowError text={errors.of("load")} />
+</Rows>
+
+{#if list.length}
+  <div class="callouts" role="table" aria-label="Callouts">
+    <div class="line type-label" role="row">
+      <span role="columnheader">Callout</span>
+      <span role="columnheader">Spoken</span>
+      <span role="columnheader">Cooldown</span>
+    </div>
+    {#each list as c (c.id)}
+      <div class="line" role="row">
+        <span class="type-name" class:off={!c.enabled} role="rowheader">{c.title}</span>
+        <span role="cell"><Toggle checked={c.enabled} label={c.title} onchange={(enabled) => change(c, { enabled })} /></span>
+        <span role="cell">
+          <Input short type="text" inputmode="decimal" aria-label={`${c.title} cooldown, seconds`} value={c.cooldown_s} onchange={(e) => setCooldown(c, e.currentTarget)}>
+            {#snippet end()}s{/snippet}
+          </Input>
+          {#if c.cooldown_s !== c.default_cooldown_s}
+            <Button onclick={() => change(c, { cooldown_s: null })} aria-label={`Reset ${c.title} to ${c.default_cooldown_s} s`}>Reset to {c.default_cooldown_s} s</Button>
+          {/if}
+        </span>
+        {#if errors.of(c.id)}<span class="fail type-label" role="cell"><span role="alert">{errors.of(c.id)}</span></span>{/if}
+      </div>
+    {/each}
+  </div>
+{/if}
 
 <style>
-  dl { display: grid; grid-template-columns: var(--form-label) minmax(0, 1fr); gap: var(--gap); margin: 0; }
-  dt, dd { margin: 0; padding: 0 var(--sp-3); min-height: var(--row); display: flex; align-items: center; }
-  dt { color: var(--options-grey); }
-  /* The switch and the cooldown are controls of their own, so the row has no cell around them. */
-  dd { padding: 0; gap: var(--sp-3); }
-  label { display: flex; align-items: center; gap: var(--sp-2); }
-  .hint { color: var(--prose); margin: var(--sp-2) 0 0 calc(var(--form-label) + var(--gap)); }
-  .hint:empty { margin: 0; }
-  /* A failed save or a refused value: a red "!" and plain words under the field. */
-  .warn-text { color: var(--alarm); }
-  .warn-text::before { content: "! "; font-weight: 600; }
+  .callouts { display: grid; grid-template-columns: var(--form-label) auto minmax(0, 1fr); gap: var(--gap); margin-top: var(--sp-4); }
+  .line { display: contents; }
+  .line > span { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--row); }
+  .line > span:first-child { padding-left: var(--sp-3); }
+  .line > span:nth-child(2) { padding-right: var(--sp-6); }
+  .line.type-label > span { color: var(--label-grey); }
+  .type-name { color: var(--options-grey); }
+  .type-name.off { color: var(--grey-dim); }
+  .line > .fail { grid-column: 2 / -1; min-height: 0; padding-bottom: var(--sp-2); color: var(--alarm); }
+  .fail > span::before { content: "! "; font-weight: 600; }
 </style>

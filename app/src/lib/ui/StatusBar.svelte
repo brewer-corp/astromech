@@ -2,8 +2,8 @@
   // DESIGN.md Status bar: the foot of every page. On the left the core's one-line state and where
   // the commander is (docked_here); on the right the current ship (its name, type and unladen
   // maximum jump range, from engineering_fleet), while Elite runs its fuel and cargo
-  // (ship_status), and Finish setup while something is left to set up. App.svelte asks for
-  // `status` and `ship` on its 2 s tick; the fleet is read again when the game's view of the ship
+  // (ship_status), and at its right end the first thing voice still needs set up, which opens
+  // Settings. App.svelte asks for `status` and `ship` on its 2 s tick; the fleet is read again when the game's view of the ship
   // changes (another ship, or the same one refitted or renamed), or after a failed read; the
   // place every third tick while Elite runs, since the core reads the journal for it.
   import { untrack } from "svelte";
@@ -11,7 +11,6 @@
   import { headerState, type CoreStatus, type ShipStatus } from "../core";
   import { loadFleet } from "../engineering";
   import { loadHere, type DockedHere } from "../station";
-  import Button from "./Button.svelte";
   import Glyph from "./Glyph.svelte";
   import StationKind from "./StationKind.svelte";
   import { tip } from "./tip";
@@ -24,7 +23,7 @@
   }: {
     status: CoreStatus | null;
     ship: ShipStatus | null;
-    /** What is left to set up, each a few words; none, no Finish setup. */
+    /** What is left to set up, each a few words, the most pressing first; none, no cue. */
     setup?: string[];
     onsetup?: () => void;
   } = $props();
@@ -107,7 +106,9 @@
   {/if}
   {#if setup.length}
     <span class="cut"></span>
-    <Button onclick={onsetup} {@attach tip(setup.join(", "))}>Finish setup</Button>
+    <button type="button" class="cue" aria-label="Setup: {setup.join(', ')}" onclick={onsetup} {@attach tip(setup.length > 1 ? setup.join(", ") : null)}>
+      <b>!</b><span class="name">Setup: {setup[0]}</span>{#if setup.length > 1}<span class="count">+{setup.length - 1}</span>{/if}
+    </button>
   {/if}
 </footer>
 
@@ -116,7 +117,6 @@
      the ship's name are cut before anything runs off it; in a narrow window the facts another
      page shows go first. */
   .bar { container: bar / inline-size; box-sizing: border-box; display: flex; align-items: center; gap: var(--sp-4); height: var(--status-bar); padding: 0 var(--sp-4); background: var(--surface); border-top: 1px solid var(--line); white-space: nowrap; overflow: hidden; font-size: var(--fs-s); }
-  .bar > :global(.btn) { height: 100%; }
   .state, .place, .ship { display: flex; align-items: center; gap: var(--sp-2); }
   .state { flex: none; color: var(--label-grey); }
   .state.live { color: var(--options-grey); }
@@ -126,6 +126,12 @@
   .place, .ship { min-width: 0; color: var(--label-grey); }
   .place > :global(*), .ship > :global(*) { flex: none; }
   .place > .name, .ship > .name { flex: 0 1 auto; min-width: 3em; overflow: hidden; text-overflow: ellipsis; color: var(--options-grey); font-weight: 500; }
+  /* The one thing here to act on, so it keeps its place when the ship's figures go. */
+  .cue { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex: 0 1 auto; align-items: center; gap: var(--sp-2); min-width: 9em; height: 100%; margin-right: calc(-1 * var(--sp-2)); padding: 0 var(--sp-2); color: var(--accent); font-weight: 500; }
+  .cue > .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .cue b { font-weight: 600; }
+  .cue:hover { background: var(--row-hover); }
+  .cue:focus-visible { outline: 1px solid var(--accent); outline-offset: -3px; }
   .more, .label, .unit, .sep { color: var(--label-grey); }
   .grow { flex: 1 1 0; }
   .stat { display: flex; align-items: baseline; gap: var(--sp-2); flex: none; color: var(--prose); }

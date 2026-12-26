@@ -28,7 +28,7 @@ export const CONTEXTS = ["General", "Ship", "SRV", "On foot"] as const;
 export const api = {
   state: () => call("binds_state"),
   refreshDevices: () => call("binds_refresh_devices"),
-  /** Discover folders and devices again (after onboarding changed the Bindings folder). */
+  /** Discover folders and devices again (after Settings changed the Bindings folder). */
   reset: () => call("binds_reset"),
   view: (path: string) => call("binds_view", { path }),
   setSlot: (edit: SlotEdit) => call("binds_set_slot", { edit }),

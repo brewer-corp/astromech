@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Check the user guide: every relative link or image in README.md, CONTRIBUTING.md and docs/guide/*.md
 points at a file that exists (and, with #anchor, at a heading that exists), every guide page
-is linked from docs/guide/index.md, and every app help link (the `help:` of each module manifest and
-SETUP_HELP) names a guide page and heading that exist. Prints each problem; exits 1 if there are any."""
+is linked from docs/guide/index.md, and every app help link (the `help:` of each module manifest)
+names a guide page and heading that exist. Prints each problem; exits 1 if there are any."""
 import re
 import sys
 from pathlib import Path
@@ -46,11 +46,10 @@ def links(path: Path):
 
 HELP_VALUE = re.compile(r"[a-z0-9-]+\.md(#[a-z0-9-]+)?")
 HELP_FIELD = re.compile(r"^\s*help:\s*\"([^\"]*)\"", re.M)
-SETUP_HELP = re.compile(r"SETUP_HELP\s*=\s*\"([^\"]*)\"")
 
 
 def help_targets():
-    """(where, value) for every `help:` in the module manifests and SETUP_HELP in lib/help.ts."""
+    """(where, value) for every `help:` in the module manifests."""
     app = ROOT / "app" / "src"
     for f in sorted(app.glob("modules/*/manifest.ts")):
         found = HELP_FIELD.findall(f.read_text(encoding="utf-8"))
@@ -58,9 +57,6 @@ def help_targets():
             yield str(f.relative_to(ROOT)), None
         for v in found:
             yield str(f.relative_to(ROOT)), v
-    found = SETUP_HELP.findall((app / "lib" / "help.ts").read_text(encoding="utf-8"))
-    for v in found or [None]:
-        yield "app/src/lib/help.ts", v
 
 
 def check_help(problems):

@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/svelte";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/svelte";
 import View from "./View.svelte";
 import App from "../../App.svelte";
+import type { CoreStatus } from "../../lib/core";
+import { binds } from "../../lib/store.svelte";
+import Toasts from "../../lib/ui/Toasts.svelte";
 import { fakePreviews, type Scenario } from "../../preview/fakecore";
 import { answer, idle, previewAnswer, startPreview, watch } from "../../test/transport";
 import { startScale } from "../../lib/scale.svelte";
@@ -10,7 +13,194 @@ function on(scenario: Scenario, hash = "") {
   startPreview(`/?core=${scenario}${hash}`);
 }
 
+/** What the fake core holds now. */
+const saved = () => previewAnswer<CoreStatus>("status");
+/** A row's value, by the row's name. */
+const row = (name: string) => within(screen.getByText(name, { selector: "dt, dt *" }).closest("dt")!.nextElementSibling as HTMLElement);
+let t_ms = 0;
+const press = (key: string) => binds.press({ device: "Keyboard", key, kind: "key", down: true, device_name: "Keyboard", t_ms: (t_ms += 100) });
+
+describe("Settings → switches", () => {
+  it("saves Start with Windows and Listen while Elite runs, and says so", async () => {
+    on("ready");
+    render(Toasts, { status: null });
+    render(View);
+    const autostart = await screen.findByRole("switch", { name: "Start with Windows" });
+    await fireEvent.click(autostart);
+    expect(await screen.findByText("astromech no longer starts with Windows.")).toBeTruthy();
+    await waitFor(() => expect(autostart.getAttribute("aria-checked")).toBe("false"));
+    const listen = screen.getByRole("switch", { name: "Listen while Elite runs" });
+    await fireEvent.click(listen);
+    await waitFor(() => expect(listen.getAttribute("aria-checked")).toBe("false"));
+    expect(await saved()).toMatchObject({ autostart: false, voice_paused: true });
+  });
+
+  it("stays as it was, with the reason under its row, when the core refuses", async () => {
+    on("ready");
+    answer("autostart_off", () => ({ ok: false, error: "the registry refused" }));
+    render(View);
+    const autostart = await screen.findByRole("switch", { name: "Start with Windows" });
+    await fireEvent.click(autostart);
+    expect((await screen.findByRole("alert")).textContent).toBe("the registry refused");
+    expect(autostart.getAttribute("aria-checked")).toBe("true");
+  });
+});
+
+describe("Settings → Elite", () => {
+  it("says when Elite isn't found, and takes both folders", async () => {
+    on("empty");
+    render(View);
+    const bindings = await screen.findByLabelText("Bindings folder");
+    await waitFor(() => expect(screen.getAllByText("Not found")).toHaveLength(3));
+    expect(screen.getByText("No preset found to check")).toBeTruthy();
+    await fireEvent.input(bindings, { target: { value: "D:\\Elite\\Bindings" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Save bindings folder" }));
+    await waitFor(() => expect(screen.getAllByText("Found")).toHaveLength(2));
+    await fireEvent.input(screen.getByLabelText("Journal folder"), { target: { value: "D:\\Elite\\Journals" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Save journal folder" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Save journal folder" })).toBeNull());
+    expect((await previewAnswer("find_elite")).found).toMatchObject({ bindings_dir: "D:\\Elite\\Bindings", journal_dir: "D:\\Elite\\Journals" });
+  });
+
+  it("keeps the saved folder in its box until the core has looked there, and names the usual one for an emptied box", async () => {
+    on("ready");
+    render(View);
+    const box = (await screen.findByLabelText("Bindings folder")) as HTMLInputElement;
+    await waitFor(() => expect(box.value).not.toBe(""));
+    const usual = box.value;
+    let release = () => {};
+    const looking = new Promise<void>((r) => (release = r));
+    const looked = vi.fn(async () => {
+      await looking;
+      return previewAnswer("find_elite");
+    });
+    answer("find_elite", looked);
+    await fireEvent.input(box, { target: { value: "D:\\Elite\\Bindings" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Save bindings folder" }));
+    await waitFor(() => expect(looked).toHaveBeenCalled());
+    expect(box.value).toBe("D:\\Elite\\Bindings");
+    release();
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Save bindings folder" })).toBeNull());
+    expect(box.value).toBe("D:\\Elite\\Bindings");
+    await fireEvent.input(box, { target: { value: "" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Save bindings folder" }));
+    await waitFor(() => expect(box.value).toBe(usual));
+  });
+
+  it("fixes a voice action with no keyboard key", async () => {
+    on("ready");
+    render(View);
+    await fireEvent.click(await screen.findByRole("button", { name: "Show" }));
+    // The sample preset has two: Night vision and the SRV's Drive assist.
+    for (const [action, key] of [
+      ["Night vision", "Key_N"],
+      ["Drive assist", "Key_J"],
+    ]) {
+      await fireEvent.click(await screen.findByRole("button", { name: `Bind a key to ${action}` }));
+      const dialog = within(screen.getByRole("dialog", { name: `Bind ${action}` }));
+      press(key!);
+      await fireEvent.click(await dialog.findByRole("button", { name: "Save" }));
+      await fireEvent.click(await dialog.findByRole("button", { name: "Close" }));
+    }
+    await waitFor(() => expect(screen.queryByRole("button", { name: /^Bind a key/ })).toBeNull());
+  });
+});
+
+describe("Settings → Controllers", () => {
+  it("says when none are connected, and shows a press while testing", async () => {
+    on("empty");
+    render(View);
+    expect(await screen.findByText("No sticks, throttles or pads found")).toBeTruthy();
+    press("Key_F12");
+    await fireEvent.click(screen.getByRole("button", { name: "Test" }));
+    expect(row("Test a button").getByText(/^Press a button/), "a press from before the test isn't shown").toBeTruthy();
+    press("Key_F13");
+    expect(await row("Test a button").findByText("F13")).toBeTruthy();
+  });
+
+  it("lists connected sticks with their stock map", async () => {
+    on("new");
+    render(View);
+    expect(await screen.findByText("VKBsim Gladiator EVO R")).toBeTruthy();
+    expect(screen.getAllByText(/stock map/)).toHaveLength(2);
+  });
+});
+
+describe("Settings → push-to-talk and kill switch", () => {
+  it("binds push-to-talk by pressing it, and won't take the same button as the kill switch", async () => {
+    on("empty");
+    render(View);
+    await fireEvent.click(await screen.findByRole("button", { name: "Set push-to-talk" }));
+    const slot = await row("Push-to-talk").findByRole("button", { name: /^Press a button/ });
+    await waitFor(() => expect(document.activeElement).toBe(slot));
+    expect(row("Push-to-talk").queryByRole("button", { name: "Save" }), "nothing pressed yet").toBeNull();
+    press("Key_F13");
+    await fireEvent.click(await row("Push-to-talk").findByRole("button", { name: "Save" }));
+    const change = await screen.findByRole("button", { name: "Change push-to-talk" });
+    expect(row("Push-to-talk").getByText("F13")).toBeTruthy();
+    expect((await saved()).ptt).toBe("Keyboard Key_F13");
+    await waitFor(() => expect(document.activeElement, "the keyboard goes back to the row").toBe(change));
+
+    await fireEvent.click(screen.getByRole("button", { name: "Set kill switch" }));
+    press("Key_F13");
+    expect(await screen.findByText(/already the push-to-talk button/)).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
+    await fireEvent.click(screen.getByRole("button", { name: "Press again" }));
+    press("Key_F14");
+    await fireEvent.click(await screen.findByRole("button", { name: "Save" }));
+    await screen.findByRole("button", { name: "Change kill switch" });
+    expect((await saved()).kill_switch).toBe("Keyboard Key_F14");
+  });
+
+  it("says what Elite already uses the button for, and Escape leaves it as it was", async () => {
+    on("ready");
+    render(View);
+    await fireEvent.click(await screen.findByRole("button", { name: "Change kill switch" }));
+    const before = (await saved()).kill_switch;
+    press("Key_L");
+    expect(await screen.findByText(/^Elite also uses it for .*The game would act on it too\.$/)).toBeTruthy();
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await screen.findByRole("button", { name: "Change kill switch" });
+    expect((await saved()).kill_switch).toBe(before);
+    expect(binds.capturing).toBe(false);
+  });
+});
+
 describe("Settings → Microphone", () => {
+  it("says when there is none, and calibration says so too", async () => {
+    on("empty");
+    render(View);
+    expect(await screen.findByText("No microphone found")).toBeTruthy();
+    await fireEvent.click(screen.getByRole("button", { name: "Calibrate" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Record silence" }));
+    expect(await screen.findByText(/no recording device found/)).toBeTruthy();
+  });
+
+  it("picks one by name and checks its level", async () => {
+    on("new");
+    render(View);
+    await screen.findByRole("option", { name: "Headset Microphone (Example VR Headset)" });
+    const list = screen.getByLabelText("Microphone") as HTMLSelectElement;
+    await fireEvent.change(list, { target: { value: "Headset Microphone (Example VR Headset)" } });
+    await waitFor(async () => expect((await saved()).mic).toBe("Headset Microphone (Example VR Headset)"));
+    await fireEvent.click(screen.getByRole("button", { name: "Check level" }));
+    expect(await screen.findByText(/Good level/)).toBeTruthy();
+    expect(list.value).toBe("Headset Microphone (Example VR Headset)");
+  });
+
+  it("keeps showing a chosen one that isn't connected, and goes back to it when a pick is refused", async () => {
+    on("new");
+    await previewAnswer("set_mic", { mic: "Studio Mic" });
+    answer("set_mic", () => ({ ok: false, error: "couldn't write astromech.toml" }));
+    render(View);
+    await screen.findByText(/^It isn't connected/);
+    const list = screen.getByLabelText("Microphone") as HTMLSelectElement;
+    expect(list.value).toBe("Studio Mic");
+    await fireEvent.change(list, { target: { value: "" } });
+    expect((await screen.findByRole("alert")).textContent).toBe("couldn't write astromech.toml");
+    expect(list.value).toBe("Studio Mic");
+  });
+
   it("shows the chosen mic and its stored gate", async () => {
     on("ready");
     render(View);
@@ -35,8 +225,9 @@ describe("Settings → Microphone", () => {
 });
 
 describe("Settings → Voice responses", () => {
-  it("lists British voices first and saves the speaker, colour and speed", async () => {
+  it("lists British voices first and saves the speaker, filter and speed", async () => {
     on("ready");
+    render(Toasts, { status: null });
     render(View);
     const speaker = (await screen.findByLabelText("Speaker")) as HTMLSelectElement;
     expect(speaker.value).toBe("bf_emma");
@@ -46,8 +237,8 @@ describe("Settings → Voice responses", () => {
     expect(await screen.findByText("Saved. The next reply uses it.")).toBeTruthy();
     await fireEvent.click(screen.getByRole("button", { name: "Natural" }));
     await fireEvent.change(screen.getByLabelText("Speed"), { target: { value: "0.9" } });
-    const saved = await previewAnswer("voice_settings");
-    expect([saved.speaker, saved.colour, saved.speed]).toEqual(["bm_george", "natural", 0.9]);
+    const voice = await previewAnswer("voice_settings");
+    expect([voice.speaker, voice.colour, voice.speed]).toEqual(["bm_george", "natural", 0.9]);
     expect(screen.getByRole("button", { name: "Natural" }).getAttribute("aria-pressed")).toBe("true");
   });
 
@@ -142,20 +333,45 @@ describe("Settings → General → Window, Text size", () => {
   });
 });
 
-describe("first launch", () => {
-  it("opens onboarding until it's finished", async () => {
+describe("a fresh install", () => {
+  it("opens on Now, and the status bar's cue names the first thing missing and opens Settings", async () => {
     on("new");
+    expect((await saved()).onboarded).toBe(false);
     render(App);
-    expect(await screen.findByRole("heading", { name: "Find Elite" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Elite isn't running" })).toBeTruthy();
+    const cue = await screen.findByRole("button", { name: /^Setup:/ });
+    expect((await saved()).setup_needed).toEqual(["push-to-talk not set", "speech models not downloaded"]);
+    expect(cue.textContent).toContain("push-to-talk not set");
+    await fireEvent.click(cue);
+    expect(await screen.findByRole("button", { name: "Set push-to-talk" })).toBeTruthy();
+    expect(location.hash).toBe("#/settings");
+    expect(screen.queryByRole("button", { name: /^Setup:/ }), "Settings has the rows themselves").toBeNull();
   });
 
-  it("opens the app once onboarding is done, and #/setup/<step> re-runs a step", async () => {
-    on("ready", "#/settings");
+  it.each(["#/setup", "#/setup/mic"])("opens Settings at the old address %s", async (hash) => {
+    on("new", hash);
     render(App);
-    expect(await screen.findByText("Calibration", { selector: "dt" })).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Find Elite" })).toBeNull();
-    location.hash = "#/setup/mic";
-    expect(await screen.findByRole("heading", { name: "Microphone" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Set push-to-talk" })).toBeTruthy();
+    expect(location.hash).toBe("#/settings");
+  });
+});
+
+describe("Settings, no good status read yet (astromech-9kp2)", () => {
+  it("is still reading before the first read answers, not without a push-to-talk", async () => {
+    startPreview("/?core=ready&slow=never:status");
+    render(View);
+    expect(await screen.findByText("Reading your settings…")).toBeTruthy();
+    expect(screen.queryByText("Not set")).toBeNull();
+  });
+
+  it("says the core didn't answer when every read so far failed, then shows the settings", async () => {
+    startPreview("/?core=ready&fail=status");
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] }); // the status poll; the test moves its clock
+    render(View);
+    expect(await screen.findByText(/^astromech didn't answer/)).toBeTruthy();
+    history.replaceState(null, "", "/?core=ready");
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await screen.findByRole("button", { name: "Change push-to-talk" })).toBeTruthy();
   });
 });
 

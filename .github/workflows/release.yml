@@ -59,10 +59,11 @@ on:
       - scripts/onboarding_smoke.py
       - scripts/app_cost.py
       - scripts/upgrade_smoke.py
-      # What the onboarding smoke test drives: the wizard, the voice tester and the window's half
-      # of its one command, `call`, which every page it opens calls through (the mock game,
-      # crates/astromech-mockgame, is under crates/**)
-      - app/src/lib/onboarding/**
+      # What the onboarding smoke test drives: the status bar's setup cue, Settings, the voice
+      # tester and the window's half of its one command, `call`, which every page it opens calls
+      # through (the mock game, crates/astromech-mockgame, is under crates/**)
+      - app/src/lib/ui/StatusBar.svelte
+      - app/src/modules/settings/**
       - app/src/modules/voicetester/**
       - app/src/App.svelte
       - app/src/lib/transport.ts
@@ -265,7 +266,7 @@ jobs:
           name: astromech-installer-windows-x64
           path: dist-release/
           if-no-files-found: error
-      - name: onboarding smoke test (fresh install, wizard, verified gear-down vs the mock game)
+      - name: onboarding smoke test (fresh install, set up in Settings, verified gear-down vs the mock game)
         shell: pwsh
         run: |
           python -m pip install --quiet websocket-client

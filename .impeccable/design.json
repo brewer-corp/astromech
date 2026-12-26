@@ -288,7 +288,7 @@
       "Do use icons for repeated row actions, with a tooltip and a label, and words for primary and one-off actions.",
       "Do set numbers in tabular figures, right-aligned, units in Orange Mid.",
       "Do keep the route strip on every page and a copy icon beside every system name.",
-      "Do keep the patterns that work: the Settings row, the Controls side panel, ship cartoons, onboarding's step list and primary button, plain-word status and errors."
+      "Do keep the patterns that work: the Settings row, the Controls side panel, ship cartoons, plain-word status and errors."
     ],
     "donts": [
       "Don't use grey where the game uses orange; neutral greys only for the window, Options labels and prose.",

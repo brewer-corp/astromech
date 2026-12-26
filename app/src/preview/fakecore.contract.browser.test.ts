@@ -4,7 +4,7 @@ import { fakeCall, resetFakeCore } from "./fakecore";
 
 // The core's real replies, pinned in core-reply-shapes.json by a Rust test
 // (crates/astromech-core/src/app.rs `setup_and_calibration_reply_shapes_match_the_window_fake`).
-// The fake core answers the setup wizard in tests, so it must have the same keys.
+// The fake core answers Settings in tests, so it must have the same keys.
 
 /** Each object's keys, recursively; arrays and values are leaves (as in the Rust test). */
 function shape(v: unknown): unknown {
