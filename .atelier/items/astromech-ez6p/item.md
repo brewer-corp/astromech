@@ -54,6 +54,18 @@ following toward the mission Outcome:)*
   compatible `Stored Modules` (identified by `StoredRef`) first, real bulkhead suffixes
   (`_armour_grade1..3`, `_armour_mirrored`, `_armour_reactive`), disabling unsupported
   empty-symbol catalogue sizes, plus `Strip slot`.
+- [ ] What `astromech-045f` left for this item (it merged at `dfefff17`):
+  - `savedPlan` in `app/src/lib/engineering.ts` drops `swaps` when it reads a saved plan;
+    saved loadouts carry their swaps through a reload and a core restart.
+  - The journal leaves an emptied slot out of `Loadout`, so a stripped-and-fitted slot has no
+    row. The core remembers the slot and accepts a swap into it but does not send it to the
+    window. A slot the commander emptied still shows as an *Empty* card that opens `Swap
+    module`; expose the core's known slots (`Ship.slots`) for that, in a small Rust change
+    inside this item, with a test.
+  - The core applies no size limit to power plant, thrusters, FSD, distributor and military
+    slots, because `data/catalog/ships.json` has no hull bay sizes (life support, sensors and
+    sized optional/hardpoint slots are limited). `ModulePicker` offers every class there and
+    does not invent a limit; a refusal from the core (`misfit`) shows next to the slot.
 - [ ] Core arrival callouts (`shopping_set`) stay accurately synced with the active loadout:
   editing a draft never changes the active list; deactivating (`setActive(null)`), deleting,
   switching active loadouts, or clearing the last target updates/clears `shopping_set` with
@@ -66,7 +78,8 @@ following toward the mission Outcome:)*
 
 ## Scope
 
-In: `app/src/lib/engineering.ts`, `app/src/lib/moduleCatalog.ts`,
+In: `crates/astromech-engineering/src/fleet.rs` and the generated `app/src/lib/api/types/*`
+(exposing known slots only), `app/src/lib/engineering.ts`, `app/src/lib/moduleCatalog.ts`,
 `app/src/modules/engineering/{View,Loadout,ModulePicker,Stats,plan.svelte.ts}*`, matching
 `DESIGN.md` and `docs/guide/` pages, related `engineering` browser tests, and
 `app/journeys/window-state.journey.ts` coverage.
