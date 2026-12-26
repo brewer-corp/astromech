@@ -124,7 +124,8 @@ pub enum JournalEvent {
         body: Option<String>,
         docked: bool,
         allegiance: String,
-        population: i64,
+        /// Null when the journal didn't say; 0 is an uninhabited system.
+        population: Option<i64>,
         factions: Vec<FactionSnap>,
         system_address: Option<i64>,
         star_pos: Option<[f64; 3]>,
@@ -148,7 +149,8 @@ pub enum JournalEvent {
         star_system: String,
         jump_dist: f64,
         allegiance: String,
-        population: i64,
+        /// Null when the journal didn't say; 0 is an uninhabited system.
+        population: Option<i64>,
         factions: Vec<FactionSnap>,
         /// True for `CarrierJump` (stay docked; do not clear station).
         from_carrier: bool,
@@ -524,7 +526,7 @@ pub fn parse_line(line: &str) -> Result<JournalLine, JournalError> {
             body: opt_s(&raw, "Body"),
             docked: raw.get("Docked").and_then(|x| x.as_bool()).unwrap_or(false),
             allegiance: system_allegiance(&raw),
-            population: population(&raw),
+            population: opt_i(&raw, "Population"),
             factions: factions(&raw),
             system_address: opt_i(&raw, "SystemAddress"),
             star_pos: star_pos(&raw),
@@ -539,7 +541,7 @@ pub fn parse_line(line: &str) -> Result<JournalLine, JournalError> {
             star_system: s(&raw, "StarSystem"),
             jump_dist: raw.get("JumpDist").and_then(|x| x.as_f64()).unwrap_or(0.0),
             allegiance: system_allegiance(&raw),
-            population: population(&raw),
+            population: opt_i(&raw, "Population"),
             factions: factions(&raw),
             from_carrier: event == "CarrierJump",
             system_address: opt_i(&raw, "SystemAddress"),
@@ -775,10 +777,6 @@ fn engineer_progress(v: &serde_json::Value) -> Vec<EngineerSnap> {
 
 fn system_allegiance(v: &serde_json::Value) -> String {
     opt_s(v, "SystemAllegiance").or_else(|| opt_s(v, "Allegiance")).unwrap_or_default()
-}
-
-fn population(v: &serde_json::Value) -> i64 {
-    opt_i(v, "Population").unwrap_or(0)
 }
 
 fn factions(v: &serde_json::Value) -> Vec<FactionSnap> {
@@ -1131,7 +1129,7 @@ mod tests {
                 star_system: "Sol".into(),
                 jump_dist: 8.5,
                 allegiance: String::new(),
-                population: 0,
+                population: None,
                 factions: vec![],
                 from_carrier: false,
                 system_address: None,
@@ -1493,7 +1491,7 @@ mod tests {
             JournalEvent::FsdJump { star_system, allegiance, population, factions, .. } => {
                 assert_eq!(star_system, "Shinrarta Dezhra");
                 assert_eq!(allegiance, "Federation");
-                assert_eq!(population, 85262351);
+                assert_eq!(population, Some(85262351));
                 assert_eq!(factions[0].allegiance, "Federation");
                 assert_eq!(factions[1].active_states, vec!["Boom"]);
             }

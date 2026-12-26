@@ -70,7 +70,6 @@ for (const file of process.argv.slice(2)) {
     laden_mass: int(ship.ladenMass),
     fuel_capacity: round(ship.fuelCapacity),
     cargo_capacity: round(ship.cargoCapacity),
-    jump_max: canJump ? f2(Calc.jumpRange(ship.unladenMass - ship.fuelCapacity + fsd.getMaxFuelPerJump(), fsd, fsd.getMaxFuelPerJump(), ship)) : '0',
     jump_unladen: canJump ? f2(Calc.jumpRange(ship.unladenMass, fsd, ship.fuelCapacity, ship)) : '0',
     jump_laden: canJump ? f2(Calc.jumpRange(ship.unladenMass + ship.cargoCapacity, fsd, ship.fuelCapacity, ship)) : '0',
     jump_total_unladen: canJump ? f2(Calc.totalJumpRange(ship.unladenMass, fsd, ship.fuelCapacity, ship)) : '0',

@@ -87,8 +87,9 @@
   {/if}
   <RowError text={errors.of("device")} />
   <dt class="type-name">Calibration</dt>
-  <dd class="value" class:warn={!!mics && gate == null}>
-    <span>{gate != null ? `Ignores clips quieter than ${gate.toFixed(0)} dBFS` : mics ? "Not calibrated" : "—"}</span>
+  <!-- Recommended, like the kill switch: voice works without it, so no "!" and the setup cue leaves it out. -->
+  <dd class="value">
+    <span>{gate != null ? `Ignores clips quieter than ${gate.toFixed(0)} dBFS` : mics ? "Not calibrated (recommended)" : "—"}</span>
     <Button onclick={() => (calibrating = true)}>{gate != null ? "Run again" : "Calibrate"}</Button>
   </dd>
   {#if mics && gate == null}

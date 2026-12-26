@@ -5,6 +5,7 @@
   import { tip } from "../../lib/ui/tip";
   import Button from "../../lib/ui/Button.svelte";
   import Input from "../../lib/ui/Input.svelte";
+  import { when } from "../../lib/logbook";
   import { binds } from "../../lib/store.svelte";
   import { api, CONTEXTS, type Preset } from "../../lib/binds";
 
@@ -63,7 +64,7 @@
     <h3 class="section gap">Backups</h3>
     {#each binds.state?.backups ?? [] as b (b.path)}
       <div class="row b">
-        <span class="name">{b.original}</span><span class="lo">{b.created}</span>
+        <span class="name">{b.original}</span><span class="lo">{when(b.created)}</span>
         <Button onclick={() => void run(() => api.restore(b.path), `Restored ${b.original} (the current file was backed up first).`)}>Restore</Button>
       </div>
     {:else}
@@ -80,7 +81,7 @@
       <div class="k">Devices</div>
       <p>{p.devices.join(", ") || "Keyboard and mouse only"}</p>
       <div class="k">Files</div>
-      {#each p.files as f (f.path)}<p class:lo={f.path !== p.path}>{f.file_name}{f.path === p.path ? " (used by the game)" : ""}<span class="lo"> · {f.modified}</span></p>{/each}
+      {#each p.files as f (f.path)}<p class:lo={f.path !== p.path}>{f.file_name}{f.path === p.path ? " (used by the game)" : ""}<span class="lo"> · {when(f.modified)}</span></p>{/each}
       <Button class="act" onclick={() => void binds.show(p.path).then(() => (location.hash = "#/keybinds"))}>Open in all keybinds</Button>
       <Button class="act" onclick={() => void useAll(p)}>Use everywhere</Button>
       <div class="k">Make a copy</div>

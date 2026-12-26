@@ -151,6 +151,7 @@ export type Commands = {
   engineering_headlines: { args: null; reply: { [key in number]: Headline }; exposure: "window" };
   engineering_plan: { args: PlanArg; reply: PlanResult; exposure: "window" };
   engineering_plans: { args: PlansArg; reply: CombinedPlanResult; exposure: "window" };
+  engineering_revision: { args: null; reply: number; exposure: "window" };
   engineering_search: { args: EngineerSearchArgs; reply: EngineerSearch; exposure: "window" };
   engineering_stats: { args: PlanArg; reply: Compared; exposure: "window" };
   engineering_trip: { args: PlanArg; reply: Trip; exposure: "window" };

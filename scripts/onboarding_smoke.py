@@ -302,10 +302,12 @@ def window_processes() -> list[str]:
 def close_window(run: Run, when: str) -> None:
     """WM_CLOSE to the window, as a click on X: it is destroyed, its processes go, and the app
     stays."""
-    pid = core_call("ui_state").get("window_pid")
-    hwnd = app_window(pid) if pid else None
-    if not hwnd:
-        raise RuntimeError(f"no window titled {TITLE!r} in the window's process {pid} ({when})")
+    # The core says `open` once it has started the shell, before Electron has made the window.
+    end = time.time() + 15
+    while not (hwnd := app_window(pid) if (pid := core_call("ui_state").get("window_pid")) else None):
+        if time.time() > end:
+            raise RuntimeError(f"no window titled {TITLE!r} in the window's process {pid} ({when})")
+        time.sleep(0.25)
     user32.PostMessageW(hwnd, 0x0010, 0, 0)
     end = time.time() + 15
     while window_state() != "closed" or window_processes():

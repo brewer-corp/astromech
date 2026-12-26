@@ -4,18 +4,21 @@
   // engineer to each of their introducers. A node is a Seam outline on Void: the name, then one
   // line, coloured by DESIGN.md's engineer states. Selecting one raises it; the lines to its
   // introducers and their outlines light in Orange Mid.
-  import { placeTree, type UnlockNode } from "../../lib/unlocks";
+  import { engineerKey, placeTree, type UnlockNode, type Wants } from "../../lib/unlocks";
   import Hexes from "../../lib/ui/Hexes.svelte";
   import { tip } from "../../lib/ui/tip";
 
   let {
     title,
     nodes,
+    wanted = {},
     selected,
     onselect,
   }: {
     title: string;
     nodes: UnlockNode[];
+    /** What the active loadouts want of the engineers, by `engineerKey`. */
+    wanted?: Record<string, Wants[]>;
     /** The selected engineer's name, in either tree. */
     selected: string | null;
     onselect: (name: string) => void;
@@ -86,6 +89,7 @@
     </svg>
     {#each layout.placed as p (p.node.name)}
       {@const n = p.node}
+      {@const wants = wanted[engineerKey(n.name)] ?? []}
       <button
         type="button"
         class="node {n.status}"
@@ -98,7 +102,7 @@
         aria-pressed={n.name === selected}
         onclick={() => onselect(n.name)}
         use:track={n.name}
-        {@attach tip({ title: n.name, fact: meaning(n) })}
+        {@attach tip({ title: n.name, fact: meaning(n), ...(wants.length && { note: `For ${wants.map((w) => w.ship).join(", ")}` }) })}
       >
         <span class="type-name name">{n.name}</span>
         {#if n.status === "unlocked"}
@@ -109,14 +113,16 @@
         {:else}
           <span class="type-label line">Not introduced</span>
         {/if}
+        {#each wants as w (w.href)}<span class="type-meta plan-badge">For {w.ship}</span>{/each}
       </button>
     {/each}
   </div>
 </section>
 
 <style>
-  .tree { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
-  .grid { position: relative; display: grid; grid-template-columns: repeat(var(--cols), var(--node)); grid-template-rows: repeat(var(--rows), auto); gap: var(--sp-2) var(--sp-6); }
+  .tree { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; max-width: 100%; }
+  /* The nodes narrow together where the page is too narrow for them, so it never scrolls sideways. */
+  .grid { position: relative; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, var(--node))); grid-template-rows: repeat(var(--rows), auto); gap: var(--sp-2) var(--sp-6); }
   .edges { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
   .edges path { fill: none; stroke: var(--line); stroke-width: 1; }
   .edges path.lit { stroke: var(--orange-mid); }
@@ -129,6 +135,7 @@
   .node.sel .name { color: var(--text-hi); }
   /* The engineers who introduce the selected one. */
   .node.pred { outline-color: var(--orange-mid); }
+  .node > .plan-badge { align-self: start; }
   .line { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
   /* DESIGN.md's engineer states. */
   .node.next:not(.sel) .name { color: var(--orange-mid); }

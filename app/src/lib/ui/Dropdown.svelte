@@ -24,7 +24,7 @@
 
 <span class="dropdown {cls}" class:off={rest.disabled}>
   <span class="pick">
-    <select bind:value {...rest}>{@render children()}</select>
+    <select bind:value {...rest}><button><selectedcontent></selectedcontent></button>{@render children()}</select>
     <span class="chev"><Glyph name="chevron" /></span>
   </span>
   {#if end}<span class="end">{@render end()}</span>{/if}
@@ -46,6 +46,9 @@
   /* The open list as DESIGN.md draws it, where the engine can style it. */
   @supports (appearance: base-select) {
     select, select::picker(select) { appearance: base-select; }
+    /* The picked option's text: named here so that a long one (a microphone) ends in an ellipsis. */
+    select > button { all: unset; min-width: 0; }
+    selectedcontent { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     select::picker-icon { display: none; }
     select::picker(select) { max-height: 24rem; margin: var(--gap) 0 0; padding: 0; border: 1px solid var(--line-hi); background: var(--surface-solid); }
     select :global(option) { display: flex; align-items: center; min-height: var(--row); padding: 0 var(--sp-3); color: var(--options-grey); font-size: var(--fs); font-weight: 500; }

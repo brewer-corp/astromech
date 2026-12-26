@@ -27,7 +27,7 @@ describe("the status bar", () => {
     await idle();
     expect(bar().textContent).toContain("Heavy Lifter");
     expect(bar().textContent).toContain("Anaconda");
-    expect(bar().textContent).toContain("Jump18.0ly");
+    expect(bar().textContent).toContain("Jump26.1ly");
     expect(bar().textContent).not.toContain("Fuel");
     expect(bar().textContent).not.toContain("Cargo");
 
@@ -40,18 +40,18 @@ describe("the status bar", () => {
   });
 
   it("shows the new jump range after the current ship is refitted, without a ship swap", async () => {
-    // The ship world's replies after its refit step: ship 3's next Loadout at 21.4 ly.
+    // The ship world's replies after its refit step: ship 3's next Loadout at 29.9 ly.
     let refitted = false;
     answer("ship_status", () => (refitted ? ship.refitted : previewAnswer("ship_status")));
     answer("engineering_fleet", () => (refitted ? ship.refitted_fleet : previewAnswer("engineering_fleet")));
     render(App);
     await idle();
-    expect(bar().textContent).toContain("Jump18.0ly");
+    expect(bar().textContent).toContain("Jump26.1ly");
 
     refitted = true;
     await vi.advanceTimersByTimeAsync(2000);
     await idle();
-    expect(bar().textContent).toContain("Jump21.4ly");
+    expect(bar().textContent).toContain("Jump29.9ly");
   });
 
   it("keeps the ship and drops fuel and cargo when the call fails, with no error", async () => {

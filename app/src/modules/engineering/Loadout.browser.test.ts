@@ -2,8 +2,8 @@
 // from the fixture the real core dumps in the world worlds/preview/krait (preview/fixtures/
 // ships.json): the synthetic Krait MkII combat build and its stats for each plan. The expected
 // numbers are what Coriolis shows for those builds, the same values
-// crates/astromech-ship/tests/coriolis.rs checks (krait_mkii_combat and plan_*); a change is the
-// planned value minus the current one, both as shown.
+// crates/astromech-ship/tests/coriolis.rs checks (krait_mkii_combat and plan_*), but for the maximum
+// jump range, which is the game's; a change is the planned value minus the current one, both as shown.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import ships from "../../preview/fixtures/ships.json";
@@ -61,7 +61,7 @@ async function workshop(slot: string): Promise<HTMLElement> {
 const one = (shipId = 7) => shipBuilds(shipId).builds.find((b) => b.id === "one")!;
 
 describe("a loadout's stats", () => {
-  /** One stat as it reads: "24.87 → 18.71 ly (-6.16)". */
+  /** One stat as it reads: "24.89 → 18.73 ly (-6.16)". */
   function stat(group: string, label: string): string {
     const dt = within(screen.getByRole("region", { name: group })).getByText(label, { selector: "dt" });
     return dt.parentElement!.querySelector("dd")!.textContent!.replace(/\s+/g, " ").trim();
@@ -70,7 +70,7 @@ describe("a loadout's stats", () => {
   it("shows the ship's own figures until the loadout changes something", async () => {
     await open(krait);
     await press(/^Full ship specs/);
-    expect(stat("Jump range", "Max")).toBe("24.87ly");
+    expect(stat("Jump range", "Max")).toBe("24.89ly");
     expect(stat("Shields", "Thermal")).toBe("36.2%");
     expect(stat("Distributor", "Time to drain")).toBe("1:10");
     expect(stat("Weapons and hull", "DPS")).toBe("107.2");
@@ -99,7 +99,7 @@ describe("a loadout's stats", () => {
     // Faster boot sequence G5, keeping Mass Manager (plan_fsd_fast_boot).
     await open(krait, { targets: [{ slot: "FrameShiftDrive", blueprint: "FSD_FastBoot", grade: 5, experimental: "special_fsd_heavy" }] });
     await press(/^Compare with fitted/);
-    expect(stat("Jump range", "Max")).toBe("24.87 → 18.71ly (-6.16)");
+    expect(stat("Jump range", "Max")).toBe("24.89 → 18.73ly (-6.16)");
     expect(stat("Jump range", "Total")).toBe("163.74 → 123.19ly (-40.55)");
     expect(stat("Speed and mass", "Mass")).toBe("820 → 814t (-6)");
   });

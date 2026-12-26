@@ -24,11 +24,17 @@ describe("questOf", () => {
   it("counts for a ship what that ship waits for, not what the other one does", () => {
     expect(step(questOf(c, krait, null, "b"), "collect")?.text).toBe("Collect 12 materials");
     expect(step(questOf(c, anaconda, null, "b"), "collect")?.text).toBe("Collect 4 materials");
+    // The core's amounts cover both ships, so under one ship's name there are none.
+    expect(step(questOf(c, anaconda, null, "b"), "collect")?.detail).toBe("Datamined Wake Exceptions, Chemical Manipulators, Eccentric Hyperspace Trajectories, Polonium");
+  });
+
+  it("names the module an engineer is missing for", () => {
+    expect(step(questOf(c, krait, trip, "b"), "unlock")?.text).toBe(`Unlock an engineer for ${trip.blocked[0]!.job.slot_name}: ${trip.blocked[0]!.job.what}`);
   });
 
   it("says a swap the core refuses can't be made, and why", () => {
     const q = questOf(c, anaconda, null, "b");
-    expect(step(q, "refused")?.detail).toMatch(/This ship has no such slot/);
+    expect(step(q, "refused")?.detail).toMatch(/doesn't go in Power plant/);
     expect(q.done).toBe(0);
   });
 

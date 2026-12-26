@@ -5,12 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/svelte";
 import QuestLog from "../modules/now/QuestLog.svelte";
 import { answer, idle, previewAnswer, startPreview, watch } from "../test/transport";
-import { answerFor, buildOf, combined, flyQuests } from "../test/quests";
+import { answerFor, buildOf, combined, flyQuests, journalMoves } from "../test/quests";
 import { saveShipBuilds, type Build, type CombinedPlanResult, type Fleet, type Plan } from "./engineering";
 import { setWindowState } from "./windowState.svelte";
 
 const set = watch("shopping_set");
 const asked = watch("engineering_plans");
+const reads = [asked, watch("engineering_fleet"), watch("engineering_engineers")];
 /** The lists sent, as [ship, its materials' ids]. */
 const lists = () => set.mock.calls.map(([a]) => JSON.parse(a as string) as { ship_id: number; materials: { id: string }[] }).map((l) => [l.ship_id, l.materials.map((m) => m.id)] as const);
 const last = (ship: number) => lists().filter(([id]) => id === ship).at(-1)?.[1];
@@ -39,6 +40,37 @@ describe("the question", () => {
     expect((asked.mock.lastCall![0] as { plans: Plan[] }).plans.map((p) => p.ship_id)).toEqual([3, 7]);
   });
 
+  it("is not asked again while the journal says nothing new", async () => {
+    await start();
+    await tick(); // the first word on the revision
+    reads.forEach((r) => r.mockClear());
+    await tick();
+    await tick();
+    expect(reads.map((r) => r.mock.calls.length)).toEqual([0, 0, 0]);
+    journalMoves();
+    await tick();
+    expect(reads.map((r) => r.mock.calls.length)).toEqual([1, 1, 1]);
+  });
+
+  it("is asked again after an answer that was on its way when the journal moved", async () => {
+    await start();
+    await tick();
+    const waiting: (() => void)[] = [];
+    answer("engineering_plans", ({ plans }: { plans: Plan[] }) => new Promise<CombinedPlanResult>((done) => waiting.push(() => done(answerFor(plans)))));
+    const fleet = reads[1]!;
+    fleet.mockClear();
+    for (const n of [1, 2]) {
+      journalMoves();
+      await vi.advanceTimersByTimeAsync(1000);
+      await vi.waitFor(() => expect(fleet).toHaveBeenCalledTimes(n));
+    }
+    expect(waiting).toHaveLength(1);
+    waiting[0]!();
+    await idle();
+    await vi.advanceTimersByTimeAsync(1000);
+    await vi.waitFor(() => expect(waiting).toHaveLength(2));
+  });
+
   it("is asked again while nothing but the inventory changes, and the quest follows", async () => {
     await start();
     expect(screen.getByText("Collect 12 materials")).toBeTruthy();
@@ -47,6 +79,7 @@ describe("the question", () => {
       for (const s of r.ships) s.shopping = s.shopping.filter((m) => m.id !== "selenium");
       return r;
     });
+    journalMoves();
     await tick();
     expect(screen.getByText("Collect 11 materials")).toBeTruthy();
     expect(last(7)).toEqual(shopping(7).filter((id) => id !== "selenium"));
@@ -59,6 +92,7 @@ it("puts the ship just boarded first, and takes a new name, with nothing else ch
   const quests = () => screen.getAllByRole("article").map((a) => a.getAttribute("aria-label"));
   expect(quests()).toEqual(["Heavy Lifter", "Long Way Round"]);
   answer("engineering_fleet", () => ({ ...fleet, ships: fleet.ships.map((s) => ({ ...s, current: s.id === 7, name: s.id === 7 ? "Short Cut" : s.name })) }));
+  journalMoves();
   await tick();
   expect(quests()).toEqual(["Short Cut", "Heavy Lifter"]);
 });
@@ -111,6 +145,7 @@ describe("the core's shopping list", () => {
   it("empties for a ship that has been sold", async () => {
     await start();
     answer("engineering_plans", ({ plans }: { plans: Plan[] }) => ({ ...answerFor(plans.filter((p) => p.ship_id !== 7)), not_in_fleet: [7] }));
+    journalMoves();
     await tick();
     expect(last(7)).toEqual([]);
     expect(screen.queryByRole("article", { name: "Long Way Round" })).toBeNull();

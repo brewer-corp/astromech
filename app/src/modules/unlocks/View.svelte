@@ -10,7 +10,7 @@
   import { failure } from "../../lib/ui/errors";
   import { useQuests } from "../../lib/activeQuests.svelte";
   import { loadEngineers } from "../../lib/engineering";
-  import { engineerKey, lightYears, loadUnlocks, searchEngineers, treeSummary, type EngineerSearch, type UnlockTree } from "../../lib/unlocks";
+  import { engineerKey, lightYears, loadUnlocks, searchEngineers, treeSummary, type EngineerSearch, type UnlockTree, type Wants } from "../../lib/unlocks";
   import Failure from "../../lib/ui/Failure.svelte";
   import { hashParam, pageHash } from "../../lib/hashstate";
   import { loadOdyssey, type EngineerLine } from "../../lib/odyssey";
@@ -73,6 +73,13 @@
   const { quests, own } = useQuests();
   if (own) $effect(() => quests.start());
   const blocked = $derived(quests.active.flatMap(({ shipId }) => (quests.trip(shipId)?.blocked ?? []).map((b) => ({ ship: shipId, ...b }))));
+  /** The engineers the active loadouts' trips stop at, by `engineerKey`, each with whose and what for. */
+  const wanted = $derived.by(() => {
+    const out: Record<string, Wants[]> = {};
+    for (const { shipId, build } of quests.active)
+      for (const { engineer, jobs } of quests.trip(shipId)?.stops ?? []) (out[engineerKey(engineer)] ??= []).push({ ship: quests.shipName(shipId), href: pageHash(`engineering/${shipId}`, { build: build.id }), jobs });
+    return out;
+  });
   const nodeOf = (name: string) => tree?.nodes.find((n) => engineerKey(n.name) === engineerKey(name));
 
   /** The search box's words, kept in the link without adding a history entry per key. */
@@ -174,7 +181,7 @@
         </section>
       {/if}
       <Trees both={TWO_TREES}>
-        <Tree title="Ship engineers" nodes={shipNodes} {selected} onselect={(n) => (selected = selected === n ? null : n)} />
+        <Tree title="Ship engineers" nodes={shipNodes} {wanted} {selected} onselect={(n) => (selected = selected === n ? null : n)} />
         <Tree title="Suit engineers" nodes={suitNodes} {selected} onselect={(n) => (selected = selected === n ? null : n)} />
       </Trees>
     </ListDetail>
@@ -183,7 +190,7 @@
 
 {#snippet panel()}
   {#if chosen}
-    <Panel node={chosen} {introduces} line={suitLine} {distance} colonia={shipInfo?.colonia ?? suitLine?.colonia ?? false} />
+    <Panel node={chosen} wants={wanted[engineerKey(chosen.name)] ?? []} {introduces} line={suitLine} {distance} colonia={shipInfo?.colonia ?? suitLine?.colonia ?? false} />
   {/if}
 {/snippet}
 

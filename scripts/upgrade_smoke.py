@@ -37,7 +37,7 @@ After each route, within 30 s:
   came before anything forced it (taskkill /F and the Restart Manager's forced shutdown exit 1);
 - exactly one astromech-core.exe runs, its `status.version` is this build's, and nothing of the
   old window is left (no WebView2 process of the app's);
-- the window is open (after the updater route, at Settings) in a process of the installed
+- the window is open and on screen (after the updater route, at Settings) in a process of the installed
   `shell\\astromech-window.exe` (`ui_state`'s `window_pid`);
 - the Run value is unchanged, core.json answers, and a file put in the data folder before the
   upgrade is still there;
@@ -401,7 +401,16 @@ class Run:
         want = inst_dir() / "shell" / WINDOW
         self.check(route, "the window is the installed Electron shell's", exe.lower() == str(want).lower(),
                    f"window_pid {ui.get('window_pid')}: {exe}")
+        h = self.shown_window(ui["window_pid"])
+        self.check(route, "the window is on screen", bool(h), f"window {h:#x} titled {TITLE!r}")
         return ui
+
+    def shown_window(self, pid: int) -> int:
+        """The window of the shell `pid`, once it is on screen. `ui_state` says `open` from the
+        moment the core has started the shell (crates/astromech-core/src/window.rs,
+        `Supervisor::window`), which is before Electron has made its window, so the window is
+        waited for and never looked up just once."""
+        return wait(lambda: app_window(pid), f"a visible window titled {TITLE!r} of pid {pid}")
 
     def unchanged_run_value(self, route: str, old: dict) -> None:
         now = run_value()
@@ -415,9 +424,7 @@ class Run:
         ok, ui = call("ui_state")
         if not (ok and ui.get("window") == "open"):
             return
-        h = app_window(ui.get("window_pid") or 0)
-        if not h:
-            raise Failed(f"ui_state says the window is open but pid {ui.get('window_pid')} has no window titled {TITLE!r}")
+        h = self.shown_window(ui["window_pid"])
         user32.PostMessageW(h, 0x0010, 0, 0)  # WM_CLOSE
         wait(lambda: (lambda r: r[0] and r[1].get("window") == "closed")(call("ui_state")) and not procs(self.ps, WINDOW),
              f"the window to close and every {WINDOW} to exit")

@@ -199,7 +199,7 @@ reported are not known. By voice: "nearest painite hotspot" ([Mining](mining.md#
 ## How searches work
 
 Every list that says "Nearest" works the same way. It appears on these finders and on
-Colonisation, Powerplay and a ship's build plan (Engineering).
+Colonisation and Powerplay.
 
 - **Filters.** They rest as one line above the results that sums them up ("Within 100 ly of Sol
   · large pad · reports up to 30 days old"), with **Change** after it, so a finder opens on its
@@ -244,7 +244,7 @@ Colonisation, Powerplay and a ship's build plan (Engineering).
   station or system, what the list is ranked by, every fact under its name, among them the ones
   the row leaves out (how old the report is, the faction), and **Set destination** and **Add
   stop**.
-- **Lists without a drawer** (Powerplay, Colonisation, a build plan's material sources) keep
+- **Lists without a drawer** (Powerplay, Colonisation) keep
   those facts on the row instead, with the report's age after the light years ("10.3 ly · 12 d
   old"). Where such a list is narrow (Powerplay's "Where to work"), each row keeps its first two
   groups and the two buttons.

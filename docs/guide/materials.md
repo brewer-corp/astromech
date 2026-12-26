@@ -65,7 +65,7 @@ line at the top says "not written yet (log in on foot once)".
 ## High Grade Emissions
 
 With **Manufactured** chosen, a line under the kinds says what the system you are in offers: its
-name, allegiance and population, whether a High Grade Emissions signal is on your scanner now, and which materials
+name, allegiance and population ("uninhabited" for none, "population unknown" where the journal didn't say), whether a High Grade Emissions signal is on your scanner now, and which materials
 they could drop. Below the grid, a list of up to eight grade 4 and 5 manufactured materials you are not full on,
 least full first, each with the High Grade Emissions source that drops it.
 

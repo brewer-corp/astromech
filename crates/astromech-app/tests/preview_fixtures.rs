@@ -515,7 +515,7 @@ fn fixtures() -> BTreeMap<&'static str, Vec<Part>> {
     // depot visits, with 90 t of Insulating Membrane aboard a 784 t Type-9.
     t.insert("colonisation.json", whole(core("colonisation", None, "colonisation_projects", Value::Null)));
     // The status bar: in game in the engineering world's current ship (the ship world), 24.6 of
-    // 32 t of fuel and 120 of 256 t aboard; then the same ship refitted to 21.4 ly, with the fleet
+    // 32 t of fuel and 120 of 256 t aboard; then the same ship refitted to 29.9 ly, with the fleet
     // as the window reads it again.
     t.insert(
         "ship-status.json",

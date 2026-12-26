@@ -3250,12 +3250,12 @@
         "ident": "HL-03",
         "in_transit": false,
         "links": {
-          "coriolis": "https://coriolis.io/import?data=eJyFUNtKw0AQ%2FRWZ523ZJKbqvpWUmkqrkogPioSxmbaLubHZDdaSf5dN0orgZV9mOXMuwzlAgGpbBljhWuo9CNefMJgbyr6gA6xQFiA8d8wZRFSTagiEM%2BYXLYPQZFlImOldB%2FXAI2bGUs55%2Fxis8P3G5FWExdYuLi1zVaYmoxrE8wG%2BWSw05SBgWuC6LFJMpiovjUquFabkAIO7AoRWhhjcK1mq7kqHQZyV2so6NrTsZ9dFoZNwX5FKlWwoieUHTZIgw7r2f7HmJ%2Bu5wpzindzomRX%2FmRHYYiNcv3URF33E%2F9fbwZ1eA%2B3LqaWhUtc%2FNhrRq7FK9wjEO1mBABxagx5ZzEB4wzelwkaEyxH3hvUt5mQhwmZ%2FtpQbTQoYUNMzlyWmpdHAQMucao25TXC5Oxk5fMS9B34lOBfcf4L2E3VZtrc%3D",
-          "edsy": "https://edsy.org/#/I=H4sIAAAAAAAA_4VQ20rDQBD9FZnnbdkkpuq-lZSaSquSiA-KhLGZtou5sdkN1pJ_l03SiuBlX2Y5cy7DOUCAalsGWOFa6j0I158wmBvKvqADrFAWIDx3zBlEVJNqCIQz5hctg9BkWUiY6V0H9cAjZsZSznn_GKzw_cbkVYTF1i4uLXNVpiajGsTzAb5ZLDTlIGBa4LosUkymKi-NSq4VpuQAg7sChFaGGNwrWaruSodBnJXayjo2tOxn10Whk3BfkUqVbCiJ5QdNkiDDuvZ_seYn67nCnOKd3OiZFf-ZEdhiI1y_dREXfcT_19vBnV4D7cuppaFS1z82GtGrsUr3CMQ7WYEAHFqDHlnMQHjDN6XCRoTLEfeG9S3mZCHCZn-2lBtNChhQ0zOXJaal0cBAy5xqjblNcLk7GTl8xL0HfiU4F9x_gvYT5ye3FksCAAA"
+          "coriolis": "https://coriolis.io/import?data=eJy1lFFv2jAQx7%2FKdM8BOUmh1G8M2sIEGyLdHjZN6EoOsJrYkWOzMcR3nxxDS6ctoQ%2FLS6KL%2F7%2B%2Ffb67PQxQr9UAC1wKswMedboB3FnKXkJ7mKKQwOOozQKYU0l6S8DDNrs%2BBDCyWTYizMymCvnAF8ysW3LF%2FBPAFH9%2BsHkxR7km4FG3HUa9%2BOomgKlKbUYl8G97eMUZG8qB%2B%2F%2Boq22%2Bx91QKQ0BfJLAjbYUwEwLpat9hgEkmTLA%2FZlGaJYbOAR%2Fx%2FYlLpVMcdHXubJ6ca8xpbCR7Ff%2FkzqWZjFTP0gXGUqzSMQv6i0GGZZlpxFd6WZOV4u%2FlWshqUJf16PZM9rdn9eVtezRriCdarH1%2FO6l%2FDuNOSUbsTJDJ671mIgVJbYolPb56XiTqNHkTNic%2F6EojRaP1ih9yS28uPyprrVKSJZKl%2BcOzeeYY4r1WNd%2BDyifzvMTN9bPSVWLrjpjjsun8wJqLnv3YqHXvIHffRM%2F8pr%2Fxo8v4Lv%2BI9MvCq1wuUmsMNTcuJUG9e617PD9ebgdx2HUOU3DOT1ax4hOgWQjCuCAx6kEPjIeAo%2BPnylJZzaatJirBRf7iDm5EOF2924iVobcaPwsM0xJTrEsgff80KatV08UpsoaCMCInEqDuXONWNRthazF4gd2wxnjrPMVDr8Bwv32Vw%3D%3D",
+          "edsy": "https://edsy.org/#/I=H4sIAAAAAAAA_7WUUW_aMBDHv8p0zwE5SaHUbwzawgQbIt0eNk3oSg6wmtiRY7MxxHefHENLpy2hD8tLoov_v799vrs9DFCv1QALXAqzAx51ugHcWcpeQnuYopDA46jNAphTSXpLwMM2uz4EMLJZNiLMzKYK-cAXzKxbcsX8E8AUf36weTFHuSbgUbcdRr346iaAqUptRiXwb3t4xRkbyoH7_6irbb7H3VApDQF8ksCNthTATAulq32GASSZMsD9mUZolhs4BH_H9iUulUxx0de5snpxrzGlsJHsV_-TOpZmMVM_SBcZSrNIxC_qLQYZlmWnEV3pZk5Xi7-VayGpQl_Xo9kz2t2f15W17NGuIJ1qsfX87qX8O405JRuxMkMnrvWYiBUltiiU9vnpeJOo0eRM2Jz_oSiNFo_WKH3JLby4_KmutUpIlkqX5w7N55hjivVY134PKJ_O8xM31s9JVYuuOmOOy6fzAmoue_diode8gd99Ez_ymv_Gjy_gu_4j0y8KrXC5Saww1Ny4lQb17rXs8P15uB3HYdQ5TcM5PVrHiE6BZCMK4IDHqQQ-Mh4Cj4-fKUlnNpq0mKsFF_uIObkQ4Xb3biJWhtxo_CwzTElOsSyB9_zQpq1XTxSmyhoIwIicSoO5c41Y1G2FrMXiB3bDGeOs8xUOvwHXZ90BGwYAAA"
         },
         "loadout_ts": "2026-10-03T09:00:05Z",
         "market_id": null,
-        "max_jump_range": 18.0,
+        "max_jump_range": 26.128349,
         "modules": [
           {
             "group": "bh",
@@ -3265,6 +3265,20 @@
             "slot_name": "Armour"
           },
           {
+            "group": "pp",
+            "item": "int_powerplant_size8_class5",
+            "name": "8A Power Plant",
+            "slot": "PowerPlant",
+            "slot_name": "Power plant"
+          },
+          {
+            "group": "t",
+            "item": "int_engine_size7_class5",
+            "name": "7A Thrusters",
+            "slot": "MainEngines",
+            "slot_name": "Thrusters"
+          },
+          {
             "group": "fsd",
             "item": "int_hyperdrive_size6_class5",
             "name": "6A Frame Shift Drive",
@@ -3272,11 +3286,60 @@
             "slot_name": "Frame shift drive"
           },
           {
+            "group": "ls",
+            "item": "int_lifesupport_size5_class2",
+            "name": "5D Life Support",
+            "slot": "LifeSupport",
+            "slot_name": "Life support"
+          },
+          {
+            "group": "pd",
+            "item": "int_powerdistributor_size8_class5",
+            "name": "8A Power Distributor",
+            "slot": "PowerDistributor",
+            "slot_name": "Power distributor"
+          },
+          {
+            "group": "s",
+            "item": "int_sensors_size8_class2",
+            "name": "8D Sensors",
+            "slot": "Radar",
+            "slot_name": "Sensors"
+          },
+          {
+            "group": null,
+            "item": "int_fueltank_size5_class3",
+            "name": "5C Fuel Tank",
+            "slot": "FuelTank",
+            "slot_name": "Fuel tank"
+          },
+          {
+            "group": null,
+            "item": "int_planetapproachsuite",
+            "name": "1I Planetary Approach Suite",
+            "slot": "PlanetaryApproachSuite",
+            "slot_name": "PlanetaryApproachSuite"
+          },
+          {
             "group": "cr",
             "item": "int_cargorack_size7_class1",
             "name": "7E Cargo Rack",
             "slot": "Slot01_Size7",
             "slot_name": "Optional 1 (size 7)"
+          },
+          {
+            "group": "cr",
+            "item": "int_cargorack_size6_class1",
+            "name": "6E Cargo Rack",
+            "slot": "Slot02_Size6",
+            "slot_name": "Optional 2 (size 6)"
+          },
+          {
+            "group": "cr",
+            "item": "int_cargorack_size6_class1",
+            "name": "6E Cargo Rack",
+            "slot": "Slot03_Size6",
+            "slot_name": "Optional 3 (size 6)"
           }
         ],
         "name": "Heavy Lifter",
@@ -3289,16 +3352,57 @@
             "slot_name": "Armour"
           },
           {
+            "class": 8,
+            "slot": "PowerPlant",
+            "slot_name": "Power plant"
+          },
+          {
+            "class": 7,
+            "slot": "MainEngines",
+            "slot_name": "Thrusters"
+          },
+          {
             "class": 6,
             "slot": "FrameShiftDrive",
             "slot_name": "Frame shift drive"
           },
           {
+            "class": 5,
+            "slot": "LifeSupport",
+            "slot_name": "Life support"
+          },
+          {
+            "class": 8,
+            "slot": "PowerDistributor",
+            "slot_name": "Power distributor"
+          },
+          {
+            "class": 8,
+            "slot": "Radar",
+            "slot_name": "Sensors"
+          },
+          {
+            "class": 5,
+            "slot": "FuelTank",
+            "slot_name": "Fuel tank"
+          },
+          {
             "class": 7,
             "slot": "Slot01_Size7",
             "slot_name": "Optional 1 (size 7)"
+          },
+          {
+            "class": 6,
+            "slot": "Slot02_Size6",
+            "slot_name": "Optional 2 (size 6)"
+          },
+          {
+            "class": 6,
+            "slot": "Slot03_Size6",
+            "slot_name": "Optional 3 (size 6)"
           }
         ],
+        "station": null,
         "system": null,
         "type_name": "Anaconda",
         "value": 165000000
@@ -3309,12 +3413,12 @@
         "ident": "LW-07",
         "in_transit": false,
         "links": {
-          "coriolis": "https://coriolis.io/import?data=eJyVlG1v2jAQx78KutcpcqBA63drKYUONgbdKm2qois5wKpjR35gZYjvPjnJYNVaYHmT5M738PvrfBu4RrPQ15jjTLg1cBZBz5PcGzYwQqGANxt1FsGELJkVAWf1dnMbQd9L2SeUbgk8DgeC4RtKT8DPz1nxRDDClzuf5RNUCyoytSIY6dRLssB%2FbOBVhoGjDDh8NChcMnoeDJIPJtPeJLcGU4ohgs8KuDOeIhgboU3RZhzBVGoHHMrTsI02cKMWQhEZoRYB5Ep6yo1QbtAFHjcu2p1mp92K9vZPmBFwGOufZMYSlUuutLaOUoh2uYBDj6QI4tR6aGww7b0hc5OxOFAPaUUSeMkq5oJMoH2M4ItHWTZdZ0HDN%2BgHyiVFG3nRxlT8ok5yLdHa1lEB9u0fFKGCLd1JVxi3fo05NnpO1mpTG6MUKjhfcjIiI%2BVQ3sznNAvlbE4zgTKhMpFekZEa01K0fwKSoZ6hFJZS4NA1uKh1jViRhZ1ezff1YvXWAb0qkqBV%2B7BWbKdVmO0yzp4iVm%2FaTYZaLcpJPjYUpwA1DhH11zmZNOhTULVOpeoZzGi6FHNXiFuQvVWjn7tk7KWlIVoyya3InlAmI0qFz45LVxzro0lzLZSLD1aZLgXJtLxNpoBhp8LcC7U%2BoUrQq6xyS4oMOm3%2BbxTCi8VlzLtVxiiUu9NPyV%2FrqUtz9NIl7Phu%2BhMO28fdBqy25WW5LIsd%2B%2BTXwNud6n%2B6FDlweC4qZs9CQGkLu6ZTfaakQv7hwxnrVO5qZMO41h5wXZtor8Kd%2FKokpqRGaC3w8wsW6GhVxWtMtXcQgRMZWYdZqNxgjfYZuzxrsPv4gjPGWes7bH8DOwwHcw%3D%3D",
-          "edsy": "https://edsy.org/#/I=H4sIAAAAAAAA_5WUbW_aMBDHvwq61ylyoEDrd2sphQ42Bt0qbaqiKznAqmNHfmBliO8-Oclg1VpgeZPkzvfw--t8G7hGs9DXmONMuDVwFkHPk9wbNjBCoYA3G3UWwYQsmRUBZ_V2cxtB30vZJ5RuCTwOB4LhG0pPwM_PWfFEMMKXO5_lE1QLKjK1Ihjp1EuywH9s4FWGgaMMOHw0KFwyeh4Mkg8m094ktwZTiiGCzwq4M54iGBuhTdFmHMFUagccytOwjTZwoxZCERmhFgHkSnrKjVBu0AUeNy7anWan3Yr29k-YEXAY659kxhKVS660to5SiHa5gEOPpAji1HpobDDtvSFzk7E4UA9pRRJ4ySrmgkygfYzgi0dZNl1nQcM36AfKJUUbedHGVPyiTnIt0drWUQH27R8UoYIt3UlXGLd-jTk2ek7WalMboxQqOF9yMiIj5VDezOc0C-VsTjOBMqEykV6RkRrTUrR_ApKhnqEUllLg0DW4qHWNWJGFnV7N9_Vi9dYBvSqSoFX7sFZsp1WY7TLOniJWb9pNhlotykk-NhSnADUOEfXXOZk06FNQtU6l6hnMaLoUc1eIW5C9VaOfu2TspaUhWjLJrcieUCYjSoXPjktXHOujSXMtlIsPVpkuBcm0vE2mgGGnwtwLtT6hStCrrHJLigw6bf5vFMKLxWXMu1XGKJS700_JX-upS3P00iXs-G76Ew7bx90GrLblZbksix375NfA253qf7oUOXB4Lipmz0JAaQu7plN9pqRC_uHDGetU7mpkw7jWHnBdm2ivwp38qiSmpEZoLfDzCxboaFXFa0y1dxCBExlZh1mo3GCN9hm7PGuw-_iCM8ZZ6ztsfwMnyox_OwYAAA"
+          "coriolis": "https://coriolis.io/import?data=eJyNVW1v2jAQ%2FivoPqfICQVWf1vLKGywsabbpE1TdCUHWHXsyC%2BsrOp%2Fn5zQ0m5rAl%2BAs%2B%2Beex7fyz1coFnrCyxxKdwOOItg7EkeDPcwR6GA95Iui%2BCKLJktAWfdQe8hgomXckIo3QZ4HC4Ew1eUnoCfnrLqE8Ec7977orxCtSbgybCb9M4GgziCuc69JAv8xz28CDN1VACvz9FUOZ7jbqS1gQg%2BKeDOeIpgYYQ2VZpxBKnUDnhNaIJuuYGH6P9hPxgULpvfTqfZW1Nob7JLgznFrbHr21Xcd2otFJERah1EOpeeSiOUm46Ax8mbwbA3HPSjg%2F0jFgQcFvoXmYVE5bJzra2jHKKnWMBhTFIE4TtjNDaYDqchco%2BxOCg6oy1J4P1KQrESZIKIPyP47FHWSXdZeJ%2F%2FsJ8ql1VplFUaqfhNw%2BxCorX9VgEO6TeKsCdbH2cjYdzuJc2F0SuyVpvOAqVQ4fCuJCMKUg7lu9WKlgHOlrQUKDOqA%2BktGakxr0X7xyGb6SVKYSkHDiOD687IiC1ZeNKr97perNtv0GvPJGg1aNaKPWkV%2Bqb2s8eINU5H2Uyrdd0lbUVxDKGkidFkV5LJgz4Vq%2F6xrMYGC0o3YuUqcV%2FtsYAxEytKfVlqU5fZaQ2StII8c2wEqMpxJKwz4sY7bY4p5gPK396NUCkpq419XgLtPK4wx%2BawYdheo7p9%2Fgi91jZ89Ho19KR02cJLSzO0ZLJLUdygzOaUC1%2B0F251bYImL7VQLm5ESTeCZF7Pslp%2Fdqz%2B10LtjkCp1K9QLkmRwcd3ProRwxeLa59XURYolHuvb7Jny2FEK%2FTSZax9Mzy6N5erREXubVkajctN6oULjd4SuPJBs3vp9vDzaXvu1%2B1ZvW2rJX3jd8AHw%2F3%2FdCNK4HBbEStuhYDaFhbKcP8zJ1U13rcTNtwf7%2BdSmEmdb7jrXGmvwuD9oiTmpOZoLfD%2BMO72I6Dt3l9jrr2DCJwoyDosAnLCksEJOztJ2HX8hjPGWf87PPwBaxTF%2FQ%3D%3D",
+          "edsy": "https://edsy.org/#/I=H4sIAAAAAAAA_41VbW_aMBD-K-g-p8gJBVZ_W8sobLCxptukTVN0JQdYdezIL6ys6n-fnNDSbmsCX4Cz7557Ht_LPVygWesLLHEp3A44i2DsSR4M9zBHoYD3ki6L4IosmS0BZ91B7yGCiZdyQijdBngcLgTDV5SegJ-esuoTwRzv3vuivEK1JuDJsJv0zgaDOIK5zr0kC_zHPbwIM3VUAK_P0VQ5nuNupLWBCD4p4M54imBhhDZVmnEEqdQOeE1ogm65gYfo_2E_GBQum99Op9lbU2hvskuDOcWtsevbVdx3ai0UkRFqHUQ6l55KI5SbjoDHyZvBsDcc9KOD_SMWBBwW-heZhUTlsnOtraMcoqdYwGFMUgThO2M0NpgOpyFyj7E4KDqjLUng_UpCsRJkgog_I_jsUdZJd1l4n_-wnyqXVWmUVRqp-E3D7EKitf1WAQ7pN4qwJ1sfZyNh3O4lzYXRK7JWm84CpVDh8K4kIwpSDuW71YqWAc6WtBQoM6oD6S0ZqTGvRfvHIZvpJUphKQcOI4PrzsiILVl40qv3ul6s22_Qa88kaDVo1oo9aRX6pvazx4g1TkfZTKt13SVtRXEMoaSJ0WRXksmDPhWr_rGsxgYLSjdi5SpxX-2xgDETK0p9WWpTl9lpDZK0gjxzbASoynEkrDPixjttjinmA8rf3o1QKSmrjX1eAu08rjDH5rBh2F6jun3-CL3WNnz0ejX0pHTZwktLM7RksktR3KDM5pQLX7QXbnVtgiYvtVAubkRJN4JkXs-yWn92rP7XQu2OQKnUr1AuSZHBx3c-uhHDF4trn1dRFiiUe69vsmfLYUQr9NJlrH0zPLo3l6tERe5tWRqNy03qhQuN3hK48kGze-n28PNpe-7X7Vm9baslfeN3wAfD_f90I0rgcFsRK26FgNoWFspw_zMnVTXetxM23B_v51KYSZ1vuOtcaa_C4P2iJOak5mgt8P4w7vYjoO3eX2OuvYMInCjIOiwCcsKSwQk7O0nYdfyGM8ZZ_zs8_AH4_tp2fAgAAA"
         },
         "loadout_ts": "2026-09-20T18:00:05Z",
         "market_id": 128666762,
-        "max_jump_range": 32.5,
+        "max_jump_range": 27.239661,
         "modules": [
           {
             "group": "bh",
@@ -3372,6 +3476,34 @@
             "slot_name": "Frame shift drive"
           },
           {
+            "group": "ls",
+            "item": "int_lifesupport_size4_class2",
+            "name": "4D Life Support",
+            "slot": "LifeSupport",
+            "slot_name": "Life support"
+          },
+          {
+            "group": "pd",
+            "item": "int_powerdistributor_size7_class5",
+            "name": "7A Power Distributor",
+            "slot": "PowerDistributor",
+            "slot_name": "Power distributor"
+          },
+          {
+            "group": "s",
+            "item": "int_sensors_size6_class2",
+            "name": "6D Sensors",
+            "slot": "Radar",
+            "slot_name": "Sensors"
+          },
+          {
+            "group": null,
+            "item": "int_fueltank_size5_class3",
+            "name": "5C Fuel Tank",
+            "slot": "FuelTank",
+            "slot_name": "Fuel tank"
+          },
+          {
             "group": "pl",
             "item": "hpt_pulselaser_gimbal_medium",
             "name": "2F Pulse Laser (gimballed)",
@@ -3384,6 +3516,13 @@
             "name": "0A Shield Booster",
             "slot": "TinyHardpoint1",
             "slot_name": "Utility 1"
+          },
+          {
+            "group": null,
+            "item": "int_planetapproachsuite",
+            "name": "1I Planetary Approach Suite",
+            "slot": "PlanetaryApproachSuite",
+            "slot_name": "PlanetaryApproachSuite"
           },
           {
             "group": "sg",
@@ -3418,6 +3557,26 @@
             "slot_name": "Frame shift drive"
           },
           {
+            "class": 4,
+            "slot": "LifeSupport",
+            "slot_name": "Life support"
+          },
+          {
+            "class": 7,
+            "slot": "PowerDistributor",
+            "slot_name": "Power distributor"
+          },
+          {
+            "class": 6,
+            "slot": "Radar",
+            "slot_name": "Sensors"
+          },
+          {
+            "class": 5,
+            "slot": "FuelTank",
+            "slot_name": "Fuel tank"
+          },
+          {
             "class": 2,
             "slot": "MediumHardpoint1",
             "slot_name": "Medium hardpoint 1"
@@ -3433,6 +3592,7 @@
             "slot_name": "Optional 1 (size 6)"
           }
         ],
+        "station": "Jameson Memorial",
         "system": "Shinrarta Dezhra",
         "type_name": "Krait MkII",
         "value": 134000000
@@ -3450,6 +3610,7 @@
         "rebuy": null,
         "ship_type": "asp",
         "slots": [],
+        "station": null,
         "system": "Sol",
         "type_name": "Asp Explorer",
         "value": 6000000
@@ -5053,7 +5214,7 @@
   "trip": {
     "blocked": [],
     "exact": false,
-    "range": 32.5,
+    "range": 27.239661,
     "start": "Shinrarta Dezhra",
     "stops": [
       {
@@ -5082,7 +5243,7 @@
         "engineer": "Felicity Farseer",
         "hop": {
           "exact": false,
-          "jumps": 4,
+          "jumps": 5,
           "ly": 128.1139972409826
         },
         "jobs": [
@@ -5110,6 +5271,6 @@
         "system": "Deciat"
       }
     ],
-    "total_jumps": 6
+    "total_jumps": 7
   }
 }

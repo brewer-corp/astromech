@@ -140,11 +140,11 @@ describe("Preset picker", () => {
     vi.restoreAllMocks();
     vi.spyOn(api, "state").mockResolvedValue(empty());
     await show(PresetPicker);
-    expect(screen.getByText("No presets found")).toBeTruthy();
+    expect(screen.getByText("No presets found", { selector: "option" })).toBeTruthy();
   });
 
   it("lists presets when present", async () => {
     await show(PresetPicker);
-    expect(screen.queryByText("No presets found")).toBeNull();
+    expect(screen.queryByText("No presets found", { selector: "option" })).toBeNull();
   });
 });

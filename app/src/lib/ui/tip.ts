@@ -199,3 +199,25 @@ export function tip(arg: TipArg): Attachment<HTMLElement> {
     };
   };
 }
+
+/** The words of `part`, the element's child that shows them, as its tip, only while they are cut there. */
+export function cutTip(text: string, part: string): Attachment<HTMLElement> {
+  return (node) => {
+    const words = node.querySelector(part);
+    if (!words) return;
+    let off: (() => void) | null = null;
+    // A cut line adds a whole line's height; a pixel or two is only the letters' tails.
+    const look = () => {
+      const cut = words.scrollHeight > words.clientHeight + 4;
+      if (cut === !!off) return;
+      off?.();
+      off = cut ? (tip(text)(node) ?? null) : null;
+    };
+    const seen = new ResizeObserver(look);
+    seen.observe(words);
+    return () => {
+      seen.disconnect();
+      off?.();
+    };
+  };
+}

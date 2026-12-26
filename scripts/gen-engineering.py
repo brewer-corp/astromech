@@ -133,6 +133,10 @@ def main(cor, fdev):
         g = group_of(r["symbol"])
         if g is None or g not in mod_map:
             continue
+        # A pre-engineered row ("mercgear": "Extended Cargo Rack") shares its base module's symbol, which
+        # is what the journal gives, so the base module keeps the name.
+        if r["category"] == "mercgear" and r["symbol"].lower() in modules:
+            continue
         entry = {"group": g, "name": r["name"].strip()}
         if r["class"]:
             entry["class"] = int(r["class"])

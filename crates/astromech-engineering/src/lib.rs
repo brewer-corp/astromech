@@ -394,13 +394,16 @@ mod tests {
         assert_eq!(
             ships,
             vec![
-                (3, None, Some(165_000_000), Some(12_000_000), Some(18.0)),
-                (7, Some("Shinrarta Dezhra"), Some(134_000_000), Some(6_700_000), Some(32.5)),
+                (3, None, Some(165_000_000), Some(12_000_000), Some(26.128349)),
+                (7, Some("Shinrarta Dezhra"), Some(134_000_000), Some(6_700_000), Some(27.239661)),
                 (12, Some("Sol"), Some(6_000_000), None, None),
             ]
         );
         let markets: Vec<_> = f.ships.iter().map(|s| (s.id, s.market_id)).collect();
         assert_eq!(markets, vec![(3, None), (7, Some(128_666_762)), (12, Some(128_016_640))]);
+        // Only a station docked at in these journals has a name.
+        let named: Vec<_> = f.ships.iter().map(|s| s.station.as_deref()).collect();
+        assert_eq!(named, vec![None, Some("Jameson Memorial"), None]);
         let stored: Vec<_> = f
             .stored_modules
             .iter()

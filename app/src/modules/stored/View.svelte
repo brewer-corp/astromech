@@ -116,7 +116,7 @@
         {#each mods as { m, k } (k)}
           <button class="row" class:sel={sel === k} aria-current={sel === k ? "true" : undefined} onclick={() => (sel = sel === k ? null : k)}>
             <span class="what">
-              <span class="top"><span class="type-name name">{m.name}</span>{#if kept.has(m.key)}<span class="type-meta badge">For {quests.shipName(kept.get(m.key)!.ship)}</span>{/if}</span>
+              <span class="top"><span class="type-name name">{m.name}</span>{#if kept.has(m.key)}<span class="type-meta plan-badge">For {quests.shipName(kept.get(m.key)!.ship)}</span>{/if}</span>
               {#if m.blueprint_name}
                 <span class="type-label bp"><Hexes n={m.grade ?? 0} label={`${m.blueprint_name}, ${grade(m)}`} />{m.blueprint_name}</span>
               {/if}
@@ -188,8 +188,6 @@
   .what > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .top { display: flex; align-items: center; gap: var(--sp-3); }
   .top > .name { overflow: hidden; text-overflow: ellipsis; }
-  /* Planned work: steel-blue, as the slot it goes in is (DESIGN.md Plan). */
-  .badge { flex: none; padding: 0 var(--sp-2); border: 1px solid var(--plan-border); background: var(--plan-soft); color: var(--plan); font-style: italic; }
   .link { color: var(--accent); text-decoration: underline 1px var(--orange-mid); text-underline-offset: 3px; }
   .link:hover { color: var(--orange-lit); }
   .bp { display: flex; align-items: center; gap: var(--sp-2); }

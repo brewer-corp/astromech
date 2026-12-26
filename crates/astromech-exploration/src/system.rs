@@ -186,10 +186,10 @@ impl SystemFold {
     pub fn apply_event(&mut self, event: &J) {
         match event {
             J::FsdJump { star_system, system_address, population, .. } => {
-                self.enter(Some(star_system), *system_address, Some(*population))
+                self.enter(Some(star_system), *system_address, *population)
             }
             J::Location { star_system, system_address, population, .. } => {
-                self.enter(Some(star_system), *system_address, Some(*population))
+                self.enter(Some(star_system), *system_address, *population)
             }
             J::Extra(x) => match x {
                 X::FssDiscoveryScan { body_count, system_address, system_name, .. } => {

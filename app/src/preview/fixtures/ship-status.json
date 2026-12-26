@@ -5,7 +5,7 @@
     "cargo_free": 136,
     "fuel": 24.6,
     "fuel_capacity": 32.0,
-    "max_jump_range": 18.0,
+    "max_jump_range": 26.128349,
     "ok": true,
     "pad": "L",
     "sellable": [
@@ -29,7 +29,7 @@
     "cargo_free": 136,
     "fuel": 24.6,
     "fuel_capacity": 32.0,
-    "max_jump_range": 21.4,
+    "max_jump_range": 29.905195,
     "ok": true,
     "pad": "L",
     "sellable": [
@@ -2935,12 +2935,12 @@
         "ident": "HL-03",
         "in_transit": false,
         "links": {
-          "coriolis": "https://coriolis.io/import?data=eJyFkN1rwjAUxf%2BVcZ%2BjpNEq5E0qrg7dRjv2sDHKnb1qWL9IkzIn%2Fd9HbHUM9pGXhF%2FuOedyjhCg3pUBVrhR5gBS%2BBMGC0vZFzrCGlUBciSGnEFENemGQHpDPm0ZhDbLQsLM7E%2BoA4%2BYWTcy5t1hsMb3G5tXERY7Aim84ZjBukxtRjXI5yN8s1gaykHCrMBNWaSYzHReWp1ca0zJAwZ3BUijLTG416rUpy09BnFWGic7TUPLfnZdFiYJDxXpVKuGklh90CQJMqxr%2FxdrfrFeaMwp3qutmTvxnxmBKzbCzdspYtpF%2FL%2B9u7jXaaB9ubTUVyr8c6MRvVqnFGcQ71UFErBvDTqynIMc9c%2BUChcRrgZ81H%2FfYk4OETaHq5XaGtLAgJpuclViWloDDIzKqTaYuwTBxWTg8YEYPwguuS85f4L2E3GgtrE%3D",
-          "edsy": "https://edsy.org/#/I=H4sIAAAAAAAA_4WQ3WvCMBTF_5Vxn6Ok0SrkTSquDt1GO_awMcqdvWpYv0iTMif930dsdQz2kZeEX-4553KOEKDelQFWuFHmAFL4EwYLS9kXOsIaVQFyJIacQUQ16YZAekM-bRmENstCwszsT6gDj5hZNzLm3WGwxvcbm1cRFjsCKbzhmMG6TG1GNcjnI3yzWBrKQcKswE1ZpJjMdF5anVxrTMkDBncFSKMtMbjXqtSnLT0GcVYaJztNQ8t-dl0WJgkPFelUq4aSWH3QJAkyrGv_F2t-sV5ozCneq62ZO_GfGYErNsLN2yli2kX8v727uNdpoH25tNRXKvxzoxG9WqcUZxDvVQUSsG8NOrKcgxz1z5QKFxGuBnzUf99iTg4RNoerldoa0sCAmm5yVWJaWgMMjMqpNpi7BMHFZODxgRg_CC65Lzl_gvYTRPURpUsCAAA"
+          "coriolis": "https://coriolis.io/import?data=eJy1lF1v2jAUhv9Kda5T5IQmLb5ryxidYOtIt4tNFTolB7Dq2JFjs9GK%2Fz45poVOK2kvxg3Rcd7n5Hz4fYRLNAt9iRXOhF0DT9IsgoEjuQs9whiFAt5NOiyCCdVkVgQ87rDTTQRDJ%2BWQUNplEwqB7yidf%2BWEhV8EY%2Fz9yZXVBNWCgCe9To%2BlcS%2BNYKwLJ6kG%2FvMRXnCuLJXAwzma5jMvcN3X2kAEXxRwaxxFcG2ENs13xhHkUlvgoaYh2tkSNtG%2FsecKZ1oVOD03pXZm%2BtFgQXErObz9KvVK2em1%2FkWmkqjsNBcPdDa9lFjXaSu60V173UH8B7UQihr06WE0e0b7%2BQVd3bDDMxmhFn68F9JRZYSyV33gcXKWnXazHot28c9YEnAY5P3pSKtFGGL0jPFHJIXflqMBmtqHdqce2mUs9lswohXJpuixLsRckPGDv43gq0MZ%2BtFhfqleKX64rsgURqxCA7K3NmBgsKR8Kea278UHGzwSc8pdVWkTBpiGJElrkj1h%2B4L0RW2NuHNWm7esyS7L3%2BqDqXJStTb1fob2OiZY4GGs94cbVPf7%2Fem2LviT6iC6uboTnN3vb3j7vfR%2FLA6ad%2FCzd%2FGToPlv%2FO4b%2BN4gyJ5XldE4W%2BZOWH8TW5yl0aBZv5Rtbp%2Fdd%2BvXSfpk1xO6c56RPAXypaiAA25tE0Kkudvbx4KUTzYcHTO%2FCz629Y0h4Wp9NBJz2xjDNyWxIDXGugZ%2B1s18hbQK6pHGQjsLEVhRUm2x9FkTlmTHMTtOTm4SxlnKGfsBmz%2FHdims",
+          "edsy": "https://edsy.org/#/I=H4sIAAAAAAAA_7WUXW_aMBSG_0p1rlPkhCYtvmvLGJ1g60i3i00VOiUHsOrYkWOz0Yr_PjmmhU4raS_GDdFx3ufkfPh9hEs0C32JFc6EXQNP0iyCgSO5Cz3CGIUC3k06LIIJ1WRWBDzusNNNBEMn5ZBQ2mUTCoHvKJ1_5YSFXwRj_P3JldUE1YKAJ71Oj6VxL41grAsnqQb-8xFecK4slcDDOZrmMy9w3dfaQARfFHBrHEVwbYQ2zXfGEeRSW-ChpiHa2RI20b-x5wpnWhU4PTeldmb60WBBcSs5vP0q9UrZ6bX-RaaSqOw0Fw90Nr2UWNdpK7rRXXvdQfwHtRCKGvTpYTR7Rvv5BV3dsMMzGaEWfrwX0lFlhLJXfeBxcpaddrMei3bxz1gScBjk_elIq0UYYvSM8Uckhd-WowGa2od2px7aZSz2WzCiFcmm6LEuxFyQ8YO_jeCrQxn60WF-qV4pfriuyBRGrEIDsrc2YGCwpHwp5rbvxQcbPBJzyl1VaRMGmIYkSWuSPWH7gvRFbY24c1abt6zJLsvf6oOpclK1NvV-hvY6JljgYaz3hxtU9_v96bYu-JPqILq5uhOc3e9vePu99H8sDpp38LN38ZOg-W_87hv43iDInleV0Thb5k5YfxNbnKXRoFm_lG1un91369dJ-mTXE7pznpE8BfKlqIADbm0TQqS529vHgpRPNhwdM78LPrb1jSHhan00EnPbGMM3JbEgNca6Bn7WzXyFtArqkcZCOwsRWFFSbbH0WROWZMcxO05ObhLGWcoZ-wGbPweXCRC8BgAA"
         },
         "loadout_ts": "2026-10-24T20:05:00Z",
         "market_id": null,
-        "max_jump_range": 21.4,
+        "max_jump_range": 29.905195,
         "modules": [
           {
             "group": "bh",
@@ -2950,6 +2950,29 @@
             "slot_name": "Armour"
           },
           {
+            "group": "pp",
+            "item": "int_powerplant_size8_class5",
+            "name": "8A Power Plant",
+            "slot": "PowerPlant",
+            "slot_name": "Power plant"
+          },
+          {
+            "group": "t",
+            "item": "int_engine_size7_class5",
+            "name": "7A Thrusters",
+            "slot": "MainEngines",
+            "slot_name": "Thrusters"
+          },
+          {
+            "engineering": {
+              "blueprint": "FSD_LongRange",
+              "blueprint_name": "Increased range",
+              "engineer": "Felicity Farseer",
+              "experimental": null,
+              "experimental_name": null,
+              "grade": 1,
+              "quality": 1.0
+            },
             "group": "fsd",
             "item": "int_hyperdrive_size6_class5",
             "name": "6A Frame Shift Drive",
@@ -2957,11 +2980,60 @@
             "slot_name": "Frame shift drive"
           },
           {
+            "group": "ls",
+            "item": "int_lifesupport_size5_class2",
+            "name": "5D Life Support",
+            "slot": "LifeSupport",
+            "slot_name": "Life support"
+          },
+          {
+            "group": "pd",
+            "item": "int_powerdistributor_size8_class5",
+            "name": "8A Power Distributor",
+            "slot": "PowerDistributor",
+            "slot_name": "Power distributor"
+          },
+          {
+            "group": "s",
+            "item": "int_sensors_size8_class2",
+            "name": "8D Sensors",
+            "slot": "Radar",
+            "slot_name": "Sensors"
+          },
+          {
+            "group": null,
+            "item": "int_fueltank_size5_class3",
+            "name": "5C Fuel Tank",
+            "slot": "FuelTank",
+            "slot_name": "Fuel tank"
+          },
+          {
+            "group": null,
+            "item": "int_planetapproachsuite",
+            "name": "1I Planetary Approach Suite",
+            "slot": "PlanetaryApproachSuite",
+            "slot_name": "PlanetaryApproachSuite"
+          },
+          {
             "group": "cr",
             "item": "int_cargorack_size7_class1",
             "name": "7E Cargo Rack",
             "slot": "Slot01_Size7",
             "slot_name": "Optional 1 (size 7)"
+          },
+          {
+            "group": "cr",
+            "item": "int_cargorack_size6_class1",
+            "name": "6E Cargo Rack",
+            "slot": "Slot02_Size6",
+            "slot_name": "Optional 2 (size 6)"
+          },
+          {
+            "group": "cr",
+            "item": "int_cargorack_size6_class1",
+            "name": "6E Cargo Rack",
+            "slot": "Slot03_Size6",
+            "slot_name": "Optional 3 (size 6)"
           }
         ],
         "name": "Heavy Lifter",
@@ -2974,16 +3046,57 @@
             "slot_name": "Armour"
           },
           {
+            "class": 8,
+            "slot": "PowerPlant",
+            "slot_name": "Power plant"
+          },
+          {
+            "class": 7,
+            "slot": "MainEngines",
+            "slot_name": "Thrusters"
+          },
+          {
             "class": 6,
             "slot": "FrameShiftDrive",
             "slot_name": "Frame shift drive"
           },
           {
+            "class": 5,
+            "slot": "LifeSupport",
+            "slot_name": "Life support"
+          },
+          {
+            "class": 8,
+            "slot": "PowerDistributor",
+            "slot_name": "Power distributor"
+          },
+          {
+            "class": 8,
+            "slot": "Radar",
+            "slot_name": "Sensors"
+          },
+          {
+            "class": 5,
+            "slot": "FuelTank",
+            "slot_name": "Fuel tank"
+          },
+          {
             "class": 7,
             "slot": "Slot01_Size7",
             "slot_name": "Optional 1 (size 7)"
+          },
+          {
+            "class": 6,
+            "slot": "Slot02_Size6",
+            "slot_name": "Optional 2 (size 6)"
+          },
+          {
+            "class": 6,
+            "slot": "Slot03_Size6",
+            "slot_name": "Optional 3 (size 6)"
           }
         ],
+        "station": null,
         "system": null,
         "type_name": "Anaconda",
         "value": 165000000

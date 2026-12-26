@@ -2,7 +2,8 @@
 
 /**
  * Single-jump and total ranges, light years. "Max" is with only one jump's fuel aboard and no
- * cargo; "unladen" and "laden" are with a full tank. All include a Guardian FSD booster.
+ * cargo, as the game's own `MaxJumpRange`; "unladen" and "laden" are with a full tank. All include
+ * a Guardian FSD booster.
  */
 export type JumpRange = { max: number, unladen: number, laden: number, 
 /**

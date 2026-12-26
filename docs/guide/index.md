@@ -60,7 +60,7 @@ New here? Read [Getting started](getting-started.md), then [Voice](voice.md).
 ## About this guide
 
 The guide follows the app on the `main` branch. If a page and the app disagree, the app is
-right: please [open an issue](https://github.com/brewer-corp/astromech/issues). Each page in the
-app has a small Help link that opens its page here.
+right: please [open an issue](https://github.com/brewer-corp/astromech/issues). The **?** at the
+right end of the app's top bar opens the page you are on here.
 
 astromech is an unofficial fan project and is not affiliated with Frontier Developments.

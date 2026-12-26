@@ -5,6 +5,7 @@
   // sources are the pages' they lead to. A line goes when the journal says it is done.
   import { useQuests } from "../../lib/activeQuests.svelte";
   import { jumps } from "../../lib/galaxy";
+  import { pageHash } from "../../lib/hashstate";
   import { questOf, type Quest } from "../../lib/quests";
   import { failedNote, followedNote, routeLeft, type FollowNote, type Waypoint } from "../../lib/route";
   import Button from "../../lib/ui/Button.svelte";
@@ -48,7 +49,9 @@
       note = { ship: id, note: failedNote("Could not follow it", e, () => void followTrip(id)) };
     }
   }
-  const count = (q: Quest) => `${q.done} of ${q.total} changes to this loadout are made`;
+  /** The lines still to do, as listed; the meter is how far the loadout is. */
+  const left = (q: Quest) => q.steps.filter((s) => s.id !== "finished").length;
+  const made = (q: Quest) => `${q.done} of ${q.total} changes to this loadout are made`;
 </script>
 
 {#if going || ships.length}
@@ -61,7 +64,7 @@
           <div class="head">
             <span class="icon"><Glyph name="route" size={24} /></span>
             <h4 class="type-name">{going.name}</h4>
-            <span class="type-label">{going.next + 1} of {going.waypoints.length}</span>
+            <span class="type-label">stop {going.next + 1} of {going.waypoints.length}</span>
           </div>
           <Meter thin value={going.next / going.waypoints.length} />
           <ul>
@@ -76,9 +79,8 @@
         <article class="framed quest" aria-label={quests.shipName(id)}>
           <div class="head">
             <span class="icon"><ShipIcon type={quests.ship(id)?.ship_type ?? ""} size={32} /></span>
-            <h4 class="type-name">{quests.shipName(id)}</h4>
-            <span class="planned">{build.name}</span>
-            {#if quest}<span class="type-label" {@attach tip(count(quest))}>{quest.done} of {quest.total}</span>{/if}
+            <h4><a class="name" href={pageHash(`engineering/${id}`, { build: build.id })}><span class="type-name">{quests.shipName(id)}</span> <span class="planned">{build.name}</span></a></h4>
+            {#if quest && left(quest)}<span class="type-label" {@attach tip(made(quest))}>{left(quest)} to do</span>{/if}
           </div>
           {#if quest}
             <Meter thin value={quest.total ? quest.done / quest.total : 0} />
@@ -90,7 +92,7 @@
                     {@render jump(next)}
                   {:else}
                   <span class="what">
-                    <span>{#if s.id === "refused"}<b class="mark">!</b>&nbsp;{/if}{s.text}</span>{#if s.detail}<span class="type-label detail" {@attach tip(s.detail)}>{s.detail}</span>{/if}
+                    <span>{#if s.id === "refused"}<b class="mark">!</b>&nbsp;{/if}{s.text}</span>{#if s.detail}<span class="type-label detail">{s.detail}</span>{/if}
                   </span>
                   {/if}
                   {#if s.go}
@@ -122,7 +124,7 @@
 <style>
   p, h3, h4, ul { margin: 0; }
   section { display: flex; flex-direction: column; gap: var(--sp-4); }
-  .quests { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr)); gap: var(--sp-6); align-items: start; }
+  .quests { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 40rem), 1fr)); gap: var(--sp-6); align-items: start; }
   .quest { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
   .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); }
   .icon { display: grid; place-items: center; min-height: var(--row); color: var(--label-grey); }
@@ -130,10 +132,15 @@
   ul { display: grid; grid-template-columns: minmax(0, max-content) max-content; column-gap: var(--sp-6); padding: 0; list-style: none; }
   li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; min-height: var(--row); }
   li > :global(.btn) { justify-self: start; margin-left: calc(-1 * var(--sp-2)); }
-  .what { display: flex; align-items: baseline; gap: var(--sp-2); min-width: 0; white-space: nowrap; }
-  .detail { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  /* A long list wraps under its line, whole: the card has the room. */
+  .what { min-width: 0; padding-block: var(--sp-1); line-height: 1.45; text-wrap: pretty; }
+  .detail { margin-left: var(--sp-2); }
   .mark { color: var(--accent); font-weight: 600; }
   .err { color: var(--alarm); }
+  h4 { font-weight: inherit; }
+  .name { color: inherit; text-decoration: underline 1px var(--orange-mid); text-underline-offset: 3px; }
+  .name:hover { color: var(--orange-lit); }
+  .name:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
   .err b { font-weight: 600; }
   .link { color: var(--accent); text-decoration: underline 1px var(--orange-mid); text-underline-offset: 3px; white-space: nowrap; }
   .link:hover { color: var(--orange-lit); }

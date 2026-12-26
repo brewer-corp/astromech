@@ -43,7 +43,7 @@ If something in `astromech.toml` could not be used, a line at the top says so, w
   changes its default, as it can when you put on a VR headset. **Check level** records two seconds and
   says whether the level is good, quiet or silent. A chosen microphone that is unplugged stays in the
   list as "(not connected)".
-- **Calibration.** "Ignores clips quieter than -45 dBFS" for example. **Calibrate** (or **Run again**)
+- **Calibration.** "Ignores clips quieter than -45 dBFS" for example, or "Not calibrated (recommended)". **Calibrate** (or **Run again**)
   opens a dialog: a moment of silence, then three phrases. It measures the room and your voice on this
   mic, so quiet speech is not dropped and background noise is not heard as words. Do it again after
   changing mic or headset.

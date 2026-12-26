@@ -253,7 +253,7 @@ impl GameState {
                 ..
             } => {
                 self.system_factions = factions.clone();
-                self.system_population = *population;
+                self.system_population = population.unwrap_or(0);
                 if self.system.as_ref() != Some(star_system) || star_pos.is_some() {
                     self.star_pos = *star_pos;
                 }
@@ -291,7 +291,7 @@ impl GameState {
                 ..
             } => {
                 self.system_factions = factions.clone();
-                self.system_population = *population;
+                self.system_population = population.unwrap_or(0);
                 self.system = Some(star_system.clone());
                 self.star_pos = *star_pos;
                 if let Some(f) = fuel_used.filter(|_| !from_carrier && !boost_used && *jump_dist > 0.0) {

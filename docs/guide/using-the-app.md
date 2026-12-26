@@ -83,7 +83,7 @@ Press **Ctrl+K** anywhere in the window to put the cursor in it. Type part of a 
   and the start of each word is enough ("sel painite");
 - a **page** ("trade", "powerplay");
 - a **material** ("heat radiators"), which opens it on the Materials page;
-- a **ship** of yours, a **blueprint** or an **experimental**, which opens that ship's build planner;
+- a **ship** of yours, a **blueprint** or an **experimental**, which opens that ship in [Fleet](ships.md);
 - a **module** you have fitted, which opens the nearest stations selling it at that size.
 
 Pages, finders and systems are listed together, best match first: a system you typed in full

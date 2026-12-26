@@ -51,7 +51,10 @@ journey("an active loadout is a quest that shrinks as the journal says it is don
   await runFor(1000);
   await quest.getByText("Fit 5A Frame Shift Drive from storage").waitFor({ state: "detached" });
   await quest.getByText("Empty Utility 1").waitFor({ state: "detached" });
-  assert.equal(await quest.getByText("2 of 4").count(), 1, "both swaps count as made");
+  const count = quest.getByText(/^\d+ to do$/);
+  assert.equal(await count.textContent(), `${await quest.getByRole("listitem").count()} to do`, "the head counts the lines");
+  const made = await count.evaluate((el) => document.getElementById(el.getAttribute("aria-describedby")!)!.textContent);
+  assert.equal(made, "2 of 4 changes to this loadout are made", "both swaps count as made");
 
   await quest.getByRole("button", { name: "Follow trip" }).click();
   await page.getByRole("list", { name: "To craft at Professor Palin" }).getByText("Dirty G3 → G5").waitFor();

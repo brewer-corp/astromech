@@ -78,7 +78,7 @@
   --row-result: 3.6rem; /* one lookup result row: two lines in groups */
   --top-bar: 3.7rem;
   --status-bar: 2.2rem; /* the status bar at the foot of every page */
-  --tile: 4.85rem; /* a material tile */
+  --tile: 5rem; /* a material tile: its count and two lines of name */
 
   /* Spacing scale (DESIGN.md Layout): use only these */
   --sp-1: 0.3rem;
@@ -165,6 +165,8 @@ input[type="checkbox"] { accent-color: var(--accent); }
 
 /* A planned value's words (a grade to roll, a module to buy): steel-blue italics. */
 .planned { color: var(--plan); font-style: italic; }
+/* Whose loadout something is for ("For Long Way Round"): a stored module, an engineer. */
+.plan-badge { flex: none; max-width: 100%; box-sizing: border-box; padding: 0 var(--sp-2); border: 1px solid var(--plan-border); background: var(--plan-soft); color: var(--plan); font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* A finder's typed or dropped-down main input is 320 px, as Find or plot; a choice keeps its
    cells' width. The width is the design system's, so a finder page sets none (page-sizing). */

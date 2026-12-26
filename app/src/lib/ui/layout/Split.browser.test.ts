@@ -2,7 +2,7 @@
 // loaded so the drawer has its real width.
 import "../../../design/tokens.css";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { cleanup, render, screen } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
 import Dialog from "../Dialog.svelte";
@@ -34,6 +34,36 @@ it("opens over the content without moving or narrowing it, and leaves it in use"
   expect(drawer()!.getBoundingClientRect().right).toBe(document.documentElement.clientWidth);
   expect(list.getBoundingClientRect()).toEqual(before);
   expect(document.activeElement, "the keyboard stays in the list").toBe(screen.getByRole("button", { name: "Iron" }));
+});
+
+it("slides the content only as far as brings the selected item out from under it, and back on closing", async () => {
+  const row = html(`<div style="display: flex; justify-content: space-between"><button>Iron</button><button class="sel">Zinc</button></div>`);
+  const zinc = () => screen.getByRole("button", { name: "Zinc" }).getBoundingClientRect();
+  const { rerender } = render(Split, { children: row, panel: null, selected: null, onclose });
+  const before = zinc();
+  await rerender({ children: row, panel, selected: "zinc", onclose });
+  const edge = drawer()!.getBoundingClientRect().left;
+  expect(before.right, "it would be covered").toBeGreaterThan(edge);
+  expect(zinc().right).toBeLessThan(edge);
+  expect(edge - zinc().right).toBeLessThan(20);
+  await rerender({ children: row, panel: null, selected: null, onclose });
+  expect(zinc()).toEqual(before);
+});
+
+it("slides the content back when the window widens until the drawer covers nothing", async () => {
+  const row = html(`<div style="width: 600px; display: flex; justify-content: space-between"><button>Iron</button><button class="sel">Zinc</button></div>`);
+  const left = () => screen.getByRole("button", { name: "Iron" }).getBoundingClientRect().left;
+  await page.viewport(620, 800);
+  try {
+    const { rerender } = render(Split, { children: row, panel: null, selected: null, onclose });
+    const rest = left();
+    await rerender({ children: row, panel, selected: "zinc", onclose });
+    expect(left(), "it slid").toBeLessThan(rest);
+    await page.viewport(1400, 800);
+    await vi.waitFor(() => expect(left()).toBe(rest));
+  } finally {
+    await page.viewport(1200, 800);
+  }
 });
 
 it("closes on ×, and gives the keyboard back to the item it described", async () => {

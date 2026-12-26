@@ -5,7 +5,7 @@ your journal, so it knows every ship you own and the modules last saved for each
 
 **What it needs:** the journal, with the ship flown at least once since your oldest journal
 file (a ship that has never been flown has no modules to show). No network for the page itself.
-The nearby searches inside the planner use Spansh and EDSM (see
+The nearby searches use Spansh and EDSM (see
 [Using the app](using-the-app.md#what-needs-the-network)).
 
 **Data sources:** your journal (ships, modules, materials, engineer progress); ship, blueprint and
@@ -19,9 +19,11 @@ the page says "Could not read the fleet" and gives the reason. It never shows ma
 
 The page opens on the ship you are flying (or the first ship in the journal). Its head gives the
 ship's name, then its type, ID, how many of its engineerable modules are engineered, where it is
-(**flying now**, stored at a system with a copy button and its Spansh and Inara links, with the
-station's link when it is known, or in transit to a system), its **value** and its **rebuy**.
-Four figures follow: **Jump range** (one jump's fuel, no cargo), **Shields**, **Top speed** and
+(**flying now**, stored, or in transit), its **value** and its **rebuy**. A line under it names the station and
+system a stored ship is at, each with its Spansh and Inara links. The journal gives a stored ship's
+station only as a number, so it is named if you docked there in a journal you still have.
+Four figures follow: **Jump range** (one jump's fuel, no cargo: the game's own figure, the one in the status
+bar, until you engineer a module, then astromech's until you re-dock or relog), **Shields**, **Top speed** and
 **Power used** of what the power plant gives. Hover a figure for what it counts, or for why it
 shows "–". "Incomplete" names items that are not in astromech's ship data and
 were left out. **Full ship specs** opens [the rest of the figures](#ship-stats).
@@ -141,9 +143,12 @@ one full grade recipe, and how many a grade takes depends on engineer rank and l
 1, 2, 3, 4 and 5 rolls for grades 1 to 5. Change them if your experience differs; **Reset to 1–5**
 returns to the default. Each loadout has its own.
 
-The steel-blue line under the figures sums up its engineering: how many materials you are short of, how many
-trades would cover some of them, how many engineers to visit, and how many jobs no engineer you have
-unlocked can do. It counts this loadout alone, as if no other ship needed anything.
+The steel-blue line under the figures sums up what is left to do: the modules to buy, fit from storage or
+take out, how many materials to collect, how many to trade for, which engineers to visit, and the jobs no
+engineer you have unlocked can do. A material can be in both
+counts: part of it collected, part traded for. For an active loadout they are the lines [Now](now.md#active-quests) lists,
+worked out together with your other active loadouts. One that isn't active counts alone, as if no other ship needed
+anything.
 
 **Set as active** to work on it. Every page then marks what the active loadouts of all your ships need, and
 counts what you hold once, so two ships never plan to spend the same materials:
@@ -155,7 +160,8 @@ counts what you hold once, so two ships never plan to spend the same materials:
 - [Faction states](places.md#faction-states) and [Outfitting](places.md#outfitting) have a button for each
   state and module to look for.
 - [Stored Modules](#stored-modules) marks the module kept for a ship.
-- [Engineers](engineering.md#jobs-that-need-an-unlock) lists the jobs that need an unlock.
+- [Engineers](engineering.md) marks the engineers to visit, and lists the
+  [jobs that need an unlock](engineering.md#jobs-that-need-an-unlock).
 - The [arrival briefing](callouts.md#arrival-briefing) says when a system's faction state gives a material
   you are short of.
 

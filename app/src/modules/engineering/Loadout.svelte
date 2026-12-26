@@ -182,7 +182,7 @@
 </div>
 
 <style>
-  .loadout { display: grid; grid-template-columns: minmax(0, 40rem); gap: var(--sp-8) var(--sp-12); align-items: start; }
+  .loadout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-8) var(--sp-12); align-items: start; }
   .col { display: flex; flex-direction: column; gap: var(--sp-8); min-width: 0; }
   @container win (min-width: 64rem) {
     .pair { grid-template-columns: repeat(2, minmax(0, 40rem)); }

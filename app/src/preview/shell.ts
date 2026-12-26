@@ -449,6 +449,8 @@ export function shellCommands(publish: (topic: string, payload: unknown) => void
       })),
     // Only the sample picks have a shopping list.
     odyssey_shopping: ({ picks }) => forPlan("odyssey_shopping", samePicks(picks, odysseySample.picks) ? odysseySample.shopping : undefined, NO_SHOPPING, NO_SHOPPING),
+    // The preview's journal never moves.
+    engineering_revision: () => 1,
     engineering_fleet: () => previewData("engineering_fleet", sampleFleet, () => ({ source: "No journal yet", ships: [], stored_modules: [], groups: {}, module_groups: {} })),
     engineering_plan: ({ plan }) => forPlan("engineering_plan", plan.ship_id === engineeringSample.plan.ship_id ? engineeringSample.plan : undefined, NO_PLANNER),
     engineering_plans: ({ plans }) => previewData("engineering_plans", () => combinedPlans(plans), () => ({ ...NO_PLANS, not_in_fleet: plans.map((p) => p.ship_id) })),

@@ -214,23 +214,35 @@ fn format_pop(n: i64) -> String {
         format!("{:.0}M", n as f64 / 1_000_000.0)
     } else if n >= 1_000 {
         format!("{:.0}k", n as f64 / 1_000.0)
-    } else if n > 0 {
-        n.to_string()
     } else {
-        "uninhabited".into()
+        n.to_string()
     }
 }
 
-pub fn here_line(system: &str, allegiance: &str, population: i64, pool: &[PoolMat], hge_signal: bool) -> String {
-    let al = if allegiance.is_empty() { "unknown allegiance".into() } else { allegiance.to_string() };
+pub fn here_line(
+    system: &str,
+    allegiance: &str,
+    population: Option<i64>,
+    pool: &[PoolMat],
+    hge_signal: bool,
+) -> String {
+    // An uninhabited system has no allegiance, which is not the same as one the journal didn't give.
+    let who = match population {
+        Some(0) => "uninhabited".into(),
+        p => format!(
+            "{} · {}",
+            if allegiance.is_empty() { "allegiance unknown" } else { allegiance },
+            p.map_or("population unknown".into(), |n| format!("pop {}", format_pop(n)))
+        ),
+    };
     let mats = if pool.is_empty() {
         "no predicted High Grade pool".into()
     } else {
         let names: Vec<&str> = pool.iter().map(|p| p.name.as_str()).collect();
         format!("HGEs here: {}", names.join(" / "))
     };
-    let mut line = format!("{system} · {al} · pop {} · {mats}", format_pop(population));
-    if !pool.is_empty() && population < 1_000_000_000 {
+    let mut line = format!("{system} · {who} · {mats}");
+    if !pool.is_empty() && population.is_some_and(|n| n < 1_000_000_000) {
         line.push_str(" (rare under a billion people)");
     }
     if hge_signal {
@@ -242,7 +254,7 @@ pub fn here_line(system: &str, allegiance: &str, population: i64, pool: &[PoolMa
 pub fn here_from_lines<'a>(lines: impl IntoIterator<Item = &'a JournalLine>) -> Option<Here> {
     let mut system = String::new();
     let mut allegiance = String::new();
-    let mut population = 0i64;
+    let mut population = None;
     let mut factions: Vec<FactionSnap> = vec![];
     let mut hge_signal = false;
     let mut seen = false;
@@ -266,9 +278,9 @@ pub fn here_from_lines<'a>(lines: impl IntoIterator<Item = &'a JournalLine>) -> 
     if !seen {
         return None;
     }
-    let pool = pool_for_factions(&factions, population);
+    let pool = pool_for_factions(&factions, population.unwrap_or(0));
     let line = here_line(&system, &allegiance, population, &pool, hge_signal);
-    Some(Here { system, allegiance, population, hge_signal, pool, line })
+    Some(Here { system, allegiance, population: population.unwrap_or(0), hge_signal, pool, line })
 }
 
 #[cfg(test)]
@@ -337,8 +349,18 @@ mod tests {
         assert!(here.line.contains("High Grade Emissions on the scanner"));
         assert!(here.line.contains("85M"));
         assert!(here.line.contains("(rare under a billion people)"));
-        let big = here_line("Big", "Federation", 2_000_000_000, &here.pool, false);
+        let big = here_line("Big", "Federation", Some(2_000_000_000), &here.pool, false);
         assert!(!big.contains("rare"), "{big}");
+    }
+
+    #[test]
+    fn a_population_the_journal_left_out_is_unknown_not_uninhabited() {
+        let line = |population: &str| {
+            let l = parse_line(&format!(r#"{{"timestamp":"t","event":"Location","StarSystem":"Sys"{population}}}"#));
+            here_from_lines([&l.unwrap()]).unwrap().line
+        };
+        assert!(line("").contains("population unknown"), "{}", line(""));
+        assert!(line(r#","Population":0"#).starts_with("Sys · uninhabited ·"), "{}", line(r#","Population":0"#));
     }
 
     #[test]

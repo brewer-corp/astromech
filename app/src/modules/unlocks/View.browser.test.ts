@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import View from "./View.svelte";
 import { answer, idle, watch } from "../../test/transport";
 import { flyQuests } from "../../test/quests";
+import recorded from "../../preview/fixtures/quests.json";
+import sample from "../../preview/fixtures/engineering.json";
 import searches from "../../preview/fixtures/engineer-search.json";
 
 afterEach(() => {
@@ -183,4 +185,27 @@ it("lists an active loadout's job no unlocked engineer does, with who could and 
   expect(blocked.getAllByRole("listitem").map((l) => l.querySelector("button")?.textContent)).toEqual(["Broo Tarquin", "The Dweller", "Mel Brandon"]);
   await fireEvent.click(blocked.getByRole("button", { name: "The Dweller" }));
   expect(within(panel()).getByRole("heading", { name: "The Dweller" })).toBeTruthy();
+});
+
+it("marks the engineers the active loadouts' trips stop at, and says what for", async () => {
+  flyQuests([7]);
+  render(View);
+  await waitFor(() => expect(node("Felicity Farseer").textContent).toContain("For Long Way Round"));
+  await fireEvent.click(node("Felicity Farseer"));
+  const jobs = within(panel()).getByRole("link", { name: "Long Way Round" }).parentElement!.nextElementSibling!;
+  expect(jobs.textContent).toMatch(/Frame shift drive: Increased range/);
+  const marked = [...document.querySelectorAll(".node:has(.plan-badge)")].map((n) => n.getAttribute("aria-label"));
+  expect(marked.sort()).toEqual(["Felicity Farseer", "Professor Palin"]);
+});
+
+it("tells two active loadouts apart when their ships show the same name", async () => {
+  flyQuests([7, 3]);
+  // Two unnamed ships of one hull, both after the recorded trip.
+  answer("engineering_fleet", () => ({ ...sample.fleet, ships: sample.fleet.ships.map((s) => ({ ...s, name: null, type_name: "Krait MkII" })) }));
+  answer("engineering_trip", () => recorded.trip);
+  render(View);
+  await waitFor(() => expect(node("Felicity Farseer").querySelectorAll(".plan-badge").length).toBe(2));
+  await fireEvent.click(node("Felicity Farseer"));
+  const links = within(panel()).getAllByRole("link", { name: "Krait MkII" });
+  expect(links.map((a) => a.getAttribute("href"))).toEqual(["#/engineering/3?build=build-3", "#/engineering/7?build=build-7"]);
 });

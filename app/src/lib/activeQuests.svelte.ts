@@ -7,7 +7,7 @@
 import { getContext, setContext, untrack } from "svelte";
 import type { CollectUntil } from "./api/types/CollectUntil";
 import { coreCall } from "./core";
-import { activeBuild, evaluatePlans, loadEngineers, loadFleet, planOf, planTrip, shipsWithBuilds, type Build, type CombinedPlanResult, type Engineers, type Fleet, type Plan, type Ship, type ShipNeeds, type Trip } from "./engineering";
+import { activeBuild, engineeringRevision, evaluatePlans, loadEngineers, loadFleet, planOf, planTrip, shipsWithBuilds, type Build, type CombinedPlanResult, type Engineers, type Fleet, type Plan, type Ship, type ShipNeeds, type Trip } from "./engineering";
 import type { FollowedTrip } from "./quests";
 import { followRoute, type RouteView } from "./route";
 import { pollFailure } from "./ui/errors";
@@ -160,6 +160,13 @@ export class ActiveQuests {
   #last = "";
   #before: Record<number, string> = {};
   #fleetWaiting = false;
+  #engineersWaiting = false;
+  /** The core's revision (`engineering_revision`) the reads were last made at; null before one. */
+  #revision: number | null = null;
+  /** Something has to be read again though the revision stays: a read failed, or was skipped because an
+   * earlier one, which may have the older answer, was still waited for. */
+  #again = false;
+  #ticking = false;
   #lastFleet = "";
 
   /** The active loadouts changed: empty the lists of those that are gone, at once. */
@@ -183,7 +190,11 @@ export class ActiveQuests {
   }
 
   #read(asked: Asked): void {
-    if (!asked.plans.length || this.#waiting === this.#turn) return;
+    if (!asked.plans.length) return;
+    if (this.#waiting === this.#turn) {
+      this.#again = true;
+      return;
+    }
     const turn = this.#turn;
     this.#waiting = turn;
     evaluatePlans(asked.plans).then(
@@ -205,6 +216,7 @@ export class ActiveQuests {
       (e: unknown) => {
         if (turn !== this.#turn) return;
         this.#waiting = null;
+        this.#again = true;
         const why = pollFailure("work out the active loadouts", e, this.combined !== null);
         if (this.combined) this.stale = why;
         else this.failed = why;
@@ -213,27 +225,58 @@ export class ActiveQuests {
   }
 
   #readFleet(): void {
-    if (this.#fleetWaiting) return;
+    if (this.#fleetWaiting) {
+      this.#again = true;
+      return;
+    }
     this.#fleetWaiting = true;
     loadFleet()
       .then((f) => {
-        // Unchanged on most ticks: the pages then have nothing to draw again.
+        // Often unchanged: the pages then have nothing to draw again.
         const text = JSON.stringify(f);
         if (text !== this.#lastFleet) this.fleet = f;
         this.#lastFleet = text;
       })
-      .catch(() => {}) // the names stay as they were; the next tick reads it when there are none
+      .catch(() => (this.#again = true)) // the names stay as they were
       .finally(() => (this.#fleetWaiting = false));
   }
 
-  async #readEngineers(asked: Asked): Promise<void> {
+  async #readEngineers(): Promise<void> {
+    if (this.#engineersWaiting) {
+      this.#again = true;
+      return;
+    }
+    this.#engineersWaiting = true;
     try {
       this.#engineers = await loadEngineers();
       this.engineersErr = null;
     } catch (e) {
+      this.#again = true;
       this.engineersErr = pollFailure("read engineer progress", e, this.#engineers !== null);
     }
-    this.#planTrips(asked);
+    this.#engineersWaiting = false;
+    this.#planTrips(this.#asked);
+  }
+
+  /** Once a second: ask the core whether anything these answers come from has changed, and read them
+   * again only then (three reads a second cost the core 5% of a CPU with 1,500 journals, this 1.5%). */
+  async #tick(): Promise<void> {
+    this.#sync();
+    // With no active loadout only the ships' names are wanted, once.
+    if (this.#ticking || (this.fleet && !this.#asked.plans.length)) return;
+    this.#ticking = true;
+    // A core that can't say is asked for the answers themselves, whose failures the pages show.
+    const revision = await engineeringRevision().catch(() => null);
+    this.#ticking = false;
+    if (revision !== null && revision === this.#revision && !this.#again) {
+      this.#planTrips(this.#asked); // one that failed
+      return;
+    }
+    this.#revision = revision;
+    this.#again = false;
+    this.#readFleet();
+    this.#read(this.#asked);
+    if (this.#asked.plans.length) void this.#readEngineers();
   }
 
   readonly #tripKeys: Record<number, string> = {};
@@ -272,18 +315,11 @@ export class ActiveQuests {
       untrack(() => {
         this.#changed(asked);
         this.#read(asked);
-        if (asked.plans.length) void this.#readEngineers(asked);
+        if (asked.plans.length) void this.#readEngineers();
       });
     });
     // As often as Materials reads the inventory: what is collected in game shows within 2 s.
-    const t = setInterval(() => {
-      const asked = this.#asked;
-      this.#sync();
-      // The ship flown and the ships' names change with nothing else.
-      if (!this.fleet || asked.plans.length) this.#readFleet();
-      this.#read(asked);
-      if (asked.plans.length) void this.#readEngineers(asked);
-    }, 1000);
+    const t = setInterval(() => void this.#tick(), 1000);
     return () => clearInterval(t);
   }
 }

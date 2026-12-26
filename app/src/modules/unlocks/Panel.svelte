@@ -5,7 +5,7 @@
   // the best grade, who they introduce, and Set destination with Add stop.
   import type { EngineerLine } from "../../lib/odyssey";
   import { addedNote, addStop, failedNote, followedNote, followRoute, type FollowNote } from "../../lib/route";
-  import type { UnlockNode } from "../../lib/unlocks";
+  import type { UnlockNode, Wants } from "../../lib/unlocks";
   import Button from "../../lib/ui/Button.svelte";
   import FollowNoteLine from "../../lib/ui/FollowNote.svelte";
   import Hexes from "../../lib/ui/Hexes.svelte";
@@ -14,12 +14,15 @@
 
   let {
     node,
+    wants,
     introduces,
     line,
     distance,
     colonia,
   }: {
     node: UnlockNode;
+    /** What the active loadouts want of them. */
+    wants: Wants[];
     /** The engineers naming this one in `introduced_by`. */
     introduces: string[];
     /** A suit engineer's Odyssey line (referral task); absent when that read failed. */
@@ -83,6 +86,16 @@
   {#if unlocked}<Hexes n={ship ? rank : 1} of={ship ? 5 : 1} />{/if}<span>{status}</span>
 </p>
 
+{#if wants.length}
+  <h3 class="section">For your loadouts</h3>
+  {#each wants as w (w.href)}
+    <p class="type-label"><a class="link" href={w.href}>{w.ship}</a></p>
+    <ul class="jobs">
+      {#each w.jobs as j (`${j.slot}/${j.kind}`)}<li>{j.slot_name}: <span class="planned">{j.what}</span></li>{/each}
+    </ul>
+  {/each}
+{/if}
+
 {#if node.steps.length}
   <h3 class="section">To unlock</h3>
   <ol class="steps type-body">
@@ -134,5 +147,9 @@
   .works li { display: contents; }
   .wname { color: var(--prose); }
   p.type-body { margin: 0 0 var(--sp-2); }
+  p.type-label { margin: 0; }
+  .jobs { list-style: none; margin: var(--sp-1) 0 var(--sp-3); padding: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
+  .link { color: var(--accent); text-decoration: underline 1px var(--orange-mid); text-underline-offset: 3px; }
+  .link:hover { color: var(--orange-lit); }
   .acts { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-8); }
 </style>

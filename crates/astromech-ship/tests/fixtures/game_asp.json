@@ -1,0 +1,211 @@
+{
+  "timestamp": "2026-06-24T19:23:05Z",
+  "event": "Loadout",
+  "Ship": "asp",
+  "ShipID": 1,
+  "UnladenMass": 417.200012,
+  "CargoCapacity": 38,
+  "MaxJumpRange": 13.661296,
+  "FuelCapacity": {
+    "Main": 32.0,
+    "Reserve": 0.63
+  },
+  "Modules": [
+    {
+      "Slot": "SmallHardpoint1",
+      "Item": "hpt_pulselaser_fixed_small",
+      "On": true,
+      "Priority": 2,
+      "Health": 1.0
+    },
+    {
+      "Slot": "SmallHardpoint2",
+      "Item": "hpt_pulselaser_fixed_small",
+      "On": true,
+      "Priority": 2,
+      "Health": 1.0
+    },
+    {
+      "Slot": "SmallHardpoint3",
+      "Item": "hpt_mining_abrblstr_fixed_small",
+      "On": true,
+      "Priority": 0,
+      "Health": 1.0
+    },
+    {
+      "Slot": "SmallHardpoint4",
+      "Item": "hpt_mining_abrblstr_fixed_small",
+      "On": true,
+      "Priority": 0,
+      "Health": 1.0
+    },
+    {
+      "Slot": "MediumHardpoint1",
+      "Item": "hpt_mining_abrblstr_fixed_small",
+      "On": true,
+      "Priority": 0,
+      "Health": 1.0
+    },
+    {
+      "Slot": "MediumHardpoint2",
+      "Item": "hpt_mining_abrblstr_fixed_small",
+      "On": true,
+      "Priority": 0,
+      "Health": 1.0
+    },
+    {
+      "Slot": "TinyHardpoint1",
+      "Item": "hpt_chafflauncher_tiny",
+      "On": true,
+      "Priority": 0,
+      "Health": 1.0
+    },
+    {
+      "Slot": "TinyHardpoint2",
+      "Item": "hpt_chafflauncher_tiny",
+      "On": true,
+      "Priority": 0,
+      "Health": 1.0
+    },
+    {
+      "Slot": "TinyHardpoint3",
+      "Item": "hpt_chafflauncher_tiny",
+      "On": true,
+      "Priority": 0,
+      "Health": 1.0
+    },
+    {
+      "Slot": "TinyHardpoint4",
+      "Item": "hpt_chafflauncher_tiny",
+      "On": true,
+      "Priority": 0,
+      "Health": 1.0
+    },
+    {
+      "Slot": "Armour",
+      "Item": "asp_armour_grade1",
+      "On": true,
+      "Priority": 1,
+      "Health": 1.0
+    },
+    {
+      "Slot": "PowerPlant",
+      "Item": "int_powerplant_size5_class1",
+      "On": true,
+      "Priority": 1,
+      "Health": 1.0
+    },
+    {
+      "Slot": "MainEngines",
+      "Item": "int_engine_size5_class1",
+      "On": true,
+      "Priority": 2,
+      "Health": 1.0
+    },
+    {
+      "Slot": "FrameShiftDrive",
+      "Item": "int_hyperdrive_size5_class1",
+      "On": true,
+      "Priority": 2,
+      "Health": 1.0
+    },
+    {
+      "Slot": "LifeSupport",
+      "Item": "int_lifesupport_size4_class1",
+      "On": true,
+      "Priority": 2,
+      "Health": 1.0
+    },
+    {
+      "Slot": "PowerDistributor",
+      "Item": "int_powerdistributor_size4_class1",
+      "On": true,
+      "Priority": 2,
+      "Health": 1.0
+    },
+    {
+      "Slot": "Radar",
+      "Item": "int_sensors_size5_class1",
+      "On": true,
+      "Priority": 2,
+      "Health": 1.0
+    },
+    {
+      "Slot": "FuelTank",
+      "Item": "int_fueltank_size5_class3",
+      "On": true,
+      "Priority": 1,
+      "Health": 1.0
+    },
+    {
+      "Slot": "Slot01_Size6",
+      "Item": "int_cargorack_size5_class1",
+      "On": true,
+      "Priority": 1,
+      "Health": 1.0
+    },
+    {
+      "Slot": "Slot02_Size5",
+      "Item": "int_shieldgenerator_size5_class1",
+      "On": true,
+      "Priority": 2,
+      "Health": 1.0
+    },
+    {
+      "Slot": "Slot03_Size3",
+      "Item": "int_cargorack_size2_class1",
+      "On": true,
+      "Priority": 1,
+      "Health": 1.0
+    },
+    {
+      "Slot": "Slot04_Size3",
+      "Item": "int_repairer_size1_class1",
+      "On": true,
+      "Priority": 0,
+      "Health": 1.0
+    },
+    {
+      "Slot": "Slot05_Size3",
+      "Item": "int_repairer_size1_class1",
+      "On": true,
+      "Priority": 0,
+      "Health": 1.0
+    },
+    {
+      "Slot": "Slot06_Size2",
+      "Item": "int_cargorack_size1_class1",
+      "On": true,
+      "Priority": 1,
+      "Health": 1.0
+    },
+    {
+      "Slot": "Slot07_Size2",
+      "Item": "int_repairer_size1_class1",
+      "On": true,
+      "Priority": 0,
+      "Health": 1.0
+    },
+    {
+      "Slot": "Slot08_Size1",
+      "Item": "int_supercruiseassist",
+      "On": true,
+      "Priority": 2,
+      "Health": 1.0
+    },
+    {
+      "Slot": "PlanetaryApproachSuite",
+      "Item": "int_planetapproachsuite_advanced",
+      "On": true,
+      "Priority": 1,
+      "Health": 1.0
+    },
+    {
+      "Slot": "CargoHatch",
+      "Item": "modularcargobaydoor",
+      "On": true,
+      "Priority": 2,
+      "Health": 1.0
+    }
+  ]
+}

@@ -13,6 +13,11 @@ in_transit: boolean,
  */
 market_id: number | null, 
 /**
+ * That station's name, from the last time the commander docked there: `StoredShips` gives only
+ * the id. `None` when no journal kept says.
+ */
+station: string | null, 
+/**
  * When this loadout was last seen. `None`: never flown while a journal was kept.
  */
 loadout_ts: string | null, 

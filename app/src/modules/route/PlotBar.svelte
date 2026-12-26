@@ -354,7 +354,7 @@
   li:is(:hover, .on) .acts :global(.ibtn) { color: var(--orange-mid); }
   li .acts :global(.btn:hover) { background: none; }
   .acts { display: flex; align-items: center; flex: none; padding-right: var(--sp-1); }
-  .line { margin: 0; padding: 0 var(--sp-3); line-height: var(--row); font-size: var(--fs-s); color: var(--label-grey); }
+  .line { margin: 0; padding: var(--sp-2) var(--sp-3); line-height: 1.35; font-size: var(--fs-s); color: var(--label-grey); }
   .panel { position: absolute; z-index: 31; top: 100%; right: 0; margin: var(--gap) 0 0; border: 1px solid var(--line-hi); width: min(26.25rem, calc(100vw - 2rem)); padding: var(--sp-4); background: var(--surface-solid); max-height: calc(100vh - 7.5rem); overflow: auto; }
   .compact .panel { right: var(--sp-4); }
   .panel > :global(.note) { margin: 0; }

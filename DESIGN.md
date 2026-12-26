@@ -344,8 +344,8 @@ right edge in place of the side panel. The primitives, tokens and drawer landed 
 followed with astromech-brjl: one row of domains in clusters, a sidebar with the open domain's
 pages, the route as a chip that opens a drawer, and the live state in the status bar, in place of
 two tab rows, the route strip and the docked route sidebar. With astromech-a652 the setup wizard went:
-Settings sets everything in its own rows. The mission's later items bring
-steel-blue to Materials, Ships and Stored modules. Captures up to
+Settings sets everything in its own rows. Steel-blue came to Fleet with astromech-ez6p, and to Materials
+and Stored Modules with astromech-12xl. Captures up to
 revision 5 are in the old colours. -->
 
 ## Overview
@@ -466,6 +466,10 @@ Settings, set in its rows: [1920 x 1080](docs/design/revision-6/settings-1920x10
 [callouts' columns](docs/design/revision-6/callouts-1920x1080-after.png), a
 [button being bound](docs/design/revision-6/settings-press-to-bind-1920x1080-after.png) and
 [Data sharing](docs/design/revision-6/datasharing-1920x1080-after.png).
+
+The finished window is in `docs/design/revision-6/final/`: eleven views of the main pages, each named
+`<view>-<window>-<Text size>.png`, at 1100 x 700, 1920 x 1080, 3840 x 2160 and 875 x 971 and at 100 and
+130 percent Text size. Where an earlier capture of this revision differs, those are the later ones.
 
 The approved mockups of earlier revisions, at 2560 x 1440 unless named. They show the direction; where a capture
 and a rule here differ, the rule wins, and the differences are said where the capture is cited.
@@ -989,10 +993,10 @@ places content, it never adds any: a sparse page stays sparse.
 | Form | Settings rows in one column: a 200 px label and a cell up to 700 px, 900 px in all | the page is values to set | Settings |
 
 Pick by the commander's job on the page, not by how much there is to show. A Board or List with
-detail always lays its content out in the page's full width, and opening the drawer never moves
-or reflows it: the drawer lies over the page. In a window with spare width it covers
+detail always lays its content out in the page's full width, and opening the drawer never
+reflows it: the drawer lies over the page. In a window with spare width it covers
 nothing; in a narrow one it lies at the page's right edge and covers the rightmost tiles or columns
-until it is closed. It never
+until it is closed, all but the selected one ([Inspector drawer](#inspector-drawer)). It never
 shrinks text to make room. The drawer opens beside the content it describes, one `2xl` from its right
 edge, not at the window's far side (see [Inspector drawer](#inspector-drawer)).
 
@@ -1000,7 +1004,7 @@ Inside a layout: prose 68ch; tile grids of 200 to 248 px columns, `sm` apart, an
 blocks (`Blocks`, Now's) four across where four fit, else two, else one, never three over one,
 `2xl` apart; control row 37 px;
 result row 58 px, two lines in groups ([Lookup result row](#lookup-result-row)); material tile
-78 px. Rows visible, measured on the built row (Sell in the preview with a route off, 25 Dec 2026):
+80 px. Rows visible, measured on the built row (Sell in the preview with a route off, 25 Dec 2026):
 at 1100 x 700 at 100 percent, 7 whole rows show when the page opens under the finder's title, main
 input and summary line, and the 606 px page has room for 10 once the list is scrolled to its top; at
 3840 x 2160 the page is 2,066 px, room for 35. *Why:* fewer rows that each read as an answer beat more rows that read as a spreadsheet;
@@ -1222,7 +1226,8 @@ the field is the thing being used.
 
 ### Dropdown
 
-A cell like the input, the value in the Cell role, a Label Grey chevron at the right. The open
+A cell like the input, the value in the Cell role, cut with an ellipsis where the cell is too narrow
+for it, a Label Grey chevron at the right. The open
 list is Overlay, opaque, with a Seam Lit edge, at most 24 rem high: rows as high as the cell in
 Options Grey, the current option in Orange Lit, the highlighted row (pointer or keyboard) a Cell
 Hover. It is a native `<select>`, so the keyboard and screen readers work as everywhere. Every
@@ -1290,7 +1295,7 @@ is small and is ignored. One shared Tip (`app/src/lib/ui/tip.ts`, styled in `tok
 - **Where:** every icon button (its label is its Tip unless it says more), and anything whose
   explanation is not on screen: a value's conditions ("Full tank and full cargo"), a warning's
   detail, a short demand ("96 t demand, less than the 120 t you carry"), a station or star type
-  icon. Not on text that only repeats itself, such as a name cut short by an ellipsis.
+  icon. Not on text that only repeats itself, except a name while it is cut short (`cutTip`, on material tiles).
 - **Not for consent:** text that states what the commander agrees to by turning something on
   (what is sent, to whom, that the commander's name goes with it, as on Data sharing) stays
   printed beside the switch, readable before it is used, without hovering (astromech-gvy0).
@@ -1320,8 +1325,9 @@ no place of its own in a row ("Scoopable", "Permit", "Odyssey only"); a pad lett
 
 ### Material tile (picker grid)
 
-A 78 px tile in a 1 px Seam outline on Void. The count in Value XL, White, top left;
-the name below in Label, Prose Grey. The storage cap is the same for a whole grade, so it is
+An 80 px tile in a 1 px Seam outline on Void. The count in Value XL, White, top left;
+the name below in Label, Prose Grey, on up to two lines. *Why:* on one line most names were cut at 875 px;
+on two only "Exceptional Scrambled Emission Data" is, and its Tip and the drawer have it whole. The storage cap is the same for a whole grade, so it is
 stated once in the column head ("Grade 1 · max 300"). A 2 px Mark Off track along the bottom
 edge fills Prose Grey with count / cap, Orange Lit at the cap. The top right corner holds at
 most one Meta mark.
@@ -1444,7 +1450,7 @@ A 35 px Hull band at the foot of the window with a Seam rule over it, Label size
 Voice ready"), Options Grey while Elite runs, Label Grey while it starts, Orange when Elite or the core
 isn't running; then where the commander is, the station with its type's icon and its system, or the
 system alone with the place mark. On the right the current ship's name in Options Grey and its type in
-Label Grey, then "Jump" with its unladen maximum, "Fuel" (main tank | capacity) and "Cargo" (tonnes
+Label Grey, then "Jump" with its unladen maximum (the game's own figure, which Fleet's Fitted shows too), "Fuel" (main tank | capacity) and "Cargo" (tonnes
 aboard | capacity), their names in Label Grey and figures in Prose Grey, and at the right end, while
 voice is missing something, an orange "!" and the first thing missing ("Setup: push-to-talk not set"),
 with "+1" for the rest, which its Tip names. Pressing it opens Settings, where it doesn't show. Fuel and cargo show only while Elite runs; a failed read drops
@@ -1483,16 +1489,21 @@ top bar (or the band under it) down to the status bar: Overlay, opaque, with a 1
 edge. A bar at its top holds "Details" in Label and a close button (×); its contents scroll on
 their own, with `pane` padding.
 
+- **It never covers the item it describes.** Where it would, the content slides left, only until the item
+  is clear of it, and back when it closes (`Split.svelte`; a page marks the item with `.sel`). Selecting
+  another item that is already clear moves nothing, so the next click lands where it was aimed; a new
+  window width or text size works it out afresh. An item wider than what is left keeps its start in view. *Why:* at 875 px a tile in the last columns opened a
+  drawer on top of itself.
 - **It stands beside the content it describes.** Its open edge is one `2xl` to the right of the grid or
   list, so on a wide window the details are next to the tile that was pressed and the empty width is past
   them. Where the content reaches further than the drawer has room for, it stops at the page's right
-  edge and lies over the last columns. It never narrows or moves the content. A page marks its content
+  edge and lies over the last columns. It never narrows the content. A page marks its content
   with the `.beside` class, as wide as what is in it, and `Split.svelte` places the drawer from there;
   with no mark, it stands at the page's right edge. *Why:* at 3840 x 2160 it opened about 2,000 px from
   the tile it described.
 - **It is open while something is selected**, and only then. A page opens with nothing selected
   unless its link names an item.
-- **It doesn't block the page.** Nothing is dimmed and nothing under it moves. Clicking another
+- **It doesn't block the page.** Nothing is dimmed. Clicking another
   row or tile swaps its contents and starts them at the top.
 - **It closes** on the ×, and on Escape when it is the topmost thing open (below). Closing clears
   the selection, and focus goes back to the row or tile that opened it.
@@ -1526,15 +1537,18 @@ Label Grey at rest, Orange Mid on hover, Orange Lit when selected. Read-only row
 What the commander set out to do and has not finished, on Now (`now/QuestLog.svelte`): the route followed,
 and every ship's active loadout, the ship flown first.
 
-- **One framed panel a quest:** the ship's drawing and name, the loadout's name in Plan, how many of its
-  changes are made, and a 2 px meter. Then one line an objective: what and how many in Body, which ones in
-  Label, cut short with the whole in its Tip, and one action.
+- **One framed panel a quest:** the ship's drawing, its name and the loadout's in Plan as one link to the loadout, how many lines it
+  lists ("5 to do"), and a 2 px meter of the changes made, whose figures are in the count's Tip. Then one line an
+  objective: what and how many in Body, which ones in Label, wrapped and never cut, and one action.
+  *Why:* the head used to say "0 of 4" of the changes over five lines, which read as a wrong count.
 - **The actions line up** in a column right after the longest line: a link to the page that does it, or
   FOLLOW TRIP. None is filled.
 - **A line goes when the journal says it is done.** No line is ticked by hand.
-- **No tables and no prose.** Amounts, trades and sources are on the pages the lines lead to: the Materials
+- **No tables, no amounts and no prose.** The Collect line names the materials only, because an amount covers
+  every ship that needs the material and would be read as this ship's. Amounts, trades and sources are on the pages the lines lead to: the Materials
   tiles, a framed panel over the Material traders finder, a Choice of what is needed over Faction states and
-  Outfitting, a "For <ship>" badge in Plan on a stored module, a framed panel over the engineer tree.
+  Outfitting, a "For <ship>" badge in Plan (`.plan-badge`) on a stored module and on an engineer to visit, a framed panel over
+  the engineer tree for the jobs that need an unlock.
   *Why:* a loadout's costs used to be a page of their own, a second Materials that the commander had to
   keep beside the first.
 - **One owner:** every page reads the same answer, for all the active loadouts together
@@ -1562,8 +1576,10 @@ one Choice over the page (`engineering/View.svelte`). The active loadout has a c
   card, a stored copy that is gone shows as a plain one to buy, and the reason is under the card's lines
   after an orange "!". *Why:* the figures and the cost on the page are the core's, so a card that showed
   something else contradicted them.
-- **What it costs** is one line under the figures, in Plan: materials short, trades, engineers, and
-  jobs without an unlocked engineer. An active one links to Materials.
+- **What it costs** is one line under the figures, in Plan: Now's own lines for what to collect, trade for,
+  visit and unlock, from the same answer (`left` in `app/src/lib/quests.ts`). A loadout that isn't
+  active counts alone. An active one links to Materials. *Why:* counted apart, the two pages gave one loadout
+  two different sums.
 - **Set as active** is a Seam Lit outline, never a filled button; its check and word are Orange Lit while
   on. *Why:* it says which loadout the other pages and the arrival callouts follow, which is a state and not the page's
   next step.
@@ -1588,7 +1604,7 @@ one Choice over the page (`engineering/View.svelte`). The active loadout has a c
 | None, zero, over (read-only) | Grey Dim; marks Mark Off | absent, still legible |
 | Stale report | the ranked value steps down to Orange Mid; the age in Orange in the trip group ("212 d old") | a step down says "do not trust this" and the age, now the brightest fact, says why; red stays for failures |
 | Rules this result out | Red Low with its second cue (one demand bar, a struck-through pad, the reason in words) | the commander sees a row they cannot use before flying to it ([The Narrow Red Rule](#named-rules)) |
-| Warning (act on it) | orange "!" + plain words, at the place it applies | the game's orange warnings; urgent but not failed |
+| Warning (act on it) | orange "!" + plain words, at the place it applies. On Settings, only what voice can't work without, which is what the setup cue counts, and what is broken; advice says "(recommended)" with no "!" | the game's orange warnings; urgent but not failed |
 | Hard error (it failed) | Alarm Red "!" + plain words + a recovery action ("! Could not read the route. TRY AGAIN"); a whole-page error is a white title, a prose line and the action. A page that re-reads on its own every few seconds offers no action: the next read is the recovery. Never a filled block | red is the game's malfunction colour |
 | Empty | one prose line saying what is empty and what to relax, plus one action ("No buyers within 100 ly. WIDEN TO 250 LY") | an empty list with no way forward is a dead end |
 | Loading | one Label Grey line naming what is fetched ("Asking Spansh…"); a refresh keeps old rows Grey Dim until replaced. No spinners or skeletons | motion pulls the eye; dim old rows keep the layout still |
@@ -1651,7 +1667,7 @@ Sizes are in rem, as `tokens.css` holds them, except 1 px rules and borders.
 | A page's own search box (Engineers; the Voice tester's phrase box), an engineer tree's node (astromech-m6gw) | `.field.page-search`, `--node` | 27.5, 12.25 |
 | Control row, result row | `--row`, `--row-result` | 2.3, 3.6 |
 | Top bar, sidebar | `--top-bar`, `--sidebar` | 3.7, 15.25 |
-| Status bar, material tile | `--status-bar`, `--tile` | 2.2, 4.85 |
+| Status bar, material tile | `--status-bar`, `--tile` | 2.2, 5 |
 | Meta, Label/Section/Action/Nav, Body/Name/Figures/Cell | `--fs-xs`, `--fs-s`, `--fs` | 0.76, 0.84, 0.9 |
 | Value L and wordmark, Title, Value XL | `--fs-l`, `--fs-xl`, `--fs-xxl` | 1.08, 1.48, 1.82 |
 | Caps tracking | `--caps` | 0.09em |

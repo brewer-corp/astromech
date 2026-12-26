@@ -74,7 +74,7 @@ those problems; see §3 for why this beats a pictorial main view.
 |---|---|---|
 | **All keybinds** (full reference) | The game's Controls list, cloned and improved: same categories and expandable groups, primary/secondary columns and an "about this setting" panel, plus search, "press a button to jump to it", larger type, and inline health/conflict markers. | new; data from `astromech-keybinds` |
 | **Health check** | Runs on app start, device plug/unplug, Bindings folder changes, before launch and on import. Missing devices / PID drift (wrong-firmware warning with reflash steps), buttons above Joy_32, axes the device doesn't have, keyboard-only presets, actions voice needs that have no keyboard key. Shown **inline** in the list (marker on the row, explanation in the about panel) and as an "Issues" filter, not on a separate dashboard. | k0 + `astromech-core::health` |
-| **My controller** (opens first) | The maker's reference sheet for one device, with every binding in the sheet's own boxes. An activity filter (exploration, trading, combat, …) lights just that activity's actions and adds a short "not bound yet" list with "Bind this" and the keyboard-only bindings (§3.3); "All" shows everything. For VKB: their sheets, bundled with credit, plus built-in stock button maps (§3.2). A device without a sheet gets the list filtered to that device. | new |
+| **My controller** (Controls opens on it) | The maker's reference sheet for one device, with every binding in the sheet's own boxes. An activity filter (exploration, trading, combat, …) lights just that activity's actions and adds a short "not bound yet" list with "Bind this" and the keyboard-only bindings (§3.3); "All" shows everything. For VKB: their sheets, bundled with credit, plus built-in stock button maps (§3.2). A device without a sheet gets the list filtered to that device. | new |
 | **Presets** | Every preset in the Bindings folder and which one is active per context (`StartPreset*.start`), duplicate `PresetName`s and file-name mismatches, backups and restore. | `astromech-keybinds::active`, k0 |
 | **Small edits, on a copy** | Exactly one class of edit in v1: **assign a keyboard key to an action's empty slot** (the fix voice needs), plus the manual "replace device ID in a copy" from KEYBINDS §7.3. Always: back up, write a copy, tell the user to reselect the preset. | KEYBINDS §7 |
 | **Key tester** | Live press log (device, Elite name, bound actions, bounce detection), in Diagnostics. Read-only Raw Input, proven in S7 not to disturb the game. The same listener powers "press a button to jump to it". | s7-input-listener |
@@ -185,7 +185,7 @@ setup work at a desk: big readable text, one thing at a time.
 | Screen | Single purpose | Deliberately NOT here |
 |---|---|---|
 | **All keybinds** | Find and understand any binding; fix what's broken | Device pictures, statistics, voice settings, a separate health dashboard, colour-coded categories |
-| **My controller** (default tab) | See one device as its manufacturer drew it, with what each control does; filter to one activity to see what matters for it and what's missing | Every action in the game (that's All keybinds); editing beyond "Bind this"; actions for other devices |
+| **My controller** (Controls opens on it) | See one device as its manufacturer drew it, with what each control does; filter to one activity to see what matters for it and what's missing | Every action in the game (that's All keybinds); editing beyond "Bind this"; actions for other devices |
 | **Presets** | Which preset is active, switch, back up, restore | Bindings themselves |
 | **Materials** | Engineering materials in the three trader grids (raw / manufactured / encoded), with grade, category, storage cap, and High Grade Emissions notes (faction + state); how many of each the active loadouts of all ships need, marked on the tiles, with the trades and sources in the drawer | Blueprints, a separate shopping list, nearest trader |
 | **Ships: Ships** | A card per owned ship (modules from the newest `Loadout` for that ship in journal history); a ship's detail (`#/engineering/<id>`) shows it as fitted, and any number of named loadouts that set blueprint / grade / experimental and swap or strip modules, with the ship's stats now and with the loadout done (jump range, shields, distributor, weapons, hull; Coriolis's calculations) with the difference, and one line on what the engineering costs. Loadouts are kept per ship, one of them active: Now lists what the active ones have left as quests, and Materials, Material traders, Faction states, Outfitting, Stored modules, Engineers and the arrival callouts mark what they need, worked out for all ships together (astromech-12xl); rolls per grade are an editable estimate | Building a ship from scratch (outfitting designer), Odyssey suit/weapon engineering |
@@ -217,8 +217,9 @@ voice is missing something (no push-to-talk, no speech models) the status bar na
 
 **First run (astromech-a652).** There is no setup wizard. The window opens on Now, and the setup cue in
 the status bar opens Settings, where push-to-talk, the kill switch, the speech models, the microphone and
-its calibration, Elite's folders, the keybindings check and the controllers each have their own row,
-marked with an orange "!" while voice needs them. The target is the same: a fresh install to a verified
+its calibration, Elite's folders, the keybindings check and the controllers each have their own row. The ones
+the cue counts, because voice can't work without them, are marked with an orange "!"; the kill switch and
+calibration say "(recommended)", and elsewhere a "!" marks only what is broken, such as a folder that isn't there. The target is the same: a fresh install to a verified
 "gear down" in under 5 minutes, which `scripts/onboarding_smoke.py` measures through Settings. *Why:* the
 wizard was a second copy of Settings, one step at a time, that every later change went back to.
 
@@ -265,7 +266,7 @@ listens.
 | View | Question it answers | Shape |
 |---|---|---|
 | **All keybinds** | "Where is X? What's on this key?" | The game's Controls list, improved |
-| **My controller** (opens first) | "What does every control on this stick do?" With an activity: "What do I need for exploring, trading, …? What am I missing?" | One sheet, every binding; an activity filter lights its actions and adds a "not bound yet" list |
+| **My controller** (Controls opens on it) | "What does every control on this stick do?" With an activity: "What do I need for exploring, trading, …? What am I missing?" | One sheet, every binding; an activity filter lights its actions and adds a "not bound yet" list |
 
 Why not one view? The list is the only view that covers everything (keyboard, every context,
 both slots), and it's never wrong, because it's the file. But you can only find what you

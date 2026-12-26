@@ -21,7 +21,7 @@ use astromech_keybinds::api::Api;
 use astromech_proto::{Clock, SystemClock};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -208,6 +208,9 @@ pub struct Folders {
 /// Everything the Engineering screen (and the lookups after it) reads from the journals,
 /// re-read when the journals change.
 pub struct JournalState {
+    /// Another number for each build in this process, so the window can ask whether the answers
+    /// made from this state could have changed (`engineering_revision`) instead of asking for them.
+    pub revision: u64,
     pub fleet: astromech_engineering::Fleet,
     /// When the next ship or module transfer under way lands: after that the fleet above is stale
     /// though no journal line was written (astromech-4irh).
@@ -236,9 +239,11 @@ pub(crate) fn suit_offers() -> Vec<astromech_engineering::search::SuitOffer<'sta
 
 impl JournalState {
     pub fn build(dir: &Path) -> Self {
+        static BUILDS: AtomicU64 = AtomicU64::new(0);
         let progress = astromech_engineering::engineers::builder_from_journal_dir(dir);
         let fleet = astromech_engineering::from_journal_dir_at(dir, &astromech_data::SystemClock);
         JournalState {
+            revision: BUILDS.fetch_add(1, Ordering::Relaxed) + 1,
             fleet: fleet.fleet,
             fleet_next_arrival: fleet.next_arrival,
             ledger: astromech_materials::replay_journal_dir(dir),
@@ -753,6 +758,7 @@ pub(crate) mod tests {
         w.append(JUMP);
         let b = w.state.engineering().unwrap();
         assert!(!Arc::ptr_eq(&a, &b));
+        assert_ne!(a.revision, b.revision);
         assert_eq!(b.here.as_ref().map(|h| h.system.as_str()), Some("Sol"));
     }
 

@@ -17583,14 +17583,14 @@
   },
   "hpt_basicmissilerack_fixed_large": {
    "group": "mr",
-   "name": "Exposing Missiles",
+   "name": "Seeker Missile Rack",
    "class": 3,
    "rating": "A",
    "mount": "Fixed"
   },
   "hpt_basicmissilerack_fixed_medium": {
    "group": "mr",
-   "name": "Lockdown Seeker Missile Rack",
+   "name": "Seeker Missile Rack",
    "class": 2,
    "rating": "B",
    "mount": "Fixed"
@@ -17604,7 +17604,7 @@
   },
   "hpt_beamlaser_fixed_huge": {
    "group": "bl",
-   "name": "Overloaded Beam Laser",
+   "name": "Beam Laser",
    "class": 4,
    "rating": "A",
    "mount": "Fixed"
@@ -17688,7 +17688,7 @@
   },
   "hpt_cannon_fixed_huge": {
    "group": "c",
-   "name": "Force Impact Cannon",
+   "name": "Cannon",
    "class": 4,
    "rating": "B",
    "mount": "Fixed"
@@ -17802,7 +17802,7 @@
   },
   "hpt_causticmissile_fixed_medium": {
    "group": "tbem",
-   "name": "High-Yield Enzyme Missile Rack",
+   "name": "Enzyme Missile Rack",
    "class": 2,
    "rating": "B",
    "mount": "Fixed"
@@ -18096,7 +18096,7 @@
   },
   "hpt_mining_abrblstr_fixed_small": {
    "group": "abl",
-   "name": "Far-Reaching Abrasion Blaster",
+   "name": "Abrasion Blaster",
    "class": 1,
    "rating": "D",
    "mount": "Fixed"
@@ -18159,7 +18159,7 @@
   },
   "hpt_mininglaser_fixed_small": {
    "group": "ml",
-   "name": "Long Range Mining Laser",
+   "name": "Mining Laser",
    "class": 1,
    "rating": "D",
    "mount": "Fixed"
@@ -18238,7 +18238,7 @@
   },
   "hpt_multicannon_fixed_medium": {
    "group": "mc",
-   "name": "Rapid Phase Multi-Cannon",
+   "name": "Multi-Cannon",
    "class": 2,
    "rating": "E",
    "mount": "Fixed"
@@ -18552,7 +18552,7 @@
   },
   "hpt_pulselaserburst_gimbal_medium": {
    "group": "ul",
-   "name": "Regenerative Burst Laser",
+   "name": "Burst Laser",
    "class": 2,
    "rating": "F",
    "mount": "Gimballed"
@@ -18587,7 +18587,7 @@
   },
   "hpt_railgun_fixed_medium": {
    "group": "rg",
-   "name": "Enduring Feedback Rail Gun",
+   "name": "Rail Gun",
    "class": 2,
    "rating": "B",
    "mount": "Fixed"
@@ -18666,7 +18666,7 @@
   },
   "hpt_slugshot_gimbal_large": {
    "group": "fc",
-   "name": "Double Screaming Fragment Cannon",
+   "name": "Fragment Cannon",
    "class": 3,
    "rating": "C",
    "mount": "Gimballed"
@@ -18680,7 +18680,7 @@
   },
   "hpt_slugshot_gimbal_small": {
    "group": "fc",
-   "name": "Double Screaming Fragment Cannon",
+   "name": "Fragment Cannon",
    "class": 1,
    "rating": "E",
    "mount": "Gimballed"
@@ -18822,13 +18822,13 @@
   },
   "int_cargorack_size5_class1": {
    "group": "cr",
-   "name": "Extended Cargo Rack",
+   "name": "Cargo Rack",
    "class": 5,
    "rating": "E"
   },
   "int_cargorack_size6_class1": {
    "group": "cr",
-   "name": "Extended Cargo Rack",
+   "name": "Cargo Rack",
    "class": 6,
    "rating": "E"
   },
@@ -18864,7 +18864,7 @@
   },
   "int_detailedsurfacescanner_tiny": {
    "group": "ss",
-   "name": "Long Range Detailed Surface Scanner",
+   "name": "Detailed Surface Scanner",
    "class": 1,
    "rating": "I"
   },
@@ -21378,7 +21378,7 @@
   },
   "int_modulereinforcement_size5_class2": {
    "group": "mrp",
-   "name": "Heavy Duty Module Reinforcement Package",
+   "name": "Module Reinforcement Package",
    "class": 5,
    "rating": "D"
   },
@@ -21552,7 +21552,7 @@
   },
   "int_powerdistributor_size3_class2": {
    "group": "pd",
-   "name": "Support Focused Power Distributor",
+   "name": "Power Distributor",
    "class": 3,
    "rating": "D"
   },
@@ -21570,7 +21570,7 @@
   },
   "int_powerdistributor_size3_class5": {
    "group": "pd",
-   "name": "Support Focused Power Distributor",
+   "name": "Power Distributor",
    "class": 3,
    "rating": "A"
   },
@@ -21582,7 +21582,7 @@
   },
   "int_powerdistributor_size4_class2": {
    "group": "pd",
-   "name": "Support Focused Power Distributor",
+   "name": "Power Distributor",
    "class": 4,
    "rating": "D"
   },
@@ -21600,7 +21600,7 @@
   },
   "int_powerdistributor_size4_class5": {
    "group": "pd",
-   "name": "Support Focused Power Distributor",
+   "name": "Power Distributor",
    "class": 4,
    "rating": "A"
   },
@@ -21630,7 +21630,7 @@
   },
   "int_powerdistributor_size5_class5": {
    "group": "pd",
-   "name": "Balanced Power Distributor",
+   "name": "Power Distributor",
    "class": 5,
    "rating": "A"
   },
@@ -21660,7 +21660,7 @@
   },
   "int_powerdistributor_size6_class5": {
    "group": "pd",
-   "name": "Support Focused Power Distributor",
+   "name": "Power Distributor",
    "class": 6,
    "rating": "A"
   },
