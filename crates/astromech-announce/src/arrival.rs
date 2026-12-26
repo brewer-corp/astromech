@@ -258,7 +258,8 @@ impl Rule for Arrival {
             JournalEvent::FsdJump { star_system, factions, population, system_address, from_carrier, .. } => {
                 let wanted = self.shopping.read().unwrap().needed(state);
                 let system = state.system_power.as_ref().filter(|_| !self.powerplay_spoken.load(Ordering::Relaxed));
-                let briefing = line(factions, *population, &wanted, system, state.powerplay.power.as_deref());
+                let briefing =
+                    line(factions, population.unwrap_or(0), &wanted, system, state.powerplay.power.as_deref());
                 let history = || Some((self.visits.get()?, state.commander.clone()?, (*system_address)?));
                 let been = (|| {
                     // Home again by carrier is not news.
