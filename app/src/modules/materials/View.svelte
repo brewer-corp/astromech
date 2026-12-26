@@ -22,7 +22,7 @@
   import SystemChip from "../../lib/ui/SystemChip.svelte";
   import Board from "../../lib/ui/layout/Board.svelte";
   import Tiles from "../../lib/ui/layout/Tiles.svelte";
-  import { tip } from "../../lib/ui/tip";
+  import { cutTip, tip } from "../../lib/ui/tip";
   import { CATEGORIES, loadOdyssey, type ItemLine, type OdysseyView } from "../../lib/odyssey";
 
   /** Between the raw-site links (a literal space at a tag edge would be trimmed). */
@@ -237,7 +237,7 @@
           <h3 class="section sec" class:current={footSel?.category === c.value}>{c.label}</h3>
           <Tiles label={c.label}>
             {#each c.items as i (i.id)}
-              <button class="cell" class:sel={footSel?.id === i.id} class:empty={heldOf(i) === 0} aria-label={`${i.name}, ${heldOf(i)} held`} onclick={() => pickFoot(i.id)}>
+              <button class="cell" class:sel={footSel?.id === i.id} class:empty={heldOf(i) === 0} aria-label={`${i.name}, ${heldOf(i)} held`} onclick={() => pickFoot(i.id)} {@attach cutTip(i.name, ".n")}>
                 <span class="type-value-xl q">{heldOf(i)}</span>
                 <span class="type-label n">{i.name}</span>
                 {#if i.mission}<span class="type-meta mark">{i.mission} mission</span>{/if}
@@ -253,7 +253,7 @@
         <Tiles label="Other materials">
           {#each inv.other as c (c.id)}
             <!-- Off-trader caps differ by material, so each tile's corner mark states its own. -->
-            <button class="cell" class:sel={selId === c.id} class:empty={c.count === 0} style:--track={track(c)} aria-label={said(c)} onclick={() => pick(c.id)}>
+            <button class="cell" class:sel={selId === c.id} class:empty={c.count === 0} style:--track={track(c)} aria-label={said(c)} onclick={() => pick(c.id)} {@attach cutTip(c.name, ".n")}>
               <span class="type-value-xl q">{c.count}</span>
               <span class="type-label n">{c.name}</span>
               <span class="type-meta mark">max {c.capacity}</span>
@@ -276,7 +276,7 @@
               {#if filtered && !wanted.has(c.id)}
                 <span class="gone"></span>
               {:else}
-                <button class="cell" class:sel={selId === c.id} class:empty={c.count === 0} class:short={w} style:--track={track(c)} aria-label={said(c)} onclick={() => pick(c.id)}>
+                <button class="cell" class:sel={selId === c.id} class:empty={c.count === 0} class:short={w} style:--track={track(c)} aria-label={said(c)} onclick={() => pick(c.id)} {@attach cutTip(c.name, ".n")}>
                   <span><span class="type-value-xl q">{c.count}</span>{#if w}<span class="type-value-l planned until">/ {w.until}</span>{:else if wanted.has(c.id)}<span class="type-label until">/ {wanted.get(c.id)!.until}</span>{/if}</span>
                   <span class="type-label n">{c.name}</span>
                   {#if w && overCap(w)}
@@ -398,7 +398,7 @@
      selected one, which the drawer explains, is Hull Raised with its count and name White. */
   .cell { position: relative; display: grid; grid-template-rows: auto 1fr; height: var(--tile); padding: var(--sp-2) var(--sp-3); text-align: left; background: linear-gradient(90deg, var(--track)) bottom / 100% 2px no-repeat, var(--bg); outline: 1px solid var(--line); outline-offset: -1px; }
   /* Two lines at most, up from the bottom edge, and a little past the padding on the right: at 875 px every
-     name but the longest (Exceptional Scrambled Emission Data) is whole, and the drawer has that one. */
+     name but the longest (Exceptional Scrambled Emission Data) is whole, and its Tip and the drawer have that one. */
   .n { align-self: end; color: var(--prose); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.2; margin-right: calc(-1 * var(--sp-2)); }
   .q { line-height: 1; }
   .mark { position: absolute; top: 0.625rem; right: var(--sp-3); }

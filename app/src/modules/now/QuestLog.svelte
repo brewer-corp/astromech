@@ -5,6 +5,7 @@
   // sources are the pages' they lead to. A line goes when the journal says it is done.
   import { useQuests } from "../../lib/activeQuests.svelte";
   import { jumps } from "../../lib/galaxy";
+  import { pageHash } from "../../lib/hashstate";
   import { questOf, type Quest } from "../../lib/quests";
   import { failedNote, followedNote, routeLeft, type FollowNote, type Waypoint } from "../../lib/route";
   import Button from "../../lib/ui/Button.svelte";
@@ -78,7 +79,7 @@
         <article class="framed quest" aria-label={quests.shipName(id)}>
           <div class="head">
             <span class="icon"><ShipIcon type={quests.ship(id)?.ship_type ?? ""} size={32} /></span>
-            <h4 class="type-name">{quests.shipName(id)}</h4>
+            <h4><a class="type-name name" href={pageHash(`engineering/${id}`, { build: build.id })}>{quests.shipName(id)}</a></h4>
             <span class="planned">{build.name}</span>
             {#if quest && left(quest)}<span class="type-label" {@attach tip(made(quest))}>{left(quest)} to do</span>{/if}
           </div>
@@ -137,6 +138,9 @@
   .detail { margin-left: var(--sp-2); }
   .mark { color: var(--accent); font-weight: 600; }
   .err { color: var(--alarm); }
+  .name { color: inherit; text-decoration: underline 1px var(--orange-mid); text-underline-offset: 3px; }
+  .name:hover { color: var(--orange-lit); }
+  .name:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
   .err b { font-weight: 600; }
   .link { color: var(--accent); text-decoration: underline 1px var(--orange-mid); text-underline-offset: 3px; white-space: nowrap; }
   .link:hover { color: var(--orange-lit); }

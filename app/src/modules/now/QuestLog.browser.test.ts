@@ -44,9 +44,8 @@ it("counts the lines it lists, and Fleet gives the same loadout the same lines",
   location.hash = "#/engineering/7?build=build-7";
   render(Fleet);
   await idle();
-  const cost = lines.filter((l) => /^(Collect|Trade|Visit|Unlock)/.test(l));
-  expect(cost).toHaveLength(4);
-  expect(screen.getByText(cost.join(" · "))).toBeTruthy();
+  expect(lines).toHaveLength(7);
+  expect(screen.getByText(lines.join(" · "))).toBeTruthy();
   location.hash = "";
 });
 

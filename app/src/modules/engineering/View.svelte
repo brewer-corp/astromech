@@ -17,7 +17,7 @@
   import { when } from "../../lib/logbook";
   import { useQuests } from "../../lib/activeQuests.svelte";
   import { hashParam, pageHash } from "../../lib/hashstate";
-  import { suppliesAlone, suppliesOf, toCraft } from "../../lib/quests";
+  import { questAlone, questOf, toCraft } from "../../lib/quests";
   import { moduleName } from "../../lib/moduleCatalog";
   import Board from "../../lib/ui/layout/Board.svelte";
   import Input from "../../lib/ui/Input.svelte";
@@ -117,13 +117,13 @@
   const unresolved = $derived([...new Set([...(stats?.unresolved ?? headline?.unresolved ?? []), ...(planned?.unresolved ?? [])])].map(named));
   const { quests, own } = useQuests();
   if (own) $effect(() => quests.start());
-  /** What the loadout on screen costs, null until the core has answered. The active one's is Now's own
-   * lines, worked out together with the other ships' active loadouts; any other counts alone. */
+  /** What the loadout on screen has left, null until the core has answered. The active one's is Now's
+   * quest, worked out together with the other ships' active loadouts; any other counts alone. */
   const cost = $derived.by(() => {
-    const r = sp.result;
-    if (!r) return null;
-    const needs = sp.build?.id === sp.activeId ? quests.needs(r.ship_id) : null;
-    const steps = needs && quests.combined ? suppliesOf(quests.combined, needs, quests.trip(r.ship_id)) : suppliesAlone(r, sp.trip);
+    const [r, b] = [sp.result, sp.build];
+    if (!r || !b) return null;
+    const needs = b.id === sp.activeId ? quests.needs(r.ship_id) : null;
+    const { steps } = needs && quests.combined ? questOf(quests.combined, needs, quests.trip(r.ship_id), b.id) : questAlone(r, sp.trip, b.id);
     if (steps.length) return steps.map((s) => s.text).join(" · ");
     return r.targets.some(toCraft) ? null : "Nothing to collect or craft";
   });

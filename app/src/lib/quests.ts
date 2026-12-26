@@ -93,7 +93,7 @@ export interface Purchase {
   want: ModuleWant | null;
 }
 
-export function purchases(ships: ShipNeeds[]): Purchase[] {
+export function purchases(ships: Pick<ShipNeeds, "ship_id" | "swaps">[]): Purchase[] {
   return ships.flatMap((s) => s.swaps.filter((x) => x.state === "buy").map((swap) => ({ ship: s.ship_id, swap, want: swap.item ? wantFor(swap.item) : null })));
 }
 
@@ -153,8 +153,7 @@ export interface Quest {
 const list = (xs: string[]): string => [...new Set(xs)].join(", ");
 const plural = (n: number, one: string): string => `${n} ${one}${n === 1 ? "" : "s"}`;
 
-/** The lines for what is collected, traded for and crafted: Now's, and Fleet's one line on a loadout's
- * cost, so that both count the same things in the same words. */
+/** The lines for what is collected, traded for and crafted. */
 function supplies(collect: FarmStep[], trades: Trade[], trip: Trip | null): Step[] {
   const steps: Step[] = [];
   if (collect.length) {
@@ -169,20 +168,25 @@ function supplies(collect: FarmStep[], trades: Trade[], trip: Trip | null): Step
   return steps;
 }
 
-/** An active loadout's, out of the answer for all of them: the core's own list of what this ship waits
- * for, where each count covers every ship that needs the material. */
-export const suppliesOf = (c: CombinedPlanResult, needs: ShipNeeds, trip: Trip | null): Step[] =>
-  supplies(
-    needs.shopping.flatMap((w) => c.farm.find((f) => f.id === w.id) ?? []),
-    c.trades.filter((t) => needs.materials.some(([id]) => id === t.get_id)),
-    trip,
+/** What one ship's active loadout has left: Now's quest, and Fleet's line on that loadout. The supplies
+ * come out of the answer for all the active ones, the core's own list of what this ship waits for,
+ * where each count covers every ship that needs the material. `trip` is null until the core has planned it. */
+export const questOf = (c: CombinedPlanResult, needs: ShipNeeds, trip: Trip | null, buildId: string): Quest =>
+  left(
+    needs,
+    supplies(
+      needs.shopping.flatMap((w) => c.farm.find((f) => f.id === w.id) ?? []),
+      c.trades.filter((t) => needs.materials.some(([id]) => id === t.get_id)),
+      trip,
+    ),
+    buildId,
   );
 
-/** A loadout's that isn't active, on its own. */
-export const suppliesAlone = (r: PlanResult, trip: Trip | null): Step[] => supplies(r.farm, r.trades, trip);
+/** What a loadout that isn't active has left, counted alone: the same lines. */
+export const questAlone = (r: PlanResult, trip: Trip | null, buildId: string): Quest => left({ ...r, swaps: r.swaps ?? [] }, supplies(r.farm, r.trades, trip), buildId);
 
-/** What one ship's active loadout has left. `trip` is null until the core has planned it. */
-export function questOf(c: CombinedPlanResult, needs: ShipNeeds, trip: Trip | null, buildId: string): Quest {
+/** The changes still to make to the ship, then the supplies. */
+function left(needs: Pick<ShipNeeds, "ship_id" | "swaps" | "targets">, needed: Step[], buildId: string): Quest {
   const swaps = needs.swaps.filter((s) => s.state !== "ignored");
   const of = (state: SwapStatus["state"]) => needs.swaps.filter((s) => s.state === state);
   const fleet = { href: pageHash(`engineering/${needs.ship_id}`, { build: buildId }), label: "Fleet" };
@@ -211,7 +215,7 @@ export function questOf(c: CombinedPlanResult, needs: ShipNeeds, trip: Trip | nu
   if (strip.length)
     steps.push({ id: "strip", text: strip.length === 1 ? `Empty ${strip[0]!.slot_name}` : `Empty ${strip.length} slots`, ...(strip.length > 1 && { detail: list(strip.map((s) => s.slot_name)) }), go: fleet });
 
-  steps.push(...suppliesOf(c, needs, trip));
+  steps.push(...needed);
 
   const done = swaps.filter((s) => s.state === "done").length + needs.targets.filter(crafted).length;
   const total = needs.swaps.length + needs.targets.length;

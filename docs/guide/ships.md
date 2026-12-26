@@ -143,8 +143,9 @@ one full grade recipe, and how many a grade takes depends on engineer rank and l
 1, 2, 3, 4 and 5 rolls for grades 1 to 5. Change them if your experience differs; **Reset to 1–5**
 returns to the default. Each loadout has its own.
 
-The steel-blue line under the figures sums up its engineering: how many materials to collect, how many to
-trade for, which engineers to visit, and the jobs no engineer you have unlocked can do. A material can be in both
+The steel-blue line under the figures sums up what is left to do: the modules to buy, fit from storage or
+take out, how many materials to collect, how many to trade for, which engineers to visit, and the jobs no
+engineer you have unlocked can do. A material can be in both
 counts: part of it collected, part traded for. For an active loadout they are the lines [Now](now.md#active-quests) lists,
 worked out together with your other active loadouts. One that isn't active counts alone, as if no other ship needed
 anything.

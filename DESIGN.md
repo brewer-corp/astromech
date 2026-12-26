@@ -1295,7 +1295,7 @@ is small and is ignored. One shared Tip (`app/src/lib/ui/tip.ts`, styled in `tok
 - **Where:** every icon button (its label is its Tip unless it says more), and anything whose
   explanation is not on screen: a value's conditions ("Full tank and full cargo"), a warning's
   detail, a short demand ("96 t demand, less than the 120 t you carry"), a station or star type
-  icon. Not on text that only repeats itself, such as a name cut short by an ellipsis.
+  icon. Not on text that only repeats itself, except a name while it is cut short (`cutTip`, on material tiles).
 - **Not for consent:** text that states what the commander agrees to by turning something on
   (what is sent, to whom, that the commander's name goes with it, as on Data sharing) stays
   printed beside the switch, readable before it is used, without hovering (astromech-gvy0).
@@ -1327,7 +1327,7 @@ no place of its own in a row ("Scoopable", "Permit", "Odyssey only"); a pad lett
 
 An 80 px tile in a 1 px Seam outline on Void. The count in Value XL, White, top left;
 the name below in Label, Prose Grey, on up to two lines. *Why:* on one line most names were cut at 875 px;
-on two only "Exceptional Scrambled Emission Data" is, and the drawer has it whole. The storage cap is the same for a whole grade, so it is
+on two only "Exceptional Scrambled Emission Data" is, and its Tip and the drawer have it whole. The storage cap is the same for a whole grade, so it is
 stated once in the column head ("Grade 1 · max 300"). A 2 px Mark Off track along the bottom
 edge fills Prose Grey with count / cap, Orange Lit at the cap. The top right corner holds at
 most one Meta mark.
@@ -1490,8 +1490,9 @@ edge. A bar at its top holds "Details" in Label and a close button (×); its con
 their own, with `pane` padding.
 
 - **It never covers the item it describes.** Where it would, the content slides left, only until the item
-  is clear of it, and back when it closes (`Split.svelte`; a page marks the item with `.sel`). An item
-  wider than what is left keeps its start in view. *Why:* at 875 px a tile in the last columns opened a
+  is clear of it, and back when it closes (`Split.svelte`; a page marks the item with `.sel`). Selecting
+  another item that is already clear moves nothing, so the next click lands where it was aimed; a new
+  window width or text size works it out afresh. An item wider than what is left keeps its start in view. *Why:* at 875 px a tile in the last columns opened a
   drawer on top of itself.
 - **It stands beside the content it describes.** Its open edge is one `2xl` to the right of the grid or
   list, so on a wide window the details are next to the tile that was pressed and the empty width is past
@@ -1536,7 +1537,7 @@ Label Grey at rest, Orange Mid on hover, Orange Lit when selected. Read-only row
 What the commander set out to do and has not finished, on Now (`now/QuestLog.svelte`): the route followed,
 and every ship's active loadout, the ship flown first.
 
-- **One framed panel a quest:** the ship's drawing and name, the loadout's name in Plan, how many lines it
+- **One framed panel a quest:** the ship's drawing and name, a link to the loadout, the loadout's name in Plan, how many lines it
   lists ("5 to do"), and a 2 px meter of the changes made, whose figures are in the count's Tip. Then one line an
   objective: what and how many in Body, which ones in Label, wrapped and never cut, and one action.
   *Why:* the head used to say "0 of 4" of the changes over five lines, which read as a wrong count.
