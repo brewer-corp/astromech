@@ -1,5 +1,5 @@
 /**
- * Window state across a core restart (astromech-l7pn): engineering plans, Odyssey suit picks,
+ * Window state across a core restart (astromech-l7pn): a ship's named loadouts, Odyssey suit picks,
  * the picked controller preset and the controller activity filter made in the window are saved
  * by the core (`<data_dir>/ui-state.json`) and still there after the core quits and starts
  * again on a brand-new ephemeral HTTP port (a new browser origin with empty localStorage).
@@ -18,18 +18,38 @@ function saved(page: Page, key: string) {
 }
 
 journey(
-  "engineering plans, Odyssey picks and the picked controller preset survive a core restart on a new HTTP port",
+  "named loadouts, Odyssey picks and the picked controller preset survive a core restart on a new HTTP port",
   { world: "journeys/window-state", persist: true },
   async (first) => {
     const port1 = first.httpPort;
+    const loadouts = "astromech.engineering.plan.7";
+    // The one plan a version before named loadouts kept for the ship: the active loadout now.
+    const thrusters = { slot: "MainEngines", blueprint: "Engine_Dirty", grade: 4, experimental: "special_engine_overloaded" };
+    await first.core.callWindow("set_window_state", { key: loadouts, value: JSON.stringify({ ship_id: 7, targets: [thrusters], rolls: [1, 2, 3, 4, 5] }) });
     await first.open("engineering/7");
 
-    // 1. Add a grade to the Krait's Thrusters engineering plan.
-    await first.page.getByRole("button", { name: /^Thrusters: / }).click();
-    const savePlan = saved(first.page, "astromech.engineering.plan.7");
-    await first.page.getByRole("button", { name: "Add to plan" }).click();
-    await savePlan;
-    await first.page.getByRole("img", { name: "Grade 3 of 5, grade 4 planned" }).waitFor();
+    // 1. Copy the Krait's old plan, swap a module in the copy, change its rolls and name it.
+    const { page } = first;
+    await page.getByRole("button", { name: "Upgrade Plan, active" }).click();
+    await page.getByRole("img", { name: "Grade 3 of 5, grade 4 planned" }).waitFor();
+    /** Do it, and wait until the core has saved the ship's loadouts. */
+    const edit = (what: () => Promise<unknown>) => Promise.all([saved(page, loadouts), what()]);
+    const option = async (name: string) => {
+      await page.getByRole("button", { name: "Loadout options" }).click();
+      await page.getByRole("menuitem", { name }).click();
+    };
+    await edit(() => option("Duplicate"));
+    await option("Rename");
+    await page.getByRole("textbox", { name: "Loadout name" }).fill("Smuggler");
+    await edit(() => page.getByRole("button", { name: "Save" }).click());
+    await page.getByRole("button", { name: /^Power plant: / }).click();
+    await page.getByRole("button", { name: "Swap module" }).click();
+    await edit(() => page.getByRole("button", { name: "6A Power Plant", exact: true }).click());
+    await page.getByRole("button", { name: "Rolls" }).click();
+    await edit(async () => {
+      await page.getByLabel("G5").fill("8");
+      await page.getByLabel("G5").blur();
+    });
 
     // 2. Add an Odyssey suit upgrade pick on the Suits page.
     await first.page.getByRole("button", { name: "Suits & Weapons", exact: true }).click();
@@ -60,9 +80,15 @@ journey(
     const second = await first.restart();
     assert.notEqual(second.httpPort, port1, "the restarted core must serve on a new HTTP port");
 
-    // 1. Engineering plan survived.
+    // 1. Both loadouts survived: the old plan still the active one, the copy with its swap and rolls.
     await second.open("engineering/7");
+    await second.page.getByRole("button", { name: "Upgrade Plan, active" }).waitFor();
+    await second.page.getByRole("button", { name: "Smuggler", exact: true }).click();
+    await second.page.getByRole("button", { name: "Set as active", pressed: false }).waitFor();
     await second.page.getByRole("img", { name: "Grade 3 of 5, grade 4 planned" }).waitFor();
+    await second.page.getByRole("button", { name: "Power plant: 6A Power Plant" }).waitFor();
+    await second.page.getByRole("button", { name: "Rolls" }).click();
+    assert.equal(await second.page.getByLabel("G5").inputValue(), "8");
 
     // 2. Odyssey suit pick survived.
     await second.page.getByRole("button", { name: "Suits & Weapons", exact: true }).click();

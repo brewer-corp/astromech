@@ -451,7 +451,9 @@ the drawer under revision 5's header. The frame, on the same page, with the draw
 [3840 x 2160](docs/design/revision-6/frame-3840x2160-after.png),
 [1100 x 700](docs/design/revision-6/frame-1100x700-after.png) and
 [875 x 971](docs/design/revision-6/frame-875x971-after.png); the ship selector,
-[frame-fleet-1920x1080-after.png](docs/design/revision-6/frame-fleet-1920x1080-after.png); and the
+[frame-fleet-1920x1080-after.png](docs/design/revision-6/frame-fleet-1920x1080-after.png); a ship as
+fitted, [1920 x 1080](docs/design/revision-6/ship-fitted-1920x1080-after.png), and in a loadout with a
+workshop open, [1920 x 1080](docs/design/revision-6/ship-loadout-1920x1080-after.png); and the
 route drawer, [route-drawer-1920x1080-after.png](docs/design/revision-6/route-drawer-1920x1080-after.png).
 
 The approved mockups of earlier revisions, at 2560 x 1440 unless named. They show the direction; where a capture
@@ -858,7 +860,7 @@ fails `nav.test.ts`.
 | Cluster | Domain | Pages |
 |---|---|---|
 | Live | NOW | Overview, Docked Station, Session, Mining Run |
-| Ships and gear | FLEET | the ships, each its Loadout and Plan; Stored Modules, Suits & Weapons |
+| Ships and gear | FLEET | the ships, each as fitted and in its named loadouts; Stored Modules, Suits & Weapons |
 | | ENGINEERING | Materials, Engineers; Material Traders, Raw Sites, Faction States |
 | Galaxy and operations | TRADE | Sell Commodity, Buy Commodity, Sell My Cargo, Trade Routes; Mining Hotspots, Colonisation |
 | | EXPLORATION | Current System, Biology |
@@ -936,8 +938,8 @@ Tip says what the page is for. It scrolls when its entries are taller than the w
 **Fleet's ship selector** is the first group: a row for every ship, the one being flown first, with
 its drawing, its name, and its type and where it is ("Flying" in Orange, the system it is stored in,
 "To Sol" while it is on its way). It has the sidebar's place on every Fleet page and scrolls on its own, so
-the pages under it stay in reach however many ships there are. Choosing a ship keeps the view that is open,
-Loadout or Plan. *Why:* the ships used to be a wrapping row of tiles over the loadout, which moved the
+the pages under it stay in reach however many ships there are. Choosing a ship opens it as fitted, or
+on what its active loadout costs when that view is open. *Why:* the ships used to be a wrapping row of tiles over the loadout, which moved the
 page down with every ship bought and was gone from Stored modules and Suits.
 
 ### Route drawer
@@ -1140,7 +1142,7 @@ cards, results, chips and summaries are never cells. Hull is the frame's, never 
 *Why:* in the game a lighter filled slot is something you set; the audit showed what happens
 when facts wear the same fill.
 
-A read-only card or tile that holds controls (a ship module card with its blueprint dropdowns)
+A read-only card or tile that holds controls (a ship module card with its [workshop](#ship-loadouts))
 is a Seam outline; only the controls inside it are cells. A read-only state on a card is shown
 by brightness or by [the list](#colours-that-carry-a-meaning) (an unlocked engineer's name in
 Options Grey, one you can work toward in Orange Mid, one not yet introduced in Grey Dim),
@@ -1168,7 +1170,8 @@ A page's few major blocks sit in the [framed panel](#surfaces-frame-cells-and-th
   Orange, the planned ones Plan Icon ([the list](#colours-that-carry-a-meaning)); 12 to 14 px in a
   row, its words ("Rank 3 of 5") as its accessible name. An offered grade is the mark's ring alone
   (`app/public/engineers/access-ring.svg`). One shared component, `Hexes.svelte`, draws every
-  state (astromech-7did); a page passes the counts (`n`, `plan` or `offers`), never colours.
+  state (astromech-7did); a page passes the counts (`n`, `plan` or `offers`), never colours. Where a
+  grade is chosen, the same row takes `onpick` and each hexagon is a button.
 - **Demand bars:** three bars rising left to right, 14 × 12 px, the lit ones in the demand's
   colour and the rest Mark Off, before the figure they qualify.
 
@@ -1248,7 +1251,7 @@ thing; the fill, the side and the word each say which it is.
 
 The window has no tab rows: the domains are the [top bar's](#top-bar), the pages the
 [sidebar's](#sidebar), and a page with more than one view offers them as a [Choice](#choice-segmented-and-filter-options)
-(a ship's Loadout and Plan, the Materials kinds). At most two levels lead to a page
+(a ship's Fitted and its loadouts, the Materials kinds). At most two levels lead to a page
 ([The Two Levels Rule](#named-rules-2)).
 
 ### Tip
@@ -1481,7 +1484,7 @@ price brightest). Controls keeps its "About this setting" column, which has some
 nothing selected.
 
 **Escape closes one layer.** One press closes the topmost open layer and nothing else. From the
-bottom up, layers are `page` (a finder's open filters, the inspector drawer), `frame` (the route
+bottom up, layers are `page` (a finder's open filters, the inspector drawer, a ship module's workshop), `frame` (the route
 drawer), `popover` (menus, pickers, Find or plot's list, panel and box over a narrow bar) and `dialog`; of two at
 the same height, the one opened later goes first. A new layer joins with
 `$effect(() => { if (open) return layer("page", close); })` from `app/src/lib/ui/layers.ts`, giving
@@ -1491,9 +1494,37 @@ an input, a search it clears) handles it on its own element and prevents the def
 closes. *Why:* each layer used to listen for itself, and the one that happened to listen first
 closed, so Escape in the filters closed the drawer (astromech-r7l5).
 
-A row that opens a drawer (Ships Loadout and Plan, Stored modules, Suits, System, and Places
+A row that opens a drawer (a loadout's shopping list, Stored modules, Suits, System, and Places
 finders inside List with detail) carries a quiet 12 px right-pointing chevron at its trailing end:
 Label Grey at rest, Orange Mid on hover, Orange Lit when selected. Read-only rows carry none.
+
+### Ship loadouts
+
+A ship is shown as **Fitted**, what the journal says it has, or as one of its named loadouts, chosen in
+one Choice over the page (`engineering/View.svelte`). The active loadout has a check in the Choice.
+
+- **Fitted can't be changed.** Its module cards have no button, no chevron and no hover. *Why:* the plan
+  used to be drawn over the fitted ship, so the commander could not tell what the ship had now.
+- **A module card** is two lines in a Seam outline: class and rating, name and mount; then the grade as
+  hexagons, the blueprint and experimental, and the roll's quality at the end. The outline is dashed where
+  the slot is empty. In a loadout the card has a down-pointing chevron, and one the loadout changes takes
+  Plan Soft and Plan Border, with only the changed words in Plan italics and "Buy", "Stored" or "Strip"
+  at the end of a swap.
+- **The workshop** opens inside its card, one at a time: a Choice of Engineering and Swap module, then
+  FIND TO BUY and RESET SLOT when there is something to buy or reset. It is one Escape layer at `page`.
+  What the loadout has chosen in it is steel-blue, and stays so under the pointer; an orange check marks
+  what is fitted. It never uses a dropdown. A size the ship calculations have no figures for is shown
+  disabled, with the reason in its Tip.
+- **The card shows what the core works with.** A swap the core refuses leaves the fitted module on the
+  card, a stored copy that is gone shows as a plain one to buy, and the reason is under the card's lines
+  after an orange "!". *Why:* the figures and the cost on the page are the core's, so a card that showed
+  something else contradicted them.
+- **Set as active** is a Seam Lit outline, never a filled button; its check and word are Orange Lit while
+  on. *Why:* it says which loadout the arrival callouts listen for, which is a state and not the page's
+  next step.
+- **The figures** are one framed panel: jump range, shields, top speed and power, then the full
+  comparison three blocks across when opened. A figure the loadout changes is in Plan with its change
+  beside it; the rest stay White. What the figures leave out is named in the panel, never only in a Tip.
 
 ### States
 

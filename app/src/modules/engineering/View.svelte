@@ -1,24 +1,31 @@
 <script lang="ts">
-  // Ships > Ships: one ship of the fleet. Its head (name, where it is, the builder links and four
-  // hero values), then its Loadout (the fitted modules in the game's outfitting groups, a selected
-  // module in the drawer) or its Plan (what the build plan costs). The sidebar's ship selector
-  // (lib/ui/NavSidebar.svelte) picks the ship. The link is #/engineering/<id>, or #/engineering/<id>/plan for the Plan.
+  // Fleet > a ship: its head (name, where it is, the builder links), then the ship as fitted or one
+  // of its named loadouts, with its figures and its modules. Fitted is what the journal says and can't
+  // be changed; a loadout is where the commander tries engineering and swaps, and the active one is
+  // what the core's arrival callouts listen for. The sidebar's ship selector (lib/ui/NavSidebar.svelte)
+  // picks the ship. The link is #/engineering/<id>, with ?build=<loadout> for a loadout, and /plan
+  // before it for what the loadout costs (with none named, the active one's).
   import { tip } from "../../lib/ui/tip";
   import Button from "../../lib/ui/Button.svelte";
   import Choice from "../../lib/ui/Choice.svelte";
   import Glyph from "../../lib/ui/Glyph.svelte";
   import { failure, pollFailure } from "../../lib/ui/errors";
   import Stale from "../../lib/ui/Stale.svelte";
-  import { DEFAULT_ROLLS, loadFleet, loadHeadlines, shipStats, type Compared, type Fitted, type Fleet, type Headline, type Ship } from "../../lib/engineering";
+  import { DEFAULT_ROLLS, loadFleet, loadHeadlines, shipStats, type Compared, type Fleet, type Headline, type Ship, type ShipStats, type Build as Saved } from "../../lib/engineering";
   import { openUrl } from "../../lib/core";
   import { when } from "../../lib/logbook";
-  import ListDetail from "../../lib/ui/layout/ListDetail.svelte";
+  import { hashParam, pageHash } from "../../lib/hashstate";
+  import { moduleName } from "../../lib/moduleCatalog";
+  import Board from "../../lib/ui/layout/Board.svelte";
+  import Input from "../../lib/ui/Input.svelte";
+  import Menu from "../../lib/ui/Menu.svelte";
+  import Meter from "../../lib/ui/Meter.svelte";
   import ShipIcon from "../../lib/ui/ShipIcon.svelte";
   import SystemChip from "../../lib/ui/SystemChip.svelte";
   import ExtLinks from "../../lib/ui/ExtLinks.svelte";
   import Build from "./Build.svelte";
   import Loadout from "./Loadout.svelte";
-  import ModulePanel from "./ModulePanel.svelte";
+  import Stats from "./Stats.svelte";
   import { ShipPlan } from "./plan.svelte";
 
   let fleet = $state<Fleet | null>(null);
@@ -26,17 +33,26 @@
   let headlinesErr = $state<string | null>(null);
   let fleetErr = $state<string | null>(null);
   let linkErr = $state<string | null>(null);
+  /** The ship as fitted, and with the loadout on screen done. */
   let compared = $state<Compared | null>(null);
   let statsNote = $state<string | null>(null);
+  let planned = $state<ShipStats | null>(null);
+  let plannedNote = $state<string | null>(null);
   let statsSeq = 0;
-  /** The selected module's slot, on the Loadout. */
-  let selSlot = $state<string | null>(null);
+  let plannedSeq = 0;
+  /** The slot whose workshop is open. */
+  let openSlot = $state<string | null>(null);
+  let showStats = $state(false);
+  let showRolls = $state(false);
+  /** The new name being typed; null while not renaming. */
+  let naming = $state<string | null>(null);
+  /** The loadout just deleted, with the way to bring it back. */
+  let deleted = $state<{ name: string; undo: () => void } | null>(null);
 
   const readHash = () => {
-    const m = /^#\/engineering(?:\/(-?\d+)(?:\/(plan))?)?$/.exec(location.hash);
-    return { id: m?.[1] ? Number(m[1]) : null, view: (m?.[2] === "plan" ? "plan" : "loadout") as View };
+    const m = /^#\/engineering(?:\/(-?\d+)(\/plan)?)?(?:\?|$)/.exec(location.hash);
+    return { id: m?.[1] ? Number(m[1]) : null, plan: !!m?.[2], build: hashParam("build") };
   };
-  type View = "loadout" | "plan";
   let want = $state(readHash());
 
   $effect(() => {
@@ -84,25 +100,36 @@
     if (!ships.length) return undefined;
     return ships.find((s) => s.id === want.id) ?? ships.find((s) => s.current) ?? ships[0];
   });
-  /** The current ship first, then the fleet in the journal's order. */
-  const view = $derived(want.view);
-  const VIEWS: { value: View; label: string }[] = [
-    { value: "loadout", label: "Loadout" },
-    { value: "plan", label: "Plan" },
-  ];
-  const sp = new ShipPlan(() => fleet, () => ship?.id);
+  const sp: ShipPlan = new ShipPlan(() => fleet, () => ship?.id, () => want.build ?? (want.plan ? (sp.activeId ?? sp.builds[0]?.id ?? null) : null));
+  /** What a loadout costs, in place of its modules. */
+  const costs = $derived(want.plan && sp.build !== null);
   const stats = $derived(compared && "current" in compared ? compared.current : null);
   const unknownHull = $derived(compared && "unknown_hull" in compared ? compared.unknown_hull : null);
   const headline = $derived(ship ? headlines[ship.id] : undefined);
-  const unresolved = $derived(stats?.unresolved ?? headline?.unresolved ?? []);
-  const selected = $derived(ship?.modules.find((m) => m.slot === selSlot));
+  /** Everything the figures leave out, by slot and name. */
+  const unresolved = $derived([...new Set([...(stats?.unresolved ?? headline?.unresolved ?? []), ...(planned?.unresolved ?? [])])].map(named));
+  const short = $derived(sp.result?.materials.filter((m) => m.short > 0).length ?? 0);
 
-  // A new ship starts with nothing selected.
+  /** The stats' "MainEngines: int_engine_size9_class9" in the ship's own words. */
+  function named(line: string): string {
+    const [, slot = "", what = line] = /^(\w+): (.+)$/.exec(line) ?? [];
+    const at = ship?.slots.find((s) => s.slot === slot)?.slot_name ?? slot;
+    return at ? `${at}: ${moduleName(what)}` : what;
+  }
+
+  // Another ship or loadout starts with every workshop shut.
+  let last = "";
+  $effect.pre(() => {
+    const now = `${ship?.id} ${sp.build?.id}`;
+    if (now === last) return;
+    last = now;
+    openSlot = null;
+    naming = null;
+  });
   let lastShip: number | undefined;
   $effect.pre(() => {
-    const id = ship?.id;
-    if (id !== lastShip) selSlot = null;
-    lastShip = id;
+    if (ship?.id !== lastShip) deleted = null;
+    lastShip = ship?.id;
   });
 
   // The hero values: the ship as fitted, on its own request so a plan the stats can't work out
@@ -128,8 +155,49 @@
       });
   });
 
-  function href(id: number, next: View = view) {
-    return next === "plan" ? `#/engineering/${id}/plan` : `#/engineering/${id}`;
+  // The loadout's own figures, once it changes something.
+  $effect(() => {
+    const plan = sp.plan;
+    void fleet;
+    const mine = ++plannedSeq;
+    if (!plan || !(plan.targets.length || plan.swaps?.length)) {
+      planned = null;
+      plannedNote = null;
+      return;
+    }
+    shipStats(plan)
+      .then((r) => {
+        if (mine !== plannedSeq) return;
+        planned = "planned" in r ? r.planned : null;
+        plannedNote = null;
+      })
+      .catch((e: unknown) => {
+        if (mine !== plannedSeq) return;
+        planned = null;
+        plannedNote = String(e);
+      });
+  });
+
+  function show(build: string | null, plan = false) {
+    if (ship) location.hash = pageHash(`engineering/${ship.id}${plan ? "/plan" : ""}`, { build });
+  }
+
+  function add(from?: Saved) {
+    deleted = null;
+    show(sp.create(from));
+  }
+
+  function rename(to: string | null) {
+    if (to !== null && sp.build) sp.rename(sp.build.id, to);
+    naming = null;
+  }
+
+  function remove() {
+    const b = sp.build;
+    if (!b) return;
+    const restore = sp.remove(b.id);
+    deleted = { name: b.name, undo: () => (restore(), (deleted = null), show(b.id)) };
+    show(null);
   }
 
   function cr(n: number | null): string {
@@ -151,40 +219,55 @@
     return what;
   }
 
-  type Hero = { label: string; value: string; unit: string; why: string };
-  const heroes = $derived.by((): Hero[] => {
-    const jump = stats?.jump?.max ?? headline?.jump ?? null;
-    const shield = stats ? (stats.shield?.strength ?? null) : (headline?.shield ?? null);
-    const power = stats?.power;
+  interface Gauge {
+    label: string;
+    now: number | null;
+    /** With the loadout done, where it has been worked out. */
+    then: number | null;
+    digits: number;
+    unit: string;
+    why: string;
+  }
+  const gauges = $derived.by((): Gauge[] => {
+    const s = planned ?? stats;
     return [
       {
         label: "Jump range",
-        value: jump == null ? "–" : jump.toFixed(1),
+        now: stats?.jump?.max ?? headline?.jump ?? null,
+        then: planned?.jump?.max ?? null,
+        digits: 1,
         unit: "ly",
-        why: jump == null
-          ? missing("No frame shift drive, or it is switched off.")
-          : `With one jump's fuel and no cargo${stats?.jump ? `; ${stats.jump.unladen.toFixed(2)} ly on a full tank, ${stats.jump.laden.toFixed(2)} ly laden` : ""}.`,
+        why: s?.jump ? `With one jump's fuel and no cargo; ${s.jump.unladen.toFixed(2)} ly on a full tank, ${s.jump.laden.toFixed(2)} ly laden.` : headline?.jump != null ? "With one jump's fuel and no cargo." : missing("No frame shift drive, or it is switched off."),
       },
       {
         label: "Shields",
-        value: shield == null ? "–" : shield.toFixed(0),
+        now: stats ? (stats.shield?.strength ?? null) : (headline?.shield ?? null),
+        then: planned?.shield?.strength ?? null,
+        digits: 0,
         unit: "MJ",
-        why: shield == null ? missing("No shield generator.") : "Shield strength with the boosters fitted.",
+        why: (s ? s.shield?.strength : headline?.shield) == null ? missing("No shield generator.") : "Shield strength with the boosters fitted.",
       },
       {
         label: "Top speed",
-        value: stats?.speed == null ? "–" : stats.speed.toFixed(0),
+        now: stats?.speed ?? null,
+        then: planned?.speed ?? null,
+        digits: 0,
         unit: "m/s",
-        why: stats?.speed == null ? missing("The ship can't thrust: its thrusters are missing or switched off.") : `With four pips to engines${stats.boost == null ? "" : `; ${stats.boost.toFixed(0)} m/s boosting`}.`,
-      },
-      {
-        label: "Power used",
-        value: power ? power.deployed.toFixed(1) : "–",
-        unit: power ? `of ${power.generation.toFixed(1)} MW` : "MW",
-        why: power ? `With hardpoints deployed; ${power.retracted.toFixed(1)} MW retracted.` : missing(""),
+        why: s?.speed == null ? missing("The ship can't thrust: its thrusters are missing or switched off.") : `With four pips to engines${s.boost == null ? "" : `; ${s.boost.toFixed(0)} m/s boosting`}.`,
       },
     ];
   });
+  const power = $derived((planned ?? stats)?.power ?? null);
+  const over = $derived(power ? Math.max(0, power.deployed - power.generation) : 0);
+
+  const figure = (v: number | null, digits: number) => (v === null ? "–" : v.toFixed(digits));
+  /** The change a loadout makes, as "+8.3"; "" when it makes none at the shown precision. */
+  function change(g: Gauge): string {
+    if (!planned || figure(g.now, g.digits) === figure(g.then, g.digits)) return "";
+    if (g.now === null || g.then === null) return "";
+    const d = Number(g.then.toFixed(g.digits)) - Number(g.now.toFixed(g.digits));
+    return `${d > 0 ? "+" : "-"}${Math.abs(d).toFixed(g.digits)}`;
+  }
 
   async function open(url: string) {
     linkErr = null;
@@ -195,9 +278,6 @@
     }
   }
 
-  function select(m: Fitted) {
-    selSlot = selSlot === m.slot ? null : m.slot;
-  }
 </script>
 
 {#if !fleet}
@@ -208,7 +288,6 @@
 {:else}
   {@const p = progress(ship)}
   <div class="page">
-    <Choice label="Ship" options={VIEWS} value={view} onchange={(v) => (location.hash = href(ship.id, v))} />
     <div class="head">
       <ShipIcon type={ship.ship_type} size={72} />
       <div class="who">
@@ -251,49 +330,127 @@
     <Stale error={fleetErr} />
 
     {#if ship.loadout_ts}
-      <div class="heroes">
-        <!-- A row of equal facts in Value L, never the page's main value (astromech-ng71): with a module
-             selected that is the panel's planned grade; with none, the ship's name. -->
-        {#each heroes as h (h.label)}
-          <div class="hero" {@attach tip(h.why)}>
-            <span class="type-label">{h.label}</span>
-            <span><span class="type-value-l">{h.value}</span><span class="type-unit">{h.unit}</span></span>
-          </div>
-        {/each}
-        <div class="notes">
-          {#if unknownHull}
-            <p class="type-label" {@attach tip(`Hull: ${unknownHull}`)}><b class="mark">!</b> Incomplete: this hull is not in the ship data</p>
-          {:else if unresolved.length}
-            <p class="type-label" {@attach tip(unresolved.join("\n"))}>
-              <b class="mark">!</b> Incomplete: {unresolved.length} {unresolved.length === 1 ? "item is not" : "items are not"} in the ship data
-            </p>
-          {:else if statsNote && !stats && view !== "plan"}
-            <p class="type-label">{statsNote}</p>
-          {/if}
-          {#if headlinesErr}<p class="type-label"><b class="mark">!</b> {headlinesErr}</p>{/if}
-        </div>
+      {@const b = sp.build}
+      <div class="bar">
+        <Choice
+          label="Loadout"
+          options={[{ value: "", label: "Fitted" }, ...sp.builds.map((x) => ({ value: x.id, label: x.name, ...(x.id === sp.activeId && { mark: "check" as const, ariaLabel: `${x.name}, active` }) }))]}
+          value={b?.id ?? ""}
+          onchange={(id) => show(id || null, want.plan && !!id)}
+        />
+        <Button onclick={() => add()}>+ New loadout</Button>
+        {#if b && naming !== null}
+          <form
+            class="own"
+            onsubmit={(e) => {
+              e.preventDefault();
+              rename(naming);
+            }}
+          >
+            <Input
+              bind:value={naming}
+              aria-label="Loadout name"
+              maxlength={40}
+              {@attach (el: HTMLInputElement) => el.select()}
+              onkeydown={(e) => {
+                if (e.key !== "Escape") return;
+                e.preventDefault();
+                rename(null);
+              }}
+            />
+            <Button type="submit">Save</Button>
+          </form>
+        {:else if b}
+          <span class="own">
+            <button type="button" class="type-cell active" class:lit={b.id === sp.activeId} aria-label="Set as active" aria-pressed={b.id === sp.activeId} {@attach tip(b.id === sp.activeId ? "Arrival callouts name the materials it still needs. Press to stop." : "Hear on arrival when a system has materials it still needs")} onclick={() => sp.setActive(b.id === sp.activeId ? null : b.id)}
+              >{#if b.id === sp.activeId}<Glyph name="check" size={12} />Active{:else}Set as active{/if}</button
+            >
+            <Button aria-expanded={showRolls} onclick={() => (showRolls = !showRolls)}>Rolls <span class="turn" class:up={showRolls}><Glyph name="chevron" size={12} /></span></Button>
+            <Menu
+              label="Loadout options"
+              items={[
+                { label: "Rename", onselect: () => (naming = b.name) },
+                { label: "Duplicate", onselect: () => add(b) },
+                { label: "Delete", onselect: remove },
+              ]}
+            />
+          </span>
+        {/if}
       </div>
+      {#if deleted}<p class="type-label gone" role="status">Deleted {deleted.name}. <Button onclick={deleted.undo}>Undo</Button></p>{/if}
+      {#if b && showRolls}
+        <div class="rolls" role="group" aria-label="Rolls per grade">
+          <span class="type-label" {@attach tip("Each roll costs one full grade recipe; how many a grade takes depends on engineer rank and luck. A grade must be finished before the next opens, and a different blueprint starts again at grade 1.")}>Rolls per grade</span>
+          {#each b.rolls as n, i (i)}
+            <label class="type-label">G{i + 1} <Input short type="number" min="1" max="20" value={n} onchange={(e) => sp.setRolls(i, Number(e.currentTarget.value))} /></label>
+          {/each}
+          {#if b.rolls.join() !== DEFAULT_ROLLS.join()}<Button onclick={() => sp.resetRolls()}>Reset to 1–5</Button>{/if}
+        </div>
+      {/if}
+
+      <section class="framed card" aria-label="Ship stats">
+        <div class="gauges">
+          {#each gauges as g (g.label)}
+            {@const by = change(g)}
+            {@const differs = !!planned && figure(g.now, g.digits) !== figure(g.then, g.digits)}
+            <div class="gauge" {@attach tip(g.why)}>
+              <span class="type-label">{g.label}</span>
+              <span><span class="type-value-l" class:planned={differs}>{figure(planned ? g.then : g.now, g.digits)}</span><span class="type-unit">{g.unit}</span>{#if by}<span class="type-label planned by">{by}</span>{/if}</span>
+            </div>
+          {/each}
+          <div class="gauge power" {@attach tip(power ? `Hardpoints deployed; ${power.retracted.toFixed(1)} MW retracted.` : missing(""))}>
+            <span class="type-label">Power used</span>
+            <span
+              >{#if over}<b class="mark">!</b>&nbsp;{/if}<span class="type-value-l" class:planned={!!planned && !!stats && (planned.power.deployed.toFixed(1) !== stats.power.deployed.toFixed(1) || planned.power.generation.toFixed(1) !== stats.power.generation.toFixed(1))}>{power ? power.deployed.toFixed(1) : "–"}</span><span class="type-unit">{power ? `of ${power.generation.toFixed(1)} MW` : "MW"}</span></span
+            >
+            {#if power}
+              {#each [power.retracted, power.deployed] as used, i (i)}<span class="notched"><Meter thin value={power.generation > 0 ? used / power.generation : 1} /></span>{/each}
+            {/if}
+          </div>
+        </div>
+
+        {#if unknownHull}
+          <p class="type-label" {@attach tip(`Hull: ${unknownHull}`)}><b class="mark">!</b> Incomplete: this hull is not in the ship data</p>
+        {:else if unresolved.length}
+          <p class="type-label" {@attach tip(unresolved.length > 3 ? unresolved.join("\n") : null)}>
+            <b class="mark">!</b> Incomplete, left out of these figures: {unresolved.slice(0, 3).join(", ")}{unresolved.length > 3 ? ` and ${unresolved.length - 3} more` : ""}
+          </p>
+        {/if}
+        {#if statsNote && !stats}<p class="type-label">{statsNote}</p>{/if}
+        {#if plannedNote}<p class="type-label"><b class="mark">!</b> These are the figures as fitted. {plannedNote}</p>{/if}
+        {#if headlinesErr}<p class="type-label"><b class="mark">!</b> {headlinesErr}</p>{/if}
+
+        {#if stats}
+          {#if showStats}<Stats type={ship.ship_type} now={stats} {planned} />{/if}
+          <div class="foot"><Button aria-expanded={showStats} onclick={() => (showStats = !showStats)}>{planned ? "Compare with fitted" : "Full ship specs"} <span class="turn" class:up={showStats}><Glyph name="chevron" size={12} /></span></Button></div>
+        {/if}
+      </section>
+
+      {#if b}
+        <div class="views">
+          <Choice label="View" options={[{ value: "modules", label: "Modules" }, { value: "plan", label: "Materials and trip" }]} value={costs ? "plan" : "modules"} onchange={(v) => show(b.id, v === "plan")} />
+          {#if short}<span class="planned">{short} {short === 1 ? "material" : "materials"} short</span>{/if}
+        </div>
+      {/if}
     {/if}
   </div>
 
   {#if !ship.loadout_ts}
     <p class="type-body state">The journal has no loadout for this ship, so its modules are unknown: it has not been flown since your oldest journal file.</p>
-  {:else if view === "plan"}
-    <Build {fleet} {ship} {sp} />
+  {:else if costs}
+    <Build {ship} {sp} />
   {:else}
-    <ListDetail panel={selected ? modulePanel : null} selected={selSlot} onclose={() => (selSlot = null)}>
-      <Loadout {fleet} {ship} {sp} selected={selSlot} onselect={select} />
-    </ListDetail>
+    <Board><Loadout {fleet} {ship} {sp} open={openSlot} onopen={(slot) => (openSlot = slot)} /></Board>
   {/if}
 {/if}
 
-{#snippet modulePanel()}
-  {#if selected && fleet}<ModulePanel {fleet} m={selected} {sp} />{/if}
-{/snippet}
-
 <style>
   .state { margin: 0; padding: var(--sp-6) 0; }
-  .page { display: flex; flex-direction: column; align-items: start; gap: var(--sp-4); padding-top: var(--sp-6); }
+  .page { display: grid; grid-template-columns: minmax(0, 40rem); justify-items: start; gap: var(--sp-4); padding-top: var(--sp-6); }
+  /* As wide as the module cards under it (Loadout.svelte's two columns). */
+  @container win (min-width: 64rem) {
+    .page { grid-template-columns: minmax(0, calc(80rem + var(--sp-12))); }
+  }
   /* The head is as wide as what it holds: the builder links sit right after the ship's name and its
      line, never at the far edge of a wide page (The Next To It Rule). */
   .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-6); }
@@ -308,8 +465,27 @@
   .err { margin: 0; color: var(--alarm); }
   .err b { font-weight: 600; }
   .mark { color: var(--accent); font-weight: 600; }
-  .heroes { display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-4) var(--sp-8); }
-  .hero { display: flex; flex-direction: column; gap: var(--sp-2); }
-  .notes { display: flex; flex-direction: column; gap: var(--sp-1); align-self: end; }
-  .notes p { margin: 0; }
+  .bar, .own, .rolls, .views { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
+  .views { margin-top: var(--sp-2); }
+  .gone { display: flex; align-items: center; gap: var(--sp-1); margin: 0; }
+  /* A quiet outline, never a fill: tracking a loadout is a state, not the page's next step. */
+  .active { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-1); height: var(--row); padding: 0 var(--sp-3); border: 1px solid var(--line-hi); background: var(--panel-bg); color: var(--options-grey); }
+  .active:hover { background: var(--panel-bg-hi); color: var(--text-hi); }
+  .active:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+  .active.lit { color: var(--orange-lit); }
+  .turn { display: inline-flex; }
+  .turn.up { transform: rotate(180deg); }
+  .rolls label { display: inline-flex; align-items: center; gap: var(--sp-1); }
+  .card { display: flex; flex-direction: column; gap: var(--sp-4); justify-self: stretch; }
+  .card p { margin: 0; }
+  .gauges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4) var(--sp-8); }
+  @container win (min-width: 48rem) {
+    .gauges { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr); }
+  }
+  .gauge { display: flex; flex-direction: column; gap: var(--sp-2); }
+  .by { margin-left: var(--sp-2); }
+  /* A tick at every tenth of what the power plant gives, cut out of the bar. */
+  .notched { position: relative; }
+  .notched::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), var(--bg) calc(10% - 1px) 10%); }
+  .foot { display: flex; margin: 0 calc(-1 * var(--sp-2)); }
 </style>

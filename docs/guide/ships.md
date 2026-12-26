@@ -1,6 +1,6 @@
 # Ships
 
-**Fleet** is your fleet at a glance, with a build planner for any ship. It reads
+**Fleet** is your fleet at a glance, with as many planned loadouts for each ship as you want. It reads
 your journal, so it knows every ship you own and the modules last saved for each.
 
 **What it needs:** the journal, with the ship flown at least once since your oldest journal
@@ -23,17 +23,13 @@ ship's name, then its type, ID, how many of its engineerable modules are enginee
 station's link when it is known, or in transit to a system), its **value** and its **rebuy**.
 Four figures follow: **Jump range** (one jump's fuel, no cargo), **Shields**, **Top speed** and
 **Power used** of what the power plant gives. Hover a figure for what it counts, or for why it
-shows "–". "Incomplete", with a tooltip, lists items that are not in astromech's ship data and
-were left out.
+shows "–". "Incomplete" names items that are not in astromech's ship data and
+were left out. **Full ship specs** opens [the rest of the figures](#ship-stats).
 
-Choose what to show under the head:
-
-- **Loadout**: the ship's modules, as in the game's outfitting.
-- **Plan**: what the ship's build plan costs (see [Build planner](#build-planner)).
+Above the figures, choose **Fitted** or one of the ship's [loadouts](#loadouts).
 
 The sidebar lists every ship you own, the one you are flying first, with a cartoon of the
-hull, its type and where it is ("Flying" for the ship you are flying). Click one to switch; it stays on
-**Loadout** or **Plan**. In a narrow window the ships are a dropdown at the top of the page. Ship
+hull, its type and where it is ("Flying" for the ship you are flying). Click one to switch. In a narrow window the ships are a dropdown at the top of the page. Ship
 drawings are CMDR Qohen Leth's cartoon vectors, credited in NOTICE.md.
 
 ## Stored modules
@@ -91,45 +87,67 @@ says its modules are unknown. The head can open the loadout in **Coriolis** or *
 browser. If you engineered a module since the game last saved the loadout, the link would show the
 old build, so astromech says to re-dock or relog to refresh it.
 
-### Loadout
+### Fitted
 
-The **Loadout** lists every fitted module under **Hardpoints**, **Utility**, **Core** and
-**Optional**, as the game's outfitting does (military slots are with Optional). Fixed and cosmetic
-slots, such as the planetary approach suite, are left out. Each row gives the module's class and
-rating ("5A"), its name, its grade as engineer hexagons, and its blueprint and experimental. Fitted
-grades are orange; the grades your plan adds follow in steel-blue.
+**Fitted** is what the journal says the ship has, and nothing on it can be changed. Modules are under
+**Hardpoints**, **Utility**, **Core** and **Optional**, as in the game's outfitting (military slots are
+with Optional). Fixed and cosmetic slots, such as the planetary approach suite, are left out. Each card
+gives the module's class and rating ("5A"), its name and mount, its grade as orange engineer hexagons,
+its blueprint and experimental, and how far the last grade is rolled ("80%"). A slot you emptied shows
+as **Empty**, as long as the journal has once shown something in it.
 
-Click a module to see it in the drawer:
+### Loadouts
 
-- what it has now, and the plan's target for it if there is one: the planned grade, the rolls
-  still to do at each grade, each material it needs against what you hold (a "!" marks one the
-  plan is short of), and the engineers who apply its top grade;
-- the plan's **blueprint**, **grade** and **experimental** for it. "No change" takes the module out
-  of the plan. A different blueprint starts again at grade 1, and a grade must be finished before
-  the next one opens;
-- **Add to plan**: plans one grade up on its blueprint (or on the blueprint already planned). For
-  a module not engineered yet, it opens the blueprint choice;
-- **Engineers**: opens [Engineers](engineering.md#engineers) searched for that kind of module.
+A loadout is a named set of changes to a ship: engineering to do and modules to swap. Trying things
+in one never changes Fitted or your other loadouts. **+ New loadout** makes an empty one. The **...**
+menu renames, duplicates or deletes the one on screen; after a delete, **Undo** brings it back.
 
-### Build planner
+**Set as active** picks the loadout you are working on. Its missing materials feed the
+[arrival briefing](callouts.md#arrival-briefing) and Materials. A ship has one active loadout or none;
+deleting the active one leaves none active. The active one has a check mark. A plan you made before
+loadouts had names is now the active loadout **Upgrade Plan**.
 
-The **Plan** view shows what the plan made on the Loadout costs:
+Loadouts are saved on this PC and come back next time. What a loadout changes is steel-blue.
 
-- **Now and with the plan**: the [ship stats](#ship-stats) now, with the plan done, and the change.
-- **Rolls per grade.** Each roll costs one full grade recipe, and how many rolls a grade takes
-  depends on engineer rank and luck. The planner uses an estimate of 1, 2, 3, 4 and 5 rolls for
-  grades 1 to 5. Change them if your experience differs; **Reset to 1-5** returns to the default.
+Click a module's card to open its workshop, and click it again or press Escape to close it.
 
-Your plan for each ship is saved on this PC by the app window and comes back next time.
+**Engineering** lists every blueprint for the module, with its grades as hexagons:
 
-From the plan it works out:
+- Click a blueprint to plan its top grade, or a hexagon to plan that grade. Click it again to take it
+  out. A check marks what is fitted, with its roll. A different blueprint starts again at grade 1.
+- Click an **experimental** to plan it.
+- Under them are the rolls still to do at each grade, each material as what you have / what the module
+  needs (steel-blue when the loadout is short of it), and the engineers who apply the top grade. Click their
+  names for [Engineers](engineering.md#engineers) searched for that kind of module.
+
+**Swap module** lists what can go in the slot:
+
+- **In storage** comes first: your stored modules that fit, with their engineering and where they are.
+- Then every module sold for the slot, by class and rating. Type in **Filter modules** to find one. A
+  check marks the fitted one. A grey size is one astromech has no figures for, so it can't be planned.
+- **Strip slot** plans to leave the slot empty. Core slots can't be left empty.
+
+**Find to buy** opens [Outfitting](places.md#outfitting) for a module you have to buy, and **Reset slot** puts the
+slot back to what is fitted. The game doesn't say how big a hull's power plant, thruster, frame shift
+drive, power distributor and military slots are, so astromech offers every class there. When it knows a swap can't be
+done, the slot keeps what is fitted and the card says why. When a stored module you planned to use is gone, the
+card says so and counts a new one, to buy and engineer from grade 1.
+
+### Materials and trip
+
+**Rolls**, beside the loadout's name, is how many rolls you expect each grade to take. Each roll costs
+one full grade recipe, and how many a grade takes depends on engineer rank and luck. The estimate is
+1, 2, 3, 4 and 5 rolls for grades 1 to 5. Change them if your experience differs; **Reset to 1–5**
+returns to the default. Each loadout has its own.
+
+**Materials and trip** shows what the loadout's engineering costs:
 
 - **Shopping list.** Each material, with what you **need**, **have**, are **short**, and a
-  trade that would cover it (**Trade**). A warning mark means the plan needs more than you can
+  trade that would cover it (**Trade**). A warning mark means the loadout needs more than you can
   store at once: do it in batches. Click a material for where it comes from and a
   **nearby search** for it in the drawer; click it again to close the drawer.
 - **Trade at a material trader.** Swaps from your surplus. Trader rates: 6 for 1 up a grade, 1 for
-  3 down a grade, and across categories 6 times worse. Trades only spend what the plan does not need.
+  3 down a grade, and across categories 6 times worse. Trades only spend what the loadout does not need.
 - **Still to collect.** What to farm, with the amount, where from, and what to trade it into.
 - **Engineer trip.** Which engineers to visit and in what order, with the work to do at each.
   It finds the fewest jumps (with a small cost for each stop) over every engineer who offers a job, exact for up to 16 candidate sets and a quicker greedy route for larger plans, from your current system, at your
@@ -139,21 +157,23 @@ From the plan it works out:
   with a blueprint pinned at a rank 5 engineer, but the game does not log pins, so these only get
   a note.
 
-What the plan still has to collect also feeds the [arrival briefing](callouts.md#arrival-briefing):
+What the active loadout still has to collect also feeds the [arrival briefing](callouts.md#arrival-briefing):
 if a system's faction state gives a material you are short of, astromech says so on arrival.
 
 ## Ship stats
 
-The Plan view compares the ship **now** with the ship **when the plan is done**:
+**Full ship specs** lists the ship's figures. In a loadout that changes something it is **Compare with fitted**,
+and a figure that changes shows both values and the difference: "24.87 → 18.71 ly (-6.16)". Swapped and
+stripped modules count, as well as engineering.
 
 | Group | Rows |
 |---|---|
-| Jump range (ly) | Max (one jump's fuel, no cargo), Full tank, Laden (full tank and cargo), Total (jumping until empty) |
-| Shields | Strength (MJ), explosive, kinetic, thermal |
+| Jump range | Max (one jump's fuel, no cargo), full tank, laden (full tank and cargo), total (jumping until empty) |
+| Shields | Strength, then explosive, kinetic and thermal resistance in percent |
+| Weapons and hull | DPS (burst, while firing; sustained DPS is not shown), armour, then the hull's explosive, kinetic and thermal resistance in percent |
 | Distributor | WEP capacity and recharge, weapon draw, time to drain, SYS and ENG recharge |
-| Weapons and hull | DPS (burst, while firing; sustained DPS is not shown), armour, explosive, kinetic and thermal resistance |
-| Ship | Speed, boost, mass unladen and laden, hull mass, cargo and fuel capacity, power use with hardpoints retracted and deployed, power plant output |
-| Handling (°/s) | Pitch, roll and yaw: a stand-in by hull at four pips to engines until the calculations include handling, the same now and with the plan |
+| Speed and mass | Speed, boost, mass unladen and laden, hull mass, cargo and fuel capacity |
+| Power and handling | Power use with hardpoints retracted and deployed, power plant output; pitch, roll and yaw, a stand-in by hull at four pips to engines until the calculations include handling, the same now and with the loadout |
 
 The numbers are a port of **Coriolis**'s calculations with the same base stats. They are
 tested against Coriolis's own code on reference builds, and the figures shown match to the last digit Coriolis shows (Coriolis
@@ -163,7 +183,7 @@ as of 24 April 2026), except where listed below. Read this when you compare the 
   the game saved in your loadout, roll by roll, as Coriolis does when you import a loadout.
 - **A planned module is a best case.** Coriolis lets you set the roll. astromech assumes each
   planned grade is fully rolled, and a module already above the planned grade on the same
-  blueprint keeps its own grade and roll. Real rolls vary, so the Plan column is the most you
+  blueprint keeps its own grade and roll. Real rolls vary, so the planned figure is the most you
   can expect.
 - **Incomplete builds.** A module, blueprint or experimental that is not in astromech's data is left
   out of the numbers and flagged "Incomplete" with the list. A hull it does not know has no stats
@@ -182,7 +202,9 @@ as of 24 April 2026), except where listed below. Read this when you compare the 
   EDCD/FDevIDs, as of the date at the bottom of Suits. Point at that line for how many values are
   unsure or blank on the wiki. Your picks are remembered by the app window on this PC.
 
-- Needs a loadout in the journal for the ship to plan it.
+- A ship needs its modules in the journal before you can make a loadout for it.
+- A stored module's roll and experimental are not in the journal, so its figures assume a full roll and no
+  experimental.
 - Rolls per grade are an estimate; your luck and engineer rank change them.
 - Material sources are community reports and starting points, not guarantees.
 - The stats are for the ship as fitted, with no cargo or fuel changes except where noted.

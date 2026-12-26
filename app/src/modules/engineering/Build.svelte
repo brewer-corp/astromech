@@ -1,16 +1,13 @@
 <script lang="ts">
-  // A ship's Plan view: what its build plan (made on the Loadout) does and costs. The stats now
-  // against the plan done, the rolls per grade the costs assume, the shopping list against the
-  // inventory, the trades, what is still to collect and the engineer trip. A selected material
-  // fills the drawer with where it comes from.
+  // What a loadout costs: the shopping list against the inventory, the trades, what is still to
+  // collect and the engineer trip. A selected material fills the drawer with where it comes from.
+  // Its stats and rolls per grade are above, on the ship's page (View.svelte).
   import { tip } from "../../lib/ui/tip";
   import { untrack } from "svelte";
-  import { DEFAULT_ROLLS, loadEngineers, planTrip, shipStats, type Engineers, type Fleet, type MatLine, type Plan, type Ship, type StatsComparison, type Trip } from "../../lib/engineering";
+  import { loadEngineers, planTrip, type Engineers, type MatLine, type Plan, type Ship, type Trip } from "../../lib/engineering";
   import Button from "../../lib/ui/Button.svelte";
   import Glyph from "../../lib/ui/Glyph.svelte";
-  import Input from "../../lib/ui/Input.svelte";
   import ListDetail from "../../lib/ui/layout/ListDetail.svelte";
-  import Stats from "./Stats.svelte";
   import { jumps } from "../../lib/galaxy";
   import Nearby from "../../lib/ui/Nearby.svelte";
   import { failedNote, followedNote, followRoute, type FollowNote } from "../../lib/route";
@@ -20,7 +17,7 @@
   import { pollFailure } from "../../lib/ui/errors";
   import type { ShipPlan } from "./plan.svelte";
 
-  let { fleet, ship, sp }: { fleet: Fleet; ship: Ship; sp: ShipPlan } = $props();
+  let { ship, sp }: { ship: Ship; sp: ShipPlan } = $props();
   let selMat = $state<string | null>(null);
   let tripSeq = 0;
   let engineersKey = "";
@@ -31,10 +28,6 @@
   let trip = $state<Trip | null>(null);
   let tripErr = $state<string | null>(null);
   let followNote = $state<FollowNote | null>(null);
-  let stats = $state<StatsComparison | null>(null);
-  let unknownHull = $state<string | null>(null);
-  let statsNote = $state<string | null>(null);
-  let statsSeq = 0;
 
   const plan = $derived(sp.plan);
   const result = $derived(sp.result);
@@ -84,27 +77,6 @@
     return () => clearInterval(t);
   });
 
-  // Stats now and with the plan done, on every plan edit and fleet re-read.
-  $effect(() => {
-    const p = plan;
-    void fleet;
-    if (!p) return;
-    const mine = ++statsSeq;
-    shipStats($state.snapshot(p) as Plan)
-      .then((r) => {
-        if (mine !== statsSeq) return;
-        unknownHull = "unknown_hull" in r ? r.unknown_hull : null;
-        stats = "current" in r ? r : null;
-        statsNote = null;
-      })
-      .catch((e: unknown) => {
-        if (mine !== statsSeq) return;
-        stats = null;
-        unknownHull = null;
-        statsNote = String(e);
-      });
-  });
-
   // What the trip depends on: the jobs, engineer access and where you are. Materials don't
   // matter, so a poll that only re-reads the inventory doesn't re-plan.
   const tripKey = $derived(
@@ -152,25 +124,6 @@
 
 <ListDetail panel={selFarm || sel ? about : null} selected={selMat} onclose={() => (selMat = null)}>
   <div class="plan beside">
-    <section aria-label="Ship stats">
-      <h3 class="section">Now and with the plan</h3>
-      <Stats type={ship.ship_type} {stats} note={statsNote} {unknownHull} />
-    </section>
-
-    {#if plan}
-      <section aria-label="Rolls per grade">
-        <h3 class="section" {@attach tip("Each roll costs one full grade recipe; how many a grade takes depends on engineer rank and luck. A grade must be finished before the next opens, and a different blueprint starts again at grade 1.")}>Rolls per grade</h3>
-        <div class="rolls">
-          {#each plan.rolls as n, i (i)}
-            <label class="type-label">G{i + 1}<Input type="number" min="1" max="20" value={n} onchange={(e) => sp.setRolls(i, Number(e.currentTarget.value))} /></label>
-          {/each}
-          {#if plan.rolls.join() !== DEFAULT_ROLLS.join()}
-            <Button onclick={() => sp.resetRolls()}>Reset to 1–5</Button>
-          {/if}
-        </div>
-      </section>
-    {/if}
-
     {#if sp.failed}
       <p class="err" role="alert">{sp.failed}</p>
     {:else if result && result.materials.length}
@@ -226,7 +179,7 @@
         <p class="ok">You have everything{result.trades.length ? " after the trades above" : ""}.</p>
       {/if}
     {:else if result}
-      <p class="type-label">Nothing planned yet: select a module on the <a href="#/engineering/{ship.id}">Loadout</a> to plan it.</p>
+      <p class="type-label">Nothing to engineer in this loadout yet.</p>
     {/if}
 
     {#if tripErr}
@@ -321,8 +274,6 @@
   .plan { display: grid; width: fit-content; max-width: 100%; grid-template-columns: minmax(0, max-content); gap: var(--sp-8); }
   section { display: flex; flex-direction: column; gap: var(--sp-3); }
   button { all: unset; cursor: pointer; box-sizing: border-box; }
-  .rolls { display: grid; grid-template-columns: repeat(5, 4rem) max-content; align-items: end; gap: var(--sp-2); }
-  .rolls label { display: flex; flex-direction: column; gap: var(--sp-1); }
   .mats { display: flex; flex-direction: column; }
   .mhead, .mrow { display: grid; grid-template-columns: 17rem repeat(4, 4.25rem) 0.75rem; column-gap: var(--sp-4); align-items: center; }
   .mhead { padding: 0 var(--sp-2) var(--sp-2); }

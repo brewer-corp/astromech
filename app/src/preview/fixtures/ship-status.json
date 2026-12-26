@@ -2967,6 +2967,23 @@
         "name": "Heavy Lifter",
         "rebuy": 12000000,
         "ship_type": "anaconda",
+        "slots": [
+          {
+            "class": 1,
+            "slot": "Armour",
+            "slot_name": "Armour"
+          },
+          {
+            "class": 6,
+            "slot": "FrameShiftDrive",
+            "slot_name": "Frame shift drive"
+          },
+          {
+            "class": 7,
+            "slot": "Slot01_Size7",
+            "slot_name": "Optional 1 (size 7)"
+          }
+        ],
         "system": null,
         "type_name": "Anaconda",
         "value": 165000000
