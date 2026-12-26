@@ -37,5 +37,6 @@ Fix: in `app/src/modules/unlocks/Tree.svelte`, iterate `wanted[engineerKey(n.nam
 ## Finding 2: Useful: Widening the window with an inspector drawer open leaves the page slid off the left edge
 
 Recommendation: defer
+Dropped by mcp:launch:f902cb12a58b42d3864f56de813602c498df36df45062f180b12b169a77825c8: fixed in e4a05e7c before merge: Split works the shift out afresh when the width or text size changes, with a test
 
 In `app/src/lib/ui/layout/Split.svelte`, `$effect` computes `slid = Math.max(0, Math.min(Math.max(slid, least), most))`. If a commander selects a rightmost tile (such as a Grade 5 material) in a narrow window (`875x971`), `slid` shifts the content left by about 250 px so the tile clears the drawer. If the commander then widens the window (for example maximizing it or unfolding to a wider display) or lowers Text size while keeping the drawer open, `least` becomes negative because the drawer now fits beside the grid, but `Math.max(slid, least)` retains the old `slid` and `most` (`item.left - split.left`) does not pull it back. The grid stays shifted 250 px off the left edge, clipping the left columns and filter buttons until the drawer is closed. Resetting `slid` when `width` or `scale.step` changes (or clamping it to the content's rightmost overlap with the drawer) would avoid that.
