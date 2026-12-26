@@ -76,3 +76,7 @@ The mission lead may refine item checklists as earlier items land, adjust CSS to
 - Re-introducing a "baby app" quest view on `Now` that duplicates material tables or farming prose, or reverting `Fitted` away from pure read-only ground truth.
 
 ## Result
+
+## Plan responses
+
+- 1-upmi.1: fixed in a44ce88396ab02ea8d3ee89f15a89aee8c9705b7
