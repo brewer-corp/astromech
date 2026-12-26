@@ -20,9 +20,41 @@ export async function loadLogbook(query: string, cmdr?: string): Promise<Logbook
   return await call("logbook", { query, cmdr: cmdr ?? null });
 }
 
-/** "2026-09-03 10:25" from a journal timestamp (UTC, as the game writes it). */
-export function when(ts: string): string {
-  return ts.replace("T", " ").replace(/:\d\dZ$/, "");
+// Times as the commander's own clock shows them: the PC's time zone and its 12 or 24 hour clock,
+// in the window's English. The journal writes UTC.
+const HOURS = new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions().hourCycle ?? "h23";
+const TIME = new Intl.DateTimeFormat("en-US", { hour: HOURS.startsWith("h1") ? "numeric" : "2-digit", minute: "2-digit", hourCycle: HOURS });
+const two = (n: number) => String(n).padStart(2, "0");
+/** A moment's date on the commander's calendar: "2026-09-03". */
+const localDate = (t: Date) => `${t.getFullYear()}-${two(t.getMonth() + 1)}-${two(t.getDate())}`;
+
+/** "4:30 PM" or "16:30" from a journal timestamp, as the PC's clock shows it. */
+export function clock(ts: string): string {
+  const t = new Date(ts);
+  return Number.isNaN(t.getTime()) ? ts : TIME.format(t);
+}
+
+/** "Today", "Yesterday", "Oct 16", or "Oct 16, 2025" outside this year, from a `Day`'s date. */
+export function dayLabel(date: string, now = new Date()): string {
+  const at = (d: string) => new Date(`${d}T12:00:00`);
+  const t = at(date);
+  if (Number.isNaN(t.getTime())) return date;
+  const back = Math.round((at(localDate(now)).getTime() - t.getTime()) / 86_400_000);
+  if (back === 0) return "Today";
+  if (back === 1) return "Yesterday";
+  return t.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(t.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
+}
+
+/** "Today, 4:30 PM", "Oct 16, 4:30 PM", from a journal timestamp. */
+export function when(ts: string, now = new Date()): string {
+  const t = new Date(ts);
+  return Number.isNaN(t.getTime()) ? ts : `${dayLabel(localDate(t), now)}, ${TIME.format(t)}`;
+}
+
+/** "Oct 16, 4:30 PM to 6:05 PM": a stretch of time, the second day named only when it is another. */
+export function span(start: string, end: string, now = new Date()): string {
+  const same = localDate(new Date(start)) === localDate(new Date(end));
+  return `${when(start, now)} to ${same ? clock(end) : when(end, now)}`;
 }
 
 /** The latest session. */
@@ -56,9 +88,9 @@ export function duration(secs: number): string {
   return h ? `${h} h ${String(m).padStart(2, "0")} min` : `${m} min`;
 }
 
-/** One day of the logbook's timeline: its date (UTC) and its arrivals and dockings, as given. */
+/** One day of the logbook's timeline: its date and its arrivals and dockings, as given. */
 export interface Day {
-  /** "2026-09-03", the UTC date of the journal's timestamps. */
+  /** "2026-09-03", on the commander's calendar (`dayLabel` words it). */
   date: string;
   /** FSD jumps that day; carrier jumps and logins (`Location`) are not the commander's jumps. */
   jumps: number;
@@ -66,11 +98,11 @@ export interface Day {
   visits: Visit[];
 }
 
-/** The timeline grouped by its UTC day, in the order given (the core sends newest first). */
+/** The timeline grouped by the commander's day, in the order given (the core sends newest first). */
 export function byDay(timeline: Visit[]): Day[] {
   const days: Day[] = [];
   for (const v of timeline) {
-    const date = v.ts.slice(0, 10);
+    const date = localDate(new Date(v.ts));
     let day = days.at(-1);
     if (day?.date !== date) days.push((day = { date, jumps: 0, dockings: 0, visits: [] }));
     day.visits.push(v);
@@ -78,11 +110,6 @@ export function byDay(timeline: Visit[]): Day[] {
     else if (v.via === "FSDJump") day.jumps++;
   }
   return days;
-}
-
-/** "10:25" from a journal timestamp. */
-export function clock(ts: string): string {
-  return ts.slice(11, 16);
 }
 
 /** A mark on the session's band: one kind's payments in one minute, the precision its Tip shows. */

@@ -3,8 +3,7 @@
 //! The Electron window loads the page from `http://127.0.0.1:<http_port>`, and the core takes a
 //! fresh ephemeral port on every start, so browser `localStorage` is empty on each restart.
 //! Keeping these entries in `<data_dir>/ui-state.json` makes engineering plans, Odyssey picks,
-//! the picked controller preset, the controller activity filter and the route sidebar's collapsed
-//! state survive core restarts and cleared Chromium profiles.
+//! the picked controller preset and the controller activity filter survive core restarts and cleared Chromium profiles.
 
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};

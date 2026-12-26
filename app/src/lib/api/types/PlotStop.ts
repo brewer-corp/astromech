@@ -10,7 +10,7 @@ export type PlotStop = { system: string,
  */
 label?: string, 
 /**
- * Jumps from the stop before (0 for the first): the route strip's "N jumps left".
+ * Jumps from the stop before (0 for the first): the route's "N jumps left".
  */
 jumps: number, 
 /**

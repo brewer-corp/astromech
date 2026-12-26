@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import Plot from "./Plot.svelte";
-import Sidebar from "./Sidebar.svelte";
+import Drawer from "./Drawer.svelte";
 import { answer, idle, previewAnswer, sent, startPreview, watch } from "../../test/transport";
 
-// The route sidebar's title is the plotter: from where the commander is (the preview's commander is
+// The route drawer's title is the plotter: from where the commander is (the preview's commander is
 // in Sol, in an Asp Explorer at 36.48 ly) to a destination edited in place, with the plot setup
 // the header's plot panel shares. The preview plots from fixtures/plot.json.
 const dest = () => screen.getByRole("combobox", { name: "Destination" }) as HTMLInputElement;
@@ -13,7 +13,7 @@ const title = () => document.querySelector(".plan") as HTMLElement;
 
 async function openPage(url = "/?core=ready") {
   startPreview(url);
-  render(Sidebar);
+  render(Drawer);
   await screen.findByText(/No route\.|Following|left$/);
   await waitFor(() => expect(title().textContent).toMatch(/^\s*Sol\s+to/));
 }
@@ -23,7 +23,7 @@ async function choose(picker: RegExp, option: RegExp) {
   await fireEvent.click(screen.getByRole("option", { name: option }));
 }
 
-describe("Route sidebar title: plotting", () => {
+describe("Route drawer title: plotting", () => {
   it("plots to a destination typed in place, then offers Replot from here", async () => {
     const plots = watch("route_plot");
     await openPage();
@@ -56,7 +56,7 @@ describe("Route sidebar title: plotting", () => {
     const busy = screen.getByRole("button", { name: "Plotting…" }) as HTMLButtonElement;
     expect(busy.disabled).toBe(true);
     expect(screen.getByText("Asking Spansh. A route can take a minute.")).toBeTruthy();
-    expect(screen.getByText("A route is being plotted in the route sidebar.")).toBeTruthy();
+    expect(screen.getByText("A route is being plotted in the route drawer.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Plot and follow" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -74,7 +74,7 @@ describe("Route sidebar title: plotting", () => {
   });
 });
 
-describe("Route sidebar title: destination suggestions", () => {
+describe("Route drawer title: destination suggestions", () => {
   it("drops a reply that arrives after Escape or a cleared box", async () => {
     let reply: (names: string[]) => void = () => {};
     answer("galaxy_systems", () => new Promise<string[]>((r) => (reply = r)));
@@ -100,7 +100,7 @@ describe("Route sidebar title: destination suggestions", () => {
   });
 });
 
-describe("Route sidebar title: the plot setup", () => {
+describe("Route drawer title: the plot setup", () => {
   it("downloads the neutron star file under Worked out, plots on this PC, and changes the engine back to Spansh", async () => {
     const plots = watch("route_plot");
     await openPage();
@@ -147,7 +147,7 @@ describe("Route sidebar title: the plot setup", () => {
   });
 });
 
-describe("Route sidebar title: the ⋯ menu", () => {
+describe("Route drawer title: the ⋯ menu", () => {
   it("opens the destination on Spansh, and has nothing to clear or open without a route", async () => {
     const opened = watch("open_external");
     await openPage();

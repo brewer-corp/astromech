@@ -9,5 +9,5 @@ export default async function entries(): Promise<PaletteItem[]> {
   const inputs = await Promise.all(
     FINDERS.map(async (f) => ((await f.inputs?.()) ?? []).map((i): PaletteItem => ({ label: i.label, detail: f.title, route: i.route, keywords: i.keywords, finder: f.id }))),
   );
-  return [...FINDERS.map((f) => ({ label: f.title, detail: "Places", route: placesRoute(f.id), keywords: f.what })), ...inputs.flat()];
+  return [...FINDERS.map((f) => ({ label: f.title, detail: "Finder", route: placesRoute(f.id), keywords: f.what })), ...inputs.flat()];
 }

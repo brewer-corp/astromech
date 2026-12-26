@@ -32,7 +32,7 @@ journey(
     await first.page.getByRole("img", { name: "Grade 3 of 5, grade 4 planned" }).waitFor();
 
     // 2. Add an Odyssey suit upgrade pick on the Suits page.
-    await first.page.getByRole("button", { name: "Suits", exact: true }).click();
+    await first.page.getByRole("button", { name: "Suits & Weapons", exact: true }).click();
     await first.page.getByRole("button", { name: /^Suit: Maverick Suit/ }).click();
     const savePicks = saved(first.page, "astromech.odyssey.picks");
     await first.page.getByRole("complementary", { name: "Details" }).getByRole("button", { name: "Add to plan" }).click();
@@ -65,7 +65,7 @@ journey(
     await second.page.getByRole("img", { name: "Grade 3 of 5, grade 4 planned" }).waitFor();
 
     // 2. Odyssey suit pick survived.
-    await second.page.getByRole("button", { name: "Suits", exact: true }).click();
+    await second.page.getByRole("button", { name: "Suits & Weapons", exact: true }).click();
     await second.page.getByRole("button", { name: "Suit: Maverick Suit" }).filter({ hasText: "Grade 2" }).waitFor();
 
     // 3. Picked controller preset and activity filter survived.

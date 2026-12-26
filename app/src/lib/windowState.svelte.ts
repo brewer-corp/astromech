@@ -1,7 +1,7 @@
 /**
  * Remembered window choices persisted by the core (`<data_dir>/ui-state.json`, commands
  * `window_state` and `set_window_state`): engineering plans, Odyssey picks, the picked controller
- * preset, the Controller page's activity filter and whether the route sidebar is collapsed.
+ * preset and the Controller page's activity filter.
  *
  * The Electron window loads the page from `http://127.0.0.1:<http_port>`, and the core takes a
  * fresh port on every start, so Chromium's per-origin `localStorage` is empty after a restart.

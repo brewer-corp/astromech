@@ -10,9 +10,9 @@
   const stacked = $derived((detail?.room ?? 0) > 0 && detail!.room < both);
 </script>
 
-<div class="trees" class:stacked>{@render children()}</div>
+<div class="trees beside" class:stacked>{@render children()}</div>
 
 <style>
-  .trees { display: flex; align-items: start; gap: var(--sp-8) var(--sp-12); }
+  .trees { display: flex; width: fit-content; max-width: 100%; align-items: start; gap: var(--sp-8) var(--sp-12); }
   .trees.stacked { flex-direction: column; }
 </style>

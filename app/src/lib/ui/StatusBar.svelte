@@ -1,17 +1,33 @@
 <script lang="ts">
-  // DESIGN.md Status bar: the foot of every page. On the left the current ship (its name, type and
-  // unladen maximum jump range, from engineering_fleet) and, while Elite runs, its fuel and cargo
-  // (ship_status); on the right the core's one-line state. App.svelte asks for `status` and `ship`
-  // on its 2 s tick; the fleet is read again when the game's view of the ship changes (another
-  // ship, or the same one refitted or renamed), or after a failed read.
+  // DESIGN.md Status bar: the foot of every page. On the left the core's one-line state and where
+  // the commander is (docked_here); on the right the current ship (its name, type and unladen
+  // maximum jump range, from engineering_fleet), while Elite runs its fuel and cargo
+  // (ship_status), and Finish setup while something is left to set up. App.svelte asks for
+  // `status` and `ship` on its 2 s tick; the fleet is read again when the game's view of the ship
+  // changes (another ship, or the same one refitted or renamed), or after a failed read; the
+  // place every third tick while Elite runs, since the core reads the journal for it.
   import { untrack } from "svelte";
   import type { Fleet } from "../api/types/Fleet";
   import { headerState, type CoreStatus, type ShipStatus } from "../core";
   import { loadFleet } from "../engineering";
+  import { loadHere, type DockedHere } from "../station";
+  import Button from "./Button.svelte";
+  import Glyph from "./Glyph.svelte";
+  import StationKind from "./StationKind.svelte";
+  import { tip } from "./tip";
 
-  /** `seam`: where the 1 px Seam rule along the top starts. The route sidebar (or the no-route
-   * rail) runs into the bar with no rule between them, so the rule starts at its edge. */
-  let { status, ship, seam = "0px" }: { status: CoreStatus | null; ship: ShipStatus | null; seam?: string } = $props();
+  let {
+    status,
+    ship,
+    setup = [],
+    onsetup,
+  }: {
+    status: CoreStatus | null;
+    ship: ShipStatus | null;
+    /** What is left to set up, each a few words; none, no Finish setup. */
+    setup?: string[];
+    onsetup?: () => void;
+  } = $props();
 
   let fleet = $state<Fleet | null>(null);
   let reading = false;
@@ -44,17 +60,43 @@
     });
   });
 
+  let here = $state<DockedHere | null>(null);
+  /** Ticks until the place is read again. */
+  let wait = 0;
+  $effect(() => {
+    void ship;
+    const running = status?.game === "running";
+    untrack(() => {
+      if (!status || (here && !running) || wait-- > 0) return;
+      wait = 2;
+      loadHere()
+        .then((h) => (here = h))
+        .catch(() => (here = null));
+    });
+  });
+
   const tonnes = (t: number) => String(Math.round(t));
   const fuel = $derived(ship?.fuel != null ? ship.fuel.toFixed(1) : null);
   const cargo = $derived(ship?.cargo != null ? tonnes(ship.cargo) : null);
 </script>
 
-<footer class="bar" style:--seam={seam}>
+<footer class="bar">
+  <span class="state" class:live={status?.game === "running"} class:warn={!status || status.game === "not_running"}><span class="pip"></span>{headerState(status)}</span>
+  {#if here?.system}
+    <span class="cut"></span>
+    <span class="place">
+      {#if here.docked && here.station}
+        <StationKind type={here.station_type} /><span class="name">{here.station}</span><span class="more">{here.system}</span>
+      {:else}
+        <Glyph name="here" /><span class="name">{here.system}</span>
+      {/if}
+    </span>
+  {/if}
+  <span class="grow"></span>
   {#if current}
-    <span class="ship">{current.name ?? current.type_name}</span>
-    {#if current.name}<span class="type">{current.type_name}</span>{/if}
+    <span class="ship"><Glyph name="ship" /><span class="name">{current.name ?? current.type_name}</span>{#if current.name}<span class="more">{current.type_name}</span>{/if}</span>
     {#if current.max_jump_range}
-      <span class="stat"><span class="label">Jump</span><span>{current.max_jump_range.toFixed(1)}<span class="unit">ly</span></span></span>
+      <span class="stat jump"><span class="label">Jump</span><span>{current.max_jump_range.toFixed(1)}<span class="unit">ly</span></span></span>
     {/if}
   {/if}
   {#if fuel !== null}
@@ -63,17 +105,39 @@
   {#if cargo !== null}
     <span class="stat"><span class="label">Cargo</span><span>{cargo}{#if ship?.cargo_capacity != null}<span class="sep">|</span>{ship.cargo_capacity}{/if}<span class="unit">t</span></span></span>
   {/if}
-  <span class="state" class:warn={!status || status.game === "not_running"}>{headerState(status)}</span>
+  {#if setup.length}
+    <span class="cut"></span>
+    <Button onclick={onsetup} {@attach tip(setup.join(", "))}>Finish setup</Button>
+  {/if}
 </footer>
 
 <style>
-  /* DESIGN.md Status bar: a 32 px band with a 1 px Seam rule over it, one line. */
-  .bar { box-sizing: border-box; display: flex; align-items: center; gap: var(--sp-6); height: var(--status-bar); padding: 0 var(--side); background: linear-gradient(var(--line), var(--line)) right top / calc(100% - var(--seam, 0px)) 1px no-repeat, var(--surface); white-space: nowrap; overflow: hidden; font-size: var(--fs-s); }
-  .ship { color: var(--options-grey); font-weight: 500; overflow: hidden; text-overflow: ellipsis; min-width: 3em; margin-right: calc(var(--sp-3) - var(--sp-6)); }
-  .type, .label, .unit, .sep { color: var(--label-grey); }
+  /* DESIGN.md Status bar: a band of Hull with a 1 px Seam rule over it, one line. The place and
+     the ship's name are cut before anything runs off it; in a narrow window the facts another
+     page shows go first. */
+  .bar { container: bar / inline-size; box-sizing: border-box; display: flex; align-items: center; gap: var(--sp-4); height: var(--status-bar); padding: 0 var(--sp-4); background: var(--surface); border-top: 1px solid var(--line); white-space: nowrap; overflow: hidden; font-size: var(--fs-s); }
+  .bar > :global(.btn) { height: 100%; }
+  .state, .place, .ship { display: flex; align-items: center; gap: var(--sp-2); }
+  .state { flex: none; color: var(--label-grey); }
+  .state.live { color: var(--options-grey); }
+  .state.warn { color: var(--accent); }
+  .pip { width: 0.4rem; height: 0.4rem; background: currentColor; transform: rotate(45deg); }
+  .cut { flex: none; width: 1px; height: 0.85rem; background: var(--line-hi); transform: skewX(-18deg); }
+  .place, .ship { min-width: 0; color: var(--label-grey); }
+  .place > :global(*), .ship > :global(*) { flex: none; }
+  .place > .name, .ship > .name { flex: 0 1 auto; min-width: 3em; overflow: hidden; text-overflow: ellipsis; color: var(--options-grey); font-weight: 500; }
+  .more, .label, .unit, .sep { color: var(--label-grey); }
+  .grow { flex: 1 1 0; }
   .stat { display: flex; align-items: baseline; gap: var(--sp-2); flex: none; color: var(--prose); }
   .sep { margin: 0 var(--sp-1); }
   .unit { margin-left: var(--sp-1); }
-  .state { margin-left: auto; padding-left: var(--sp-6); color: var(--label-grey); flex: none; }
-  .state.warn { color: var(--accent); }
+  @container bar (max-width: 76rem) {
+    .more { display: none; }
+  }
+  @container bar (max-width: 58rem) {
+    .jump { display: none; }
+  }
+  @container bar (max-width: 44rem) {
+    .place, .state + .cut { display: none; }
+  }
 </style>

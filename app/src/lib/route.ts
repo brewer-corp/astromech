@@ -44,11 +44,32 @@ export function stopFlags(label: string | null | undefined): string[] {
   return label.split(", ").flatMap((l) => (l === "neutron boost and fuel" ? ["neutron boost", "fuel"] : [l]));
 }
 
+const same = (a: string | null | undefined, b: string | null | undefined) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** The one thing about the route followed the commander should act on, or null. A failed clipboard
+ * write is not one: it is the hard error at the next stop. */
+export function routeWarning(view: RouteView): "Off route" | "Refuel before the next jump" | null {
+  const { route, next, here } = view;
+  const prev = route && route.next > 0 ? route.waypoints[route.next - 1] : null;
+  if (!next || !prev) return null;
+  // Off route only where the next waypoint is one jump on (an exact route, the galaxy map's):
+  // between the stops of a neutron route or an engineer trip the commander is elsewhere anyway.
+  if (next.jumps === 1 && here && !same(here, prev.system) && !same(here, next.system)) return "Off route";
+  if (same(here, prev.system) && stopFlags(prev.label).includes("fuel")) return "Refuel before the next jump";
+  return null;
+}
+
+/** "38 jumps left" where every stop ahead knows its jumps, else "3 stops left". */
+export function routeLeft(view: RouteView): string {
+  const n = view.jumps_left ?? view.remaining;
+  return `${n.toLocaleString("en")} ${view.jumps_left != null ? "jump" : "stop"}${n === 1 ? "" : "s"} left`;
+}
+
 /** The source of a route plotted in the galaxy map: followed quietly, never copied. */
 export const GAME_SOURCE = "galaxy map";
 
 const watchers = new Set<() => void>();
-/** The route strip and the Route page refresh as soon as a route mutates, not on the next poll. */
+/** The route chip and the route drawer refresh as soon as a route mutates, not on the next poll. */
 export function watchRoute(fn: () => void): () => void {
   watchers.add(fn);
   return () => watchers.delete(fn);

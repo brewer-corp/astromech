@@ -42,7 +42,7 @@
 </div>
 
 <style>
-  .frame { height: 100vh; display: grid; grid-template-rows: 64px var(--strip) 44px 1fr; background: var(--bg); }
+  .frame { height: 100vh; display: grid; grid-template-rows: 64px 2.35rem 44px 1fr; background: var(--bg); }
   header { display: flex; align-items: center; gap: var(--sp-6); margin: 0 var(--gutter); border-bottom: 1px solid var(--accent); }
   .mark { font-weight: 600; font-size: var(--fs-l); letter-spacing: 0.12em; color: var(--text-hi); margin-right: var(--sp-2); }
   .top { display: flex; gap: var(--sp-1); flex: 1; }

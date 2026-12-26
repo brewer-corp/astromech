@@ -10,7 +10,7 @@ It follows your journal live while you mine.
 - **Refined**: total tons refined in this run.
 - **Per hour**: tons per hour, shown once a minute has passed. This is tons, not credits.
 - **By ore**: tons refined for each ore, most first.
-- A line: when the run started (UTC). The rate is measured to the latest journal line.
+- A line: when the run started. The rate is measured to the latest journal line.
 
 ## When a run starts and ends
 
@@ -23,7 +23,7 @@ selling, see [Session](now.md#session). To sell, the [Sell](places.md#sell-and-b
 
 ## Finding hotspots
 
-Where to mine is a finder in Places: **Galaxy, Places, Mining hotspots**
+Where to mine is a finder: **Trade, Mining Hotspots**
 ([Places](places.md#mining-hotspots)). Pick a **mineral** and it lists the rings with a hotspot
 of it, most hotspots first, within 100 light years of where you are, the route's next stop or a
 system you type. You can narrow it to one **ring type** and to **pristine** or **major** reserves.

@@ -1,8 +1,8 @@
 <script lang="ts">
   // Ships > Ships: one ship of the fleet. Its head (name, where it is, the builder links and four
   // hero values), then its Loadout (the fitted modules in the game's outfitting groups, a selected
-  // module in the drawer) or its Plan (what the build plan costs), and the rest of the fleet as
-  // a strip under it. The link is #/engineering/<id>, or #/engineering/<id>/plan for the Plan.
+  // module in the drawer) or its Plan (what the build plan costs). The sidebar's ship selector
+  // (lib/ui/NavSidebar.svelte) picks the ship. The link is #/engineering/<id>, or #/engineering/<id>/plan for the Plan.
   import { tip } from "../../lib/ui/tip";
   import Button from "../../lib/ui/Button.svelte";
   import Choice from "../../lib/ui/Choice.svelte";
@@ -11,6 +11,7 @@
   import Stale from "../../lib/ui/Stale.svelte";
   import { DEFAULT_ROLLS, loadFleet, loadHeadlines, shipStats, type Compared, type Fitted, type Fleet, type Headline, type Ship } from "../../lib/engineering";
   import { openUrl } from "../../lib/core";
+  import { when } from "../../lib/logbook";
   import ListDetail from "../../lib/ui/layout/ListDetail.svelte";
   import ShipIcon from "../../lib/ui/ShipIcon.svelte";
   import SystemChip from "../../lib/ui/SystemChip.svelte";
@@ -84,7 +85,6 @@
     return ships.find((s) => s.id === want.id) ?? ships.find((s) => s.current) ?? ships[0];
   });
   /** The current ship first, then the fleet in the journal's order. */
-  const strip = $derived([...(fleet?.ships ?? [])].sort((a, b) => Number(b.current) - Number(a.current)));
   const view = $derived(want.view);
   const VIEWS: { value: View; label: string }[] = [
     { value: "loadout", label: "Loadout" },
@@ -142,10 +142,6 @@
   function progress(s: Ship): { done: number; total: number } {
     const mods = s.modules.filter((m) => m.group);
     return { done: mods.filter((m) => m.engineering).length, total: mods.length };
-  }
-
-  function when(ts: string | null): string {
-    return ts ? ts.replace("T", " ").replace(/:\d\dZ?$/, "") : "";
   }
 
   /** Why a hero figure is "–". */
@@ -289,18 +285,6 @@
       <Loadout {fleet} {ship} {sp} selected={selSlot} onselect={select} />
     </ListDetail>
   {/if}
-
-  <nav class="fleet" aria-label="Your ships">
-    {#each strip as s (s.id)}
-      <a class="pick" class:on={s.id === ship.id} href={href(s.id)} aria-label="{s.name ?? s.ident ?? `#${s.id}`}, {s.type_name}" aria-current={s.id === ship.id ? "page" : undefined}>
-        <ShipIcon type={s.ship_type} size={48} />
-        <span class="pick-who">
-          <span class="type-name pick-name">{s.name ?? "Unnamed"}</span>
-          <span class="type-label">{s.type_name} · {#if s.current}Here{:else if s.system}{s.in_transit ? `to ${s.system}` : s.system}{:else}{s.in_transit ? "in transit" : "stored"}{/if}</span>
-        </span>
-      </a>
-    {/each}
-  </nav>
 {/if}
 
 {#snippet modulePanel()}
@@ -328,13 +312,4 @@
   .hero { display: flex; flex-direction: column; gap: var(--sp-2); }
   .notes { display: flex; flex-direction: column; gap: var(--sp-1); align-self: end; }
   .notes p { margin: 0; }
-  /* The fleet strip: read-only tiles in a Seam outline, the shown ship raised with its name White
-     (DESIGN.md Selected row or tile). Tiles keep their width and wrap; spare width stays empty. */
-  .fleet { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-4) 0 var(--sp-8); }
-  .pick { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); outline: 1px solid var(--line); outline-offset: -1px; color: inherit; text-decoration: none; }
-  .pick:hover { background: var(--row-hover); }
-  .pick.on, .pick.on:hover { background: var(--surface-hi); }
-  .pick-who { display: flex; flex-direction: column; gap: var(--gap); }
-  .pick-name { white-space: nowrap; }
-  .pick.on .pick-name { color: var(--text-hi); }
 </style>

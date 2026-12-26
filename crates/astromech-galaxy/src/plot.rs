@@ -187,7 +187,7 @@ pub struct Stop {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub label: Option<String>,
-    /// Jumps from the stop before (0 for the first): the route strip's "N jumps left".
+    /// Jumps from the stop before (0 for the first): the route's "N jumps left".
     pub jumps: u32,
     /// Light years from the stop before (0 for the first).
     pub ly: f64,

@@ -10,7 +10,7 @@
   // current option in Orange Lit. Arrows move between options, Enter or a click picks,
   // Escape or a click outside closes it. `inline` opens the list in the flow under the cell
   // instead of over the page, for a container that scrolls and would clip it (the header's plot
-  // panel). `bare` leaves the label off the cell, for a narrow column (the route sidebar): the
+  // panel). `bare` leaves the label off the cell, for a narrow column (the route drawer): the
   // cell's Tip and accessible name still give it.
   import type { Snippet } from "svelte";
   import Glyph from "./Glyph.svelte";

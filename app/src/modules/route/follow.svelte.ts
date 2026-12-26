@@ -1,14 +1,10 @@
-// The route followed, as the frame shows it (DESIGN.md Route sidebar, Route strip): one 2 s poll
-// of the core's route, read by the strip and the sidebar alike, and where the sidebar is (docked,
-// collapsed to the strip, or open over the page below the dock width). The frame (App.svelte)
-// makes one and hands it down by context; a strip or sidebar drawn on its own (a test) makes its
-// own. Pages that change the route ping watchRoute, which reads it again at once.
+// The route followed, as the frame shows it (DESIGN.md Route drawer, Route chip): one 2 s poll of
+// the core's route, read by the chip and the drawer alike, and whether the drawer is open. The
+// frame (App.svelte) makes one and hands it down by context; a chip or drawer drawn on its own (a
+// test) makes its own. Pages that change the route ping watchRoute, which reads it again at once.
 import { getContext, setContext } from "svelte";
 import { getRoute, watchRoute, type RouteView } from "../../lib/route";
 import { pollFailure } from "../../lib/ui/errors";
-import { getWindowState, setWindowState } from "../../lib/windowState.svelte";
-
-const COLLAPSED = "astromech.routeCollapsed";
 
 export class RouteFollow {
   view = $state<RouteView | null>(null);
@@ -16,21 +12,8 @@ export class RouteFollow {
   readErr = $state<string | null>(null);
   /** The last poll failed while a route is shown: the route stays, with a line saying so. */
   stale = $state<string | null>(null);
-  /** Below the dock width: the sidebar is open over the page. */
-  overlay = $state(false);
-  /** The window is at or above the dock width (the frame measures it). */
-  docked = $state(false);
-  /** Asked for (#/route, the palette's Route) at the dock width with no route: the sidebar shows,
-   * empty but for its plotter, instead of the no-route rail, until it is folded or a route comes. */
-  asked = $state(false);
-
-  /** The commander folded the docked sidebar to the strip; kept across runs by the core. */
-  get collapsed(): boolean {
-    return getWindowState(COLLAPSED) === "1";
-  }
-  set collapsed(v: boolean) {
-    setWindowState(COLLAPSED, v ? "1" : "0");
-  }
+  /** The drawer is open over the page. */
+  open = $state(false);
 
   /** Read the route again now. */
   read = (): Promise<boolean> => this.run(getRoute, true);
@@ -61,23 +44,6 @@ export class RouteFollow {
       stop();
     };
   }
-
-  /** Show the route where the commander is: the docked sidebar unfolded, or below the dock
-   * width the sidebar over the page. The page stays. */
-  show(): void {
-    if (this.docked) {
-      this.collapsed = false;
-      // Only an empty sidebar needs asking for: one asked for over a route would stay, empty,
-      // once the route is cleared.
-      this.asked = !this.view?.route && !this.view?.parked;
-    } else this.overlay = true;
-  }
-
-  /** Fold the docked sidebar: to the strip, kept across runs, or with no route back to the rail. */
-  fold(): void {
-    if (this.view?.route || this.view?.parked) this.collapsed = true;
-    this.asked = false;
-  }
 }
 
 const KEY = Symbol("route-follow");
@@ -89,7 +55,7 @@ export function provideFollow(): RouteFollow {
   return f;
 }
 
-/** A strip's or sidebar's side: the frame's, or with no frame, one of its own (started by the
+/** The chip's or the drawer's side: the frame's, or with no frame, one of its own (started by the
  * caller). */
 export function useFollow(): { follow: RouteFollow; own: boolean } {
   const f = getContext<RouteFollow | undefined>(KEY);

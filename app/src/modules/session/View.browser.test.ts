@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/svelte";
 import session from "../../preview/fixtures/session.json";
+import { clock, span } from "../../lib/logbook";
 import View from "./View.svelte";
 
 // Outside the app the summary is the sample history's latest session (worlds/preview/history,
@@ -11,7 +12,7 @@ describe("Session summary", () => {
   it("shows the session's totals", async () => {
     render(View);
     await screen.findByText("Latest session");
-    expect(screen.getByText(/2026-09-03 10:00 to 2026-09-03 10:30 UTC · 29 min/)).toBeTruthy();
+    expect(screen.getByText((t) => t.includes(`${span(session.start, session.end)} · 29 min`))).toBeTruthy();
     expect(text(screen.getByText("cr per hour").parentElement!)).toBe("14,643,677cr per hour");
     expect(text(screen.getByText("cr earned").parentElement!)).toBe("7,301,500cr earned");
     expect(text(screen.getByText("ly").parentElement!)).toBe("0.0ly");
@@ -36,8 +37,8 @@ describe("Session summary", () => {
     const counted = marks.reduce((sum, m) => sum + Number(/, (\d+) payments,/.exec(m ?? "")?.[1] ?? 1), 0);
     expect(counted).toBe(session.timeline.length);
     // The two sales recorded at 10:18:00 are one mark, which names both.
-    expect(marks).toContain("Trade, 2 payments, 2,500 cr at 10:18 UTC: 1,500 cr and 1,000 cr");
-    expect(marks).toContain("Organic data, 5,000,000 cr at 10:11 UTC");
+    expect(marks).toContain(`Trade, 2 payments, 2,500 cr at ${clock("2026-09-03T10:18:00Z")}: 1,500 cr and 1,000 cr`);
+    expect(marks).toContain(`Organic data, 5,000,000 cr at ${clock("2026-09-03T10:11:00Z")}`);
     // Organic data, paid at 10:11, sits 655 s into the session's 1,795 s.
     const organic = within(band).getByRole("img", { name: /^Organic data/ });
     expect(parseFloat(organic.style.left)).toBeCloseTo((655 / 1795) * 100, 1);

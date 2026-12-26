@@ -14,8 +14,10 @@ describe("Station", () => {
     expect(screen.getByText("Boom")).toBeTruthy();
     expect(screen.getByText("High Tech 70% · Refinery 30%")).toBeTruthy();
     expect(screen.getByText("3 large · 6 medium · 4 small")).toBeTruthy();
-    // The services the Now page's board doesn't draw stay, as one line.
-    expect(screen.getByText("Also: Docking, Autodock, Contacts, Tuning, Engineer")).toBeTruthy();
+    // The services the Now page's board doesn't draw stay, as one line, but for the ones every
+    // station has.
+    const also = within(screen.getByText("Also:"));
+    expect([also.getByText("Tuning"), also.getByText("Engineer")]).toHaveLength(2);
     expect(screen.getByText("Outfitting for Synthetic")).toBeTruthy();
 
     const upgrades = within(screen.getByRole("table", { name: "Upgrades on sale" }));

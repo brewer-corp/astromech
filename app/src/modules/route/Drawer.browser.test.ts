@@ -1,19 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
-import { fakeClipboard, fakePlotInGame } from "../../preview/fakecore";
+import { fakeClipboard, fakeJump, fakePlotInGame } from "../../preview/fakecore";
 import { followRoute } from "../../lib/route";
-import Sidebar from "./Sidebar.svelte";
+import Drawer from "./Drawer.svelte";
 import { previewAnswer, startPreview } from "../../test/transport";
 
 /** The timeline row of a stop or jump, by its system. */
 const row = (system: string) => screen.getByText((_, el) => !!el?.matches(".name, .jn") && el.textContent === system).closest("li")!;
 
-describe("Route sidebar", () => {
+describe("Route drawer", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("imports a route from the ⋯ menu's dialog, makes a stop ahead or behind the next, and clears it through the core", async () => {
     startPreview("/?core=ready");
-    render(Sidebar);
+    render(Drawer);
     expect(await screen.findByText(/No route\./)).toBeTruthy();
     await fireEvent.click(screen.getByRole("button", { name: "More route actions" }));
     await fireEvent.click(screen.getByRole("menuitem", { name: /Import a route/ }));
@@ -40,9 +40,21 @@ describe("Route sidebar", () => {
     expect((await previewAnswer("route")).view.route).toBeNull();
   });
 
+  it("resumes the route a galaxy-map one paused, once that one is finished", async () => {
+    startPreview("/?core=ready");
+    await followRoute("Sol to Colonia", "neutron plotter", [{ system: "Sol" }, { system: "N1" }, { system: "Colonia" }]);
+    fakePlotInGame(["Sol", "Wolf 359"]);
+    fakeJump("Wolf 359");
+    render(Drawer);
+    expect(await screen.findByText(/^Route finished/)).toBeTruthy();
+    await fireEvent.click(screen.getByRole("button", { name: "Resume" }));
+    expect(await screen.findByText("Next stop")).toBeTruthy();
+    expect((await previewAnswer("route")).view.route?.name).toBe("Sol to Colonia");
+  });
+
   it("keeps a failed import in its dialog with the text, and Cancel closes it", async () => {
     startPreview("/?core=ready&fail=route_set");
-    render(Sidebar);
+    render(Drawer);
     await screen.findByText(/No route\./);
     await fireEvent.click(screen.getByRole("button", { name: "More route actions" }));
     await fireEvent.click(screen.getByRole("menuitem", { name: /Import a route/ }));
@@ -59,7 +71,7 @@ describe("Route sidebar", () => {
   it("shows a failed action as a hard error, never a filled block, and TRY AGAIN repeats it", async () => {
     startPreview("/?core=ready&fail=route_go");
     await followRoute("Trip", "test", [{ system: "Deciat" }, { system: "Kuk" }, { system: "Colonia" }]);
-    render(Sidebar);
+    render(Drawer);
     expect(await screen.findByText("Following Trip")).toBeTruthy();
     await fireEvent.click(within(row("Kuk")).getByRole("button", { name: "Make next" }));
     const alert = await screen.findByRole("alert");
@@ -77,7 +89,7 @@ describe("Route sidebar", () => {
     startPreview("/?core=ready");
     fakeClipboard("the clipboard is locked by another app");
     await followRoute("Trip", "test", [{ system: "Deciat" }, { system: "Kuk" }]);
-    render(Sidebar);
+    render(Drawer);
     const alert = await screen.findByRole("alert");
     // DESIGN.md's hard error: a red "!" and plain words, then the recovery; no copy glyph stands in for the "!".
     expect(alert.textContent).toMatch(/^! Not on the clipboard: the clipboard is locked by another app\s*Try again$/);
@@ -96,7 +108,7 @@ describe("Route sidebar", () => {
     await followRoute("Trip", "test", [{ system: "Deciat" }, { system: "Kuk" }]);
     const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("denied"));
     vi.stubGlobal("navigator", { clipboard: { writeText } });
-    render(Sidebar);
+    render(Drawer);
     await fireEvent.click(await screen.findByRole("button", { name: "Copy Kuk" }));
     expect(writeText).toHaveBeenCalledExactlyOnceWith("Kuk");
     expect(await screen.findByRole("button", { name: "Copied Kuk" })).toBeTruthy();
@@ -109,7 +121,7 @@ describe("Route sidebar", () => {
 
   it("opens the flown leg one row a jump from NavRoute, with the commander's row marked", async () => {
     startPreview("/?core=ready&route=timeline");
-    render(Sidebar);
+    render(Drawer);
     // fixtures/route.json: Sol to Colonia by neutron plotter, its leg to PSR J1752-2806 plotted in
     // the galaxy map, the commander two jumps along it in Alrai Sector LH-V b2-4.
     expect(await screen.findByText("Next stop · 9 jumps away")).toBeTruthy();
@@ -127,7 +139,7 @@ describe("Route sidebar", () => {
 
   it("marks the commander where the leg was plotted again partway along, not at the stop before", async () => {
     startPreview("/?core=ready&route=replotted");
-    render(Sidebar);
+    render(Drawer);
     // fixtures/route.json's /replotted: two jumps along, the leg plotted again from Alrai Sector
     // LH-V b2-4, so the core's position 0 is Alrai, and Sol is only the stop before.
     expect(await screen.findByText("Next stop · 9 jumps away")).toBeTruthy();
@@ -140,7 +152,7 @@ describe("Route sidebar", () => {
 
   it("opens the flown leg before the route's first waypoint", async () => {
     startPreview("/?core=ready&route=first");
-    render(Sidebar);
+    render(Drawer);
     // fixtures/route.json's /first: a route set to PSR J1752-2806 and Colonia while the galaxy map
     // has the leg to PSR J1752-2806 plotted from Alrai Sector LH-V b2-4.
     expect(await screen.findByText("Next stop · 9 jumps away")).toBeTruthy();
@@ -158,7 +170,7 @@ describe("Route sidebar", () => {
       { system: "N1", jumps: 3, neutron: true },
       { system: "N2", jumps: 4, neutron: true },
     ]);
-    render(Sidebar);
+    render(Drawer);
     const legs = async () => (await screen.findAllByRole("listitem")).filter((li) => li.classList.contains("leg"));
     const [flown, ahead] = await legs();
     expect(flown!.textContent!.trim()).toMatch(/^3 jumps\s*The stars appear once the leg is plotted in the galaxy map\.$/);
@@ -180,7 +192,7 @@ describe("Route sidebar", () => {
       { system: "D", jumps: 3, hops: [dry("D1"), dry("D")] },
       { system: "E", jumps: 2, hops: [{ system: "E1", scoopable: true }, dry("E")] },
     ]);
-    render(Sidebar);
+    render(Drawer);
     await screen.findByText("Following Exact-ish");
     const [flown, ...legs] = screen.getAllByRole("listitem").filter((li) => li.classList.contains("leg"));
     expect(flown!.textContent!.trim()).toBe("! No scoopable star for 2 jumps");
@@ -199,7 +211,7 @@ describe("Route sidebar", () => {
       { system: "deciat", label: "Professor Palin" },
       { system: "Kuk", label: "Ram Tah" },
     ]);
-    render(Sidebar);
+    render(Drawer);
     expect(await screen.findByText("Following Engineer trip")).toBeTruthy();
     // Two engineers in one system are one stop.
     expect(screen.getAllByText("Felicity Farseer, Professor Palin").length).toBeGreaterThan(0);
@@ -212,7 +224,7 @@ describe("Route sidebar", () => {
     // A leg to the next neutron star is part of the route.
     fakePlotInGame(["Sol", "A", "N1"]);
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] }); // the route poll; the test moves its clock
-    render(Sidebar);
+    render(Drawer);
     expect(await screen.findByText("Following Sol to Colonia")).toBeTruthy();
     expect(screen.queryByText("Paused")).toBeNull();
 

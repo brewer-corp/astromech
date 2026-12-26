@@ -1,7 +1,7 @@
 # Logbook
 
-**Logbook** lists where you have been, from your journal history. The pages that follow what you
-are doing now (**Now**, **Station**, **Session** and **Mining**) are under **Now**: see [Now](now.md).
+**Galaxy, Logbook** lists where you have been, from your journal history. The pages that follow what you
+are doing now (**Overview**, **Docked Station**, **Session** and **Mining Run**) are under **Now**: see [Now](now.md).
 They use the same history.
 
 **The history.** astromech reads every journal file Elite has written into a database on your PC
@@ -23,7 +23,7 @@ Every system and station you have visited, and your travel day by day.
 - **Places**: each visited place, the most recent first, with its number of visits and the first and
   last time. Stations show with their system. It says "Showing the N most recent of M" when there are
   more; search to narrow it down.
-- **Days**: your arrivals and dockings, newest first, grouped by day (UTC), each day with its jumps
+- **Days**: your arrivals and dockings, newest first, grouped by day ("Today", "Yesterday", then the date), each day with its jumps
   and dockings counted. Each row is the time, the system (or the station and its system), and the
   jump's distance, or "carrier jump". The counts are of the rows listed: the logbook lists your 200
   latest arrivals and dockings.

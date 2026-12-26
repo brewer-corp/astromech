@@ -1,8 +1,8 @@
 # Now
 
 The window opens on **Now**: what you are doing at the moment. It follows the game, so it
-changes as you dock, undock and jump. **Now** also holds **Station**, **Session** and
-[Mining](mining.md), the pages each of its answers comes from.
+changes as you dock, undock and jump. It is the **Overview** page of **Now**, which also holds
+**Docked Station**, **Session** and [**Mining Run**](mining.md), the pages each of its answers comes from.
 
 **What it needs:** the journal and Elite running. Sell your cargo asks Ardent Insight over the
 network; everything else is read from your journal history on your PC.
@@ -22,7 +22,7 @@ The top of the page says where you are:
 - **No game in the journal yet:** one line saying so, and nothing else.
 
 If you have exploration data aboard that dying would lose, an orange **!** line under the place
-says how much, with a link to [System](exploration.md).
+says how much, with a link to [Current System](exploration.md).
 
 Under that, a few answers, each shown only when it has something to say, with a link to the page
 that has the rest. One figure is bright orange: the mining rate while you mine, else what the
@@ -42,7 +42,7 @@ count. While it asks, the last answer stays, dimmed, with "Asking Ardent…"; wi
 the finder's range that buys your hold it says so. If Ardent can't be reached, the block says so
 with **Try again**; the other answers stay.
 
-The next stop of a route isn't here: the [route sidebar](routes.md#the-route-sidebar) shows it on
+The next stop of a route isn't here: the [route chip](routes.md#the-route-chip) shows it on
 every page.
 
 ## Session
@@ -50,7 +50,7 @@ every page.
 What the latest game session earned and covered, like EDMC's hourly income.
 
 - At the top: **Latest session** (or **Session** once a later one has started), with your commander
-  and the session's start, end and length (UTC).
+  and the session's start, end and length.
 - **Credits per hour**, in orange, then what was **earned**, the **jumps** and the **distance**.
   Under them, the data sold (already in what was earned), the bounties awarded and their value (paid
   when you hand in the vouchers), and any carrier jumps (not in jumps or distance). Hover a figure for
@@ -97,9 +97,8 @@ change them); hover **best nearby** for the rule.
 ### The station
 
 Under the market, when you are docked: the station's **faction** and the faction's state,
-government and allegiance, **economy** shares, **landing pads** (large, medium, small, and the
-largest), and Spansh and Inara buttons for the station and
-the system. Services the Now page's board doesn't show (an engineer, tuning, contacts, carrier
+government and allegiance, **economy** shares, **landing pads** by size. The Spansh and Inara
+buttons for the station and the system are beside their names at the top. Services Overview's board doesn't show (an engineer, tuning, carrier
 services and the like) are listed on one line, "Also: …". Not docked: the system you are in with
 its Spansh and Inara buttons, and "Dock somewhere and the station's facts show here."
 

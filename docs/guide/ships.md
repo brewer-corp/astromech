@@ -1,6 +1,6 @@
 # Ships
 
-**Ships, Ships** is your fleet at a glance, with a build planner for any ship. It reads
+**Fleet** is your fleet at a glance, with a build planner for any ship. It reads
 your journal, so it knows every ship you own and the modules last saved for each.
 
 **What it needs:** the journal, with the ship flown at least once since your oldest journal
@@ -31,13 +31,14 @@ Choose what to show under the head:
 - **Loadout**: the ship's modules, as in the game's outfitting.
 - **Plan**: what the ship's build plan costs (see [Build planner](#build-planner)).
 
-A strip at the bottom lists every ship you own, the one you are flying first, with a cartoon of the
-hull, its type and where it is ("Here" for the ship you are flying). Click one to switch. Ship
+The sidebar lists every ship you own, the one you are flying first, with a cartoon of the
+hull, its type and where it is ("Flying" for the ship you are flying). Click one to switch; it stays on
+**Loadout** or **Plan**. In a narrow window the ships are a dropdown at the top of the page. Ship
 drawings are CMDR Qohen Leth's cartoon vectors, credited in NOTICE.md.
 
 ## Stored modules
 
-**Ships, Stored modules** lists every module in storage, grouped by the system it is stored in,
+**Fleet, Stored Modules** lists every module in storage, grouped by the system it is stored in,
 each heading with how many are there; modules on their way to a station are under **In transit**.
 Each row is the module's name, its blueprint with its grade as engineer hexagons if engineered,
 and its value. Click a row to see it in the drawer: its full value, where it is (with a copy
@@ -45,7 +46,7 @@ button for the system's name) and its blueprint and grade.
 
 ## Suits
 
-**Ships, Suits** shows a suit loadout the way a ship's loadout reads: what is in each slot, how far
+**Fleet, Suits & Weapons** shows a suit loadout the way a ship's loadout reads: what is in each slot, how far
 each item is upgraded and modified, what you plan for it and what you are still short of. The
 inventory is the [On foot](materials.md#on-foot) kind on Materials and the suit engineers are on
 [Engineers](engineering.md#engineers).

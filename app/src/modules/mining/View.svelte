@@ -6,6 +6,7 @@
   import { tip } from "../../lib/ui/tip";
   import Stat from "../../lib/ui/Stat.svelte";
   import { loadMining, oreName, type MiningRun } from "../../lib/mining";
+  import { when } from "../../lib/logbook";
   import Board from "../../lib/ui/layout/Board.svelte";
 
   let run = $state<MiningRun | null>(null);
@@ -59,7 +60,7 @@
     {:else}
       <p class="type-label">Nothing refined yet.</p>
     {/if}
-    <p class="type-label note" {@attach tip("Docking ends the run")}>Since {run.started.replace("T", " ").replace(/:\d\dZ$/, "")} UTC</p>
+    <p class="type-label note" {@attach tip("Docking ends the run")}>Since {when(run.started)}</p>
   {/if}
 </Board>
 

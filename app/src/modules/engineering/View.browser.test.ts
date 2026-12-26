@@ -118,8 +118,6 @@ it("shows a stored ship's system as a chip that copies its name", async () => {
   expect(copy.closest(".where")!.textContent).toMatch(/stored at\s+Shinrarta Dezhra/);
   await fireEvent.click(copy);
   expect(writeText).toHaveBeenCalledWith("Shinrarta Dezhra");
-  const open = screen.getByRole("link", { name: "Synthetic_Krait, Krait MkII" });
-  expect(open.getAttribute("href")).toBe("#/engineering/1");
 });
 
 it("says where a ship in transit is going, as a chip", async () => {
@@ -128,13 +126,6 @@ it("says where a ship in transit is going, as a chip", async () => {
   const head = (await screen.findByRole("heading", { name: "Synthetic_Krait" })).closest(".head") as HTMLElement;
   expect(head.querySelector(".where")!.textContent!.replace(/\s+/g, " ")).toMatch(/^in transit to Sol /);
   expect(within(head).getByRole("button", { name: "Copy Sol" })).toBeTruthy();
-});
-
-it("names each fleet strip link by ship name or ident and type", async () => {
-  Object.assign(fleet.ships[0]!, { name: null, ident: "CU-01", type_name: "Imperial Cutter" });
-  render(View);
-  const link = await screen.findByRole("link", { name: "CU-01, Imperial Cutter" });
-  expect(link.textContent).toContain("Unnamed");
 });
 
 it("says when the row stats can't be worked out", async () => {

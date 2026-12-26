@@ -41,14 +41,14 @@ describe("palette matching", () => {
     const pages = modules.map((m) => ({ ...m, palette: undefined }));
     const failing = { ...pages[0]!, palette: () => Promise.reject(new Error("no journal")) };
     const offering = { ...pages[1]!, palette: () => Promise.resolve([item("Proto Heat Radiators", "Material", "materials/protoheatradiators")]) };
-    const all = await collect([failing, offering, ...pages.slice(2)], (g) => g.toUpperCase());
+    const all = await collect([failing, offering, ...pages.slice(2)]);
     expect(all.length).toBe(modules.length + 1);
-    expect(all[0]).toMatchObject({ label: pages[0]!.title, route: pages[0]!.id, detail: `Page · ${pages[0]!.group.toUpperCase()}` });
+    expect(all[0]).toMatchObject({ label: pages[0]!.title, route: pages[0]!.id, detail: "Page · Now" });
     expect(all.at(-1)?.route).toBe("materials/protoheatradiators");
   });
 
   it("offers the sample materials and fleet from the modules that have them", async () => {
-    const all = await collect(modules, (g) => g);
+    const all = await collect(modules);
     expect(rank(all, "proto heat")[0]).toMatchObject({ label: "Proto Heat Radiators", route: "materials/protoheatradiators" });
     expect(rank(all, "heavy lifter")[0]).toMatchObject({ detail: "Ship · Anaconda", route: "engineering/3" });
     expect(rank(all, "frame shift drive")[0]).toMatchObject({ label: "Frame Shift Drive", route: "places/outfitting/Frame%20Shift%20Drive" });
@@ -59,9 +59,9 @@ describe("palette matching", () => {
     expect(rank(all, "increased range")[0]?.detail).toMatch(/^Blueprint · /);
     // The fleet names every group; only blueprints for a module some ship has are offered.
     expect(all.filter((i) => /^(Blueprint|Experimental) · /.test(i.detail) && !/^engineering\/\d+$/.test(i.route))).toEqual([]);
-    expect(rank(all, "material traders")[0]).toMatchObject({ detail: "Places", route: "places/material-traders" });
-    expect(rank(all, "outfitting")[0]).toMatchObject({ detail: "Places", route: "places/outfitting" });
+    expect(rank(all, "material traders")[0]).toMatchObject({ detail: "Finder", route: "places/material-traders" });
+    expect(rank(all, "outfitting")[0]).toMatchObject({ detail: "Finder", route: "places/outfitting" });
     expect(rank(all, "factors")[0]).toMatchObject({ label: "Interstellar Factors", detail: "Services", route: "places/services/interstellar_factors" });
-    expect(rank(all, "places")[0]).toMatchObject({ detail: "Page · places", route: "places" });
+    expect(rank(all, "all finders")[0]).toMatchObject({ detail: "Page · Galaxy", route: "places" });
   });
 });

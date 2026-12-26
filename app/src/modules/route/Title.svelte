@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The route sidebar's title is the plotter (astromech-ok29's Design, in its column as the nav spike
+  // The route drawer's title is the plotter (astromech-ok29's Design, in its column as the nav spike
   // drew it): "Khepri to [destination]", the destination editable in place (Spansh suggests
   // systems as you type); the plot setup's Plotter and Worked out dropdowns without their labels
   // (PlotSetup, shared with the header's plot panel; Tips name them), the galaxy-map help behind
@@ -32,7 +32,7 @@
     view: RouteView | null;
     /** A route this title followed (a plot, an import). */
     onview: (v: RouteView) => void;
-    /** Run a route action the sidebar reports (Clear route), as its own actions are. */
+    /** Run a route action the drawer reports (Clear route), as its own actions are. */
     run: (f: () => Promise<RouteView>) => Promise<void>;
     /** Where the route is ("3 of 6 · 11 jumps left"), on the line with the action. */
     where?: Snippet;
@@ -67,7 +67,7 @@
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   $effect(() => setup.follow());
-  // The sidebar shows what the route followed was plotted with, and the header's panel follows.
+  // The drawer shows what the route followed was plotted with, and the header's panel follows.
   $effect(() => setup.adopt(plot));
   // A new route: the box shows where it goes, unless the commander is typing a new one.
   $effect(() => {
@@ -240,7 +240,7 @@
 <style>
   .title { display: flex; flex-direction: column; gap: var(--sp-2); }
   p { margin: 0; }
-  /* The plan wraps in the sidebar's 264 px of text: "Sol to" on one line, a long destination under it. */
+  /* The plan wraps in the drawer's column of text: "Sol to" on one line, a long destination under it. */
   .plan { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-2); color: var(--text-hi); font-weight: 500; }
   .to { color: var(--label-grey); font-weight: 400; }
   .dest { position: relative; display: inline-flex; min-width: 0; max-width: 100%; }

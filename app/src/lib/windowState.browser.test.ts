@@ -19,14 +19,14 @@ describe("windowState", () => {
   it("retries hydration after a failed read and persists writes in order", async () => {
     let attempts = 0;
     answer("window_state", () =>
-      ++attempts === 1 ? { ok: false, error: "core not ready" } : { ok: true, entries: { "astromech.routeCollapsed": "1" } },
+      ++attempts === 1 ? { ok: false, error: "core not ready" } : { ok: true, entries: { "astromech.preset": "1" } },
     );
     const writes = watch("set_window_state");
 
     expect(await hydrateWindowState()).toBe(false);
-    expect(getWindowState("astromech.routeCollapsed")).toBeNull();
+    expect(getWindowState("astromech.preset")).toBeNull();
     expect(await hydrateWindowState()).toBe(true);
-    expect(getWindowState("astromech.routeCollapsed")).toBe("1");
+    expect(getWindowState("astromech.preset")).toBe("1");
 
     setWindowState("astromech.activity", "trading");
     setWindowState("astromech.activity", "mining");
@@ -41,6 +41,6 @@ describe("windowState", () => {
     expect(getWindowState("astromech.activity")).toBeNull();
 
     resetWindowState();
-    expect(getWindowState("astromech.routeCollapsed")).toBeNull();
+    expect(getWindowState("astromech.preset")).toBeNull();
   });
 });

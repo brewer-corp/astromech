@@ -1,18 +1,16 @@
 # Trade
 
-**Trade, Commodities** finds a profitable trade route from a station. Where to sell or buy one
-commodity, and where to sell your whole hold, are finders in [Places](places.md): the line at the
-top of the page links to them.
+**Trade, Trade Routes** finds a profitable trade route from a station. Where to sell or buy one
+commodity, and where to sell your whole hold, are finders beside it in the sidebar.
 
 **What it needs:** a network connection, and your position (journal) or a system you type. It uses
 your hold and credits from the journal.
 
 ## Sell, Buy and Sell my cargo
 
-The links at the top open the Places finders: **Sell** and **Buy** on Painite
-([Sell and Buy](places.md#sell-and-buy)) and **Sell my cargo** ([Sell my
-cargo](places.md#sell-my-cargo)). Each keeps the filters it had on this page, and voice
-questions use the same ones ([Voice lookups](lookups.md#trade)).
+**Sell Commodity** and **Buy Commodity** ([Sell and Buy](places.md#sell-and-buy)) and **Sell My Cargo**
+([Sell my cargo](places.md#sell-my-cargo)) are finders of their own under **Trade**. Each keeps its
+filters, and voice questions use the same ones ([Voice lookups](lookups.md#trade)).
 
 ## Route
 

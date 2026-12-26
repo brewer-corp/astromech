@@ -31,7 +31,7 @@ Research sources (read 15 Oct 2026): COVAS:NEXT `Plotter.py`, Directive 47 (d47)
 | Voice: "next waypoint", "skip waypoint", "previous waypoint", "clear route", "paste" | `astromech-intent` MVP grammar, `Assistant::route_command` |
 | Galaxy-map routes: a live new `NavRoute.json` (the engine's `Input::Route`) and a live `NavRouteClear` go to the same rule, which hands them to the follower (`Follower::plotted`, `cleared`) | `astromech_announce::route_follow`, `Desk::plotted`, `Desk::cleared_in_game` |
 | Control API: `route`, `route_set`, `route_add` (`{system, label, source}`), `route_skip`, `route_back`, `route_go` (`{index, system}`: the Route page's Make next; refused if that stop is no longer there), `route_clear`, `route_copy`, `route_resume`, `route_details` (looks up the stops on Spansh once, then the view) | `Core::route_cmd`, `Core::route_go`, `Core::route_details`; `window` commands in the registry, so the window may send them |
-| UI: the header's **Find or plot** box (every page: Plot, Add stop and Set destination on a system); the route strip under the header on every page (Resume once the route followed has ended) and the Route page with Resume; **Follow** on the engineer trip; **Add stop** and **Set destination** on every search-kit result; "Replaced *name*" with Resume under each of them and the plot panel | `app/src/modules/route` (`PlotBar.svelte`, `Plot.svelte`, `Strip.svelte`, `View.svelte`, `Timeline.svelte`), `lib/route.ts`, `lib/ui/SearchKit.svelte`, `lib/ui/FollowNote.svelte` |
+| UI: the top bar's **Find or plot** box (every page: Plot, Add stop and Set destination on a system); the route chip in the top bar on every page, and the route drawer it opens, with Resume for a paused route; **Follow** on the engineer trip; **Add stop** and **Set destination** on every search-kit result; "Replaced *name*" with Resume under each of them and the plot panel | `app/src/modules/route` (`PlotBar.svelte`, `Plot.svelte`, `Chip.svelte`, `Drawer.svelte`, `Title.svelte`, `Timeline.svelte`), `lib/route.ts`, `lib/ui/SearchKit.svelte`, `lib/ui/FollowNote.svelte` |
 
 Behaviour:
 
@@ -80,7 +80,7 @@ Behaviour:
   stop's (`astromech_galaxy::plot::Stop`: 1 a stop on an exact route, the leg's on a neutron
   route) and a galaxy-map route has 1 for each. The view's `jumps_left` adds up the waypoints
   still to reach, and is `null` when one of them has none (an import, an engineer trip, a
-  lookup's stop), so the route strip says "N stops left" instead. Add stop clears the jumps of
+  lookup's stop), so the route chip and drawer say "N stops left" instead. Add stop clears the jumps of
   the stop after the one it inserts, whose leg now starts at the new stop. `route.json` from
   before the field loads as it did, with no jump counts.
 - A waypoint may also carry the leg's light years, its star's class, the plotter's scoopable and
@@ -111,7 +111,7 @@ both from the route's plot settings).
 | Local neutron routes: the search over the neutron star file (A*, then a guided A* for long routes), the stops' names from disk; `local`, `fewest` on the result | `astromech_galaxy::neutron_plot` (`route`, `plot`) |
 | The neutron star file: reader, download from the `neutron` pre-release, and `Kept`, which the shell holds: loaded on the first local plot or after a download (0.1–0.2 s, about 80 MB), kept, and loaded again when the file on disk is no longer the one loaded | `astromech_galaxy::neutron` |
 | Start and destination for a local route: the start is always the commander's journal position; the destination comes from `Galaxy::locate` (the local star map, then Spansh's system-name autocomplete, the only network a local route needs) | `astromech_galaxy::plot::plot_route` |
-| The window: `route_plot_ship` (range and ship for the page), `route_plot` (plots on a blocking worker in the shell, one at a time, then `route_set` on the core, with the plot settings), `route_replot` (plots the route followed again from the commander's system with its settings), `neutron_file`, `neutron_download`, `neutron_check` | `crates/astromech-app/src/main.rs`; the window's one plot setup (plotter, engine, efficiency, refuel, the ship and the file's status) in `app/src/lib/plot.svelte.ts`, shown by `app/src/modules/route/PlotSetup.svelte` in the header's panel (`PlotBar.svelte`, `Plot.svelte`) and the Route page's title (`Title.svelte`), with `NeutronFile.svelte` under Worked out |
+| The window: `route_plot_ship` (range and ship for the page), `route_plot` (plots on a blocking worker in the shell, one at a time, then `route_set` on the core, with the plot settings), `route_replot` (plots the route followed again from the commander's system with its settings), `neutron_file`, `neutron_download`, `neutron_check` | `crates/astromech-app/src/main.rs`; the window's one plot setup (plotter, engine, efficiency, refuel, the ship and the file's status) in `app/src/lib/plot.svelte.ts`, shown by `app/src/modules/route/PlotSetup.svelte` in the top bar's panel (`PlotBar.svelte`, `Plot.svelte`) and the route drawer's title (`Title.svelte`), with `NeutronFile.svelte` under Worked out |
 
 The core's pipeline thread is not involved: the shell plots and only the finished route reaches
 the core, through the control API. A route plotted while the window is left still gets followed.

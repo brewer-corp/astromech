@@ -30,7 +30,7 @@ key presses and astromech tells you so.
 ## First run
 
 The window opens in **Setup**. It has six steps; Back and Next move between them, and **Skip
-setup** leaves the rest for later. Until voice can work, the header shows **Finish setup**.
+setup** leaves the rest for later. Until voice can work, the bar at the foot of the window shows **Finish setup**.
 
 1. **Find Elite.** astromech looks for Elite's keybindings (Options\\Bindings, under Frontier
    Developments) and journals (Saved Games). Both appear after Elite has run once on this
@@ -131,7 +131,7 @@ delete it.
 
 ## If something is wrong
 
-- **Finish setup** in the header lists what is missing.
+- **Finish setup** at the foot of the window lists what is missing.
 - **Settings** shows push-to-talk, the models, the microphone and calibration at a glance.
 - **Diagnostics** shows whether astromech sees Elite, the voice state and the kill switch.
   **Save diagnostics** makes a zip of the logs for a bug report.

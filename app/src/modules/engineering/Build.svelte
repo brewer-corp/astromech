@@ -151,7 +151,7 @@
 </script>
 
 <ListDetail panel={selFarm || sel ? about : null} selected={selMat} onclose={() => (selMat = null)}>
-  <div class="plan">
+  <div class="plan beside">
     <section aria-label="Ship stats">
       <h3 class="section">Now and with the plan</h3>
       <Stats type={ship.ship_type} {stats} note={statsNote} {unknownHull} />
@@ -318,7 +318,7 @@
 
 <style>
   /* As wide as its widest section; spare width stays empty (The Next To It Rule). */
-  .plan { display: grid; grid-template-columns: minmax(0, max-content); gap: var(--sp-8); }
+  .plan { display: grid; width: fit-content; max-width: 100%; grid-template-columns: minmax(0, max-content); gap: var(--sp-8); }
   section { display: flex; flex-direction: column; gap: var(--sp-3); }
   button { all: unset; cursor: pointer; box-sizing: border-box; }
   .rolls { display: grid; grid-template-columns: repeat(5, 4rem) max-content; align-items: end; gap: var(--sp-2); }

@@ -5,8 +5,7 @@
   // `trade.route`, and rest as their summary line until CHANGE opens them; an edit changes what
   // Find route will ask at once. Spansh works the route out as a job, so it runs only on "Find
   // route", which leaves the filters open or closed as they were.
-  // DESIGN.md's Workbench: the question on the left, under the page's own lead, and the answer
-  // on the right.
+  // DESIGN.md's Workbench: the question on the left and the answer on the right.
   import { tip } from "../../lib/ui/tip";
   import Failure from "../../lib/ui/Failure.svelte";
   import Button from "../../lib/ui/Button.svelte";
@@ -23,9 +22,6 @@
   import SystemChip from "../../lib/ui/SystemChip.svelte";
   import { failure } from "../../lib/ui/errors";
   import Workbench from "../../lib/ui/layout/Workbench.svelte";
-  import type { Snippet } from "svelte";
-
-  let { lead }: { /** Above the inputs: where else to look. */ lead?: Snippet } = $props();
 
   const LOOKUP = "trade.route";
   /** Used when the journal has no Loadout yet. */
@@ -140,7 +136,6 @@
 <Workbench min={720}>
   {#snippet inputs()}
   <div class="query">
-    {#if lead}{@render lead()}{/if}
     <div class="form-grid">
       <OriginInput {origin} onchange={(o) => (origin = o)} />
       <Choice

@@ -54,7 +54,7 @@
   }
 </script>
 
-<div class="loadout" class:two={columns === 2}>
+<div class="loadout beside" class:two={columns === 2}>
   {#each split as col, c (c)}
     <div class="col">
       {#each col as g (g.title)}
@@ -82,7 +82,7 @@
 </div>
 
 <style>
-  .loadout { display: grid; grid-template-columns: max-content; gap: var(--sp-8) var(--sp-12); align-items: start; }
+  .loadout { display: grid; width: fit-content; grid-template-columns: max-content; gap: var(--sp-8) var(--sp-12); align-items: start; }
   .loadout.two { grid-template-columns: max-content max-content; }
   .col { display: flex; flex-direction: column; gap: var(--sp-8); }
   section { display: flex; flex-direction: column; gap: var(--sp-3); }

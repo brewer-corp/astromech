@@ -2,7 +2,7 @@
   // Plot a route to `to` from the current system for the current ship and follow it, in the
   // header's Find or plot panel (PlotBar, docs/PLOTTING.md): neutron (boosts from neutron stars;
   // its stops are the neutron stars) or exact (every jump, with refuel stops). The setup is the
-  // one the route sidebar's title shows (lib/plot.svelte.ts, PlotSetup). The range and drive come
+  // one the route drawer's title shows (lib/plot.svelte.ts, PlotSetup). The range and drive come
   // from the ship's latest Loadout. A neutron route is worked out on this PC in seconds when the
   // neutron star file is downloaded, else by Spansh; an exact route always by Spansh, as a job
   // that can take a minute.
@@ -79,11 +79,11 @@
   {#if mine}
     <p class="busy">{setup.worker === "local" ? "Plotting on this PC." : "Asking Spansh. A route can take a minute."}</p>
   {:else if setup.busy}
-    <p class="busy">A route is being plotted in the route sidebar.</p>
+    <p class="busy">A route is being plotted in the route drawer.</p>
   {:else if err}
     <Failure text={err} onaction={() => void go()} />
   {:else if done}
-    <p class="ok">Following {done.name}: {plotSummary(done)}. {plotWhere(done)} <button class="link" onclick={() => follow.show()}>Show the route</button></p>
+    <p class="ok">Following {done.name}: {plotSummary(done)}. {plotWhere(done)} <button class="link" onclick={() => (follow.open = true)}>Show the route</button></p>
     {#if done.fallback}<p class="lo">The neutron star file can't be read, so Spansh plotted this route: {done.fallback}</p>{/if}
   {/if}
   <FollowNoteLine bind:note onresume={() => (done = null)} />

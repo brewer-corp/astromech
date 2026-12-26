@@ -67,7 +67,7 @@
 
 <div class="market">
   {#if !err}<p class="head">
-    {#if res}<span class="type-label" {@attach tip("The last time you opened its commodity market: open it again to refresh")}>Market as of {when(res.seen)} UTC, {ago(res.seen)}</span>{/if}
+    {#if res}<span class="type-label" {@attach tip("The last time you opened its commodity market: open it again to refresh")}>Market as of {when(res.seen)}, {ago(res.seen)}</span>{/if}
     {#if fetched}<span class="type-label">· Ardent Insight, asked {ago(fetched)}</span>{/if}
     <Button onclick={check} disabled={busy}>{busy ? "Asking…" : "Check again"}</Button>
   </p>{/if}

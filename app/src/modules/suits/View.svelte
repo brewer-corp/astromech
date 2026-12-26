@@ -9,6 +9,7 @@
   import { failure, pollFailure } from "../../lib/ui/errors";
   import { pageHash, hashParam } from "../../lib/hashstate";
   import { failedNote, followedNote, followRoute, type FollowNote } from "../../lib/route";
+  import { when } from "../../lib/logbook";
   import Button from "../../lib/ui/Button.svelte";
   import Dropdown from "../../lib/ui/Dropdown.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -244,13 +245,13 @@
   const UNSURE = "The wiki disagrees with itself on whether this engineer fits this mod";
   const BARTER = "Assumes a bartender swaps equal barter value, and trades assets only: the wiki gives barter values for assets only";
   const source = $derived(
-    view ? `Grades and modifications from the journal (${view.source}${view.locker_ts ? `, ${view.locker_ts.replace("T", " ").replace("Z", "")}` : ""})` : "",
+    view ? `Grades and modifications from the journal (${view.source}${view.locker_ts ? `, ${when(view.locker_ts)}` : ""})` : "",
   );
   const panel = $derived(sel ? itemPanel : other ? otherPanel : null);
 </script>
 
 <ListDetail {panel} selected={sel?.id ?? (other ? "other" : null)} onclose={closePanel}>
-  <div class="page">
+  <div class="page beside">
     <div class="head">
       <h2 class="type-title">{loadout?.name ?? "Suits"}</h2>
       <Button class="plan-other" aria-pressed={other} onclick={openOther}>Plan other gear</Button>
@@ -567,7 +568,7 @@
   .go { display: inline-flex; align-items: center; justify-content: center; overflow: visible; color: var(--label-grey); transform: rotate(-90deg); }
   button.slot:hover .go { color: var(--orange-mid); }
   .slot.sel .go { color: var(--orange-lit); }
-  .mods { white-space: normal; }
+  .slot > .mods { white-space: normal; }
 
   /* The shopping list: need against have, in two columns where they fit. */
   .needs { display: grid; grid-template-columns: repeat(2, max-content); column-gap: var(--sp-12); }
@@ -621,5 +622,10 @@
   @container win (max-width: 75rem) {
     .needs { grid-template-columns: max-content; }
     .nrow.heads.second { display: none; }
+  }
+  /* Too narrow for every column whole: the words share what is left and take a second line. */
+  @container win (max-width: 68rem) {
+    .slot { grid-template-columns: 4.5rem minmax(0, 12rem) 5.25rem minmax(0, 15rem) minmax(0, 12rem) 0.75rem; column-gap: var(--sp-4); }
+    .slot > .planned { white-space: normal; }
   }
 </style>

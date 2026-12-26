@@ -7,6 +7,7 @@
  * `lib/find.ts` ranks them with the systems.
  */
 import type { ModuleManifest } from "./modules";
+import { locate } from "./nav";
 import type { FinderId } from "./places";
 
 export interface PaletteItem {
@@ -56,8 +57,8 @@ export function rank(items: PaletteItem[], query: string, limit = 12): PaletteIt
 }
 
 /** One entry per page, then what each module offers; a module whose entries fail to load is skipped. */
-export async function collect(modules: ModuleManifest[], groupTitle: (id: string) => string): Promise<PaletteItem[]> {
-  const pages = modules.map((m) => ({ label: m.title, detail: `Page · ${groupTitle(m.group)}`, route: m.id, keywords: m.summary }));
+export async function collect(modules: ModuleManifest[]): Promise<PaletteItem[]> {
+  const pages = modules.map((m) => ({ label: m.title, detail: ["Page", locate(m.id)?.domain.title].filter(Boolean).join(" · "), route: m.id, keywords: [locate(m.id)?.item?.label, m.summary].filter(Boolean).join(" ") }));
   const offered = await Promise.all(modules.map((m) => (m.palette ? m.palette().catch(() => []) : [])));
   return [...pages, ...offered.flat()];
 }

@@ -9,6 +9,7 @@
   import { hashParam, pageHash } from "../../lib/hashstate";
   import Stale from "../../lib/ui/Stale.svelte";
   import { loadMaterials, type Cell, type Inventory } from "../../lib/materials";
+  import { when } from "../../lib/logbook";
   import { factionRoute, siteRoute } from "../../lib/places";
   import { SITE_KINDS } from "../../lib/sites";
   import ExtLinks from "../../lib/ui/ExtLinks.svelte";
@@ -162,7 +163,7 @@
         <p class="type-label">
           {#if onFoot}
             {#if foot}
-              {footHeld.toLocaleString()} held · a bartender pays {footWorth.toLocaleString()} CR for them · {foot.source}{foot.locker_ts ? ` · ${foot.locker_ts.replace("T", " ").replace("Z", "")}` : " · not written yet (log in on foot once)"}
+              {footHeld.toLocaleString()} held · a bartender pays {footWorth.toLocaleString()} CR for them · {foot.source}{foot.locker_ts ? ` · ${when(foot.locker_ts)}` : " · not written yet (log in on foot once)"}
             {:else}
               {footFailed ?? "Reading the ShipLocker…"}
             {/if}
@@ -225,7 +226,7 @@
             <div class="gh type-label">Grade {g}{#if caps.has(g)}{` · max ${caps.get(g)}`}{/if}</div>
           {/each}
           {#each kind.groups as g (g.name)}
-            <div class="rh type-label">{g.name}</div>
+            <div class="rowhead type-label">{g.name}</div>
             {#each g.cells as c (c.id)}
               <button class="cell" class:sel={selId === c.id} class:empty={c.count === 0} style:--track={track(c)} aria-label={said(c)} onclick={() => pick(c.id)}>
                 <span class="type-value-xl q">{c.count}</span>
@@ -247,7 +248,7 @@
         {/if}
         {#if kindId === "raw"}
           <p class="sites type-label">
-            Raw sites near you, in Places:
+            Raw sites near you:
             {#each SITE_KINDS as k, i (k.id)}{#if i}<span aria-hidden="true">{SEP}</span>{/if}<a href="#/{siteRoute(k.id)}">{k.label}</a>{/each}
           </p>
         {/if}
@@ -290,7 +291,7 @@
 <style>
   button { all: unset; cursor: pointer; box-sizing: border-box; }
   .find { min-width: 0; }
-  /* The kind is a choice on the page, not a third tab row (DESIGN.md The Two Tab Rows Rule). */
+  /* The kind is a choice on the page, not a third level of pages (DESIGN.md The Two Levels Rule). */
   .query { display: flex; flex-direction: column; gap: var(--sp-3); }
   .query p { margin: 0; }
   .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); }
@@ -301,9 +302,9 @@
   .farm button:hover { color: var(--orange-lit); }
   .farm .on { color: var(--text-hi); }
   .fq { text-align: right; }
-  .gh, .rh, .corner { min-height: 2.5rem; display: flex; align-items: center; }
+  .gh, .rowhead, .corner { min-height: 2.5rem; display: flex; align-items: center; }
   .gh { padding: 0 var(--sp-3); }
-  .rh { padding: 0 var(--sp-3) 0 0; }
+  .rowhead { padding: 0 var(--sp-3) 0 0; }
   /* DESIGN.md Material tile: a 76 px tile in a 1 px Seam outline on Void, the count in Value XL
      (Options Grey) top left, the name below in Label size and Prose Grey, at most one Meta corner
      mark top right, and the 2 px track along the bottom edge. None held is all Grey Dim; the

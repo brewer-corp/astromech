@@ -1,6 +1,6 @@
 # Exploration
 
-Two pages under **Exploration**: **System**, the bodies of the system you are in as you scan them,
+Two pages under **Exploration**: **Current System**, the bodies of the system you are in as you scan them,
 and **Biology**, the system's life ranked by value, with a sampling helper.
 
 **What they need:** Elite running and the journal. The page follows the game and refreshes every

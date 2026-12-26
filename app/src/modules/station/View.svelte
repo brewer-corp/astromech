@@ -14,6 +14,7 @@
   import Board from "../../lib/ui/layout/Board.svelte";
   import ExtLinks from "../../lib/ui/ExtLinks.svelte";
   import SystemChip from "../../lib/ui/SystemChip.svelte";
+  import Glyph, { factionGlyph, serviceGlyph, stateGlyph } from "../../lib/ui/Glyph.svelte";
   import Head from "./Head.svelte";
   import Market from "./Market.svelte";
 
@@ -58,9 +59,17 @@
 
   const pct = (x: number) => `${Math.round(x * 100)}%`;
   const trimmed = $derived(query.trim());
-  /** The services the station reports that the Now page's board doesn't draw: none is lost. */
-  const BOARD = new Set<string>(MENU_SERVICES);
-  const also = $derived(here?.services.filter((s) => !BOARD.has(s)) ?? []);
+  /** The services the station reports that the Now page's board doesn't draw, but for those every
+   * station has and the journal's own (its controllers and menus), which say nothing about it. */
+  const PLAIN = new Set<string>([...MENU_SERVICES, "dock", "autodock", "contacts", "flightcontroller", "stationoperations", "stationMenu", "socialspace", "ondockmission", "registeringcolonisation"]);
+  const also = $derived(here?.services.filter((s) => !PLAIN.has(s)) ?? []);
+  /** The pads it has, largest first: a size it has none of isn't listed. */
+  const pads = $derived.by(() => {
+    const p = here?.landing_pads;
+    return p ? ([[p.large, "large"], [p.medium, "medium"], [p.small, "small"]] as const).filter(([n]) => n > 0) : [];
+  });
+  /** "Civil War" from the journal's "CivilWar". */
+  const stateName = (s: string) => s.replace(/(?<=[a-z])(?=[A-Z])/g, " ");
 </script>
 
 <Board>
@@ -82,7 +91,7 @@
     {:else}
       <!-- The market leads, right under the station's name: the hold's first gain is the page's
            main value (astromech-vru4), so nothing above it but the name. -->
-      <Head {here} />
+      <Head {here} links />
 
       <section aria-labelledby="market-head">
         <h3 class="section" id="market-head">Market</h3>
@@ -95,33 +104,36 @@
 
       <section aria-labelledby="facts-head">
         <h3 class="section" id="facts-head">The station</h3>
-        <dl class="facts">
+        <dl class="framed facts">
           {#if here.faction}
-            <dt class="type-label">Faction</dt>
-            <dd class="type-figures"><span>{here.faction.name}</span>{#if here.faction.state}<span class="type-label">in</span><span>{here.faction.state}</span>{/if}</dd>
+            <div>
+              <dt class="type-label">Faction</dt>
+              <dd class="type-name">
+                <Glyph name={factionGlyph(here.allegiance, here.government)} /><span>{here.faction.name}</span>
+                {#if here.faction.state && here.faction.state !== "None"}<span class="state type-label"><Glyph name={stateGlyph(here.faction.state)} />{stateName(here.faction.state)}</span>{/if}
+              </dd>
+            </div>
           {/if}
           {#if here.government || here.allegiance}
-            <dt class="type-label">Government</dt>
-            <dd class="type-figures">{[here.government, here.allegiance].filter(Boolean).join(" · ")}</dd>
+            <div>
+              <dt class="type-label">Government</dt>
+              <dd class="type-name">{[here.government, here.allegiance].filter(Boolean).join(" · ")}</dd>
+            </div>
           {/if}
           {#if here.economies.length}
-            <dt class="type-label">Economy</dt>
-            <dd class="type-figures">{here.economies.map((e) => `${e.name_localised ?? e.name} ${pct(e.proportion)}`).join(" · ")}</dd>
+            <div>
+              <dt class="type-label">Economy</dt>
+              <dd class="type-name">{here.economies.map((e) => `${e.name_localised ?? e.name} ${pct(e.proportion)}`).join(" · ")}</dd>
+            </div>
           {/if}
-          {#if here.landing_pads}
-            <dt class="type-label">Landing pads</dt>
-            <dd class="type-figures">
-              <span>{here.landing_pads.large} large · {here.landing_pads.medium} medium · {here.landing_pads.small} small</span>
-              {#if here.max_pad}<span class="type-label">up to {here.max_pad.toLowerCase()}</span>{/if}
-            </dd>
+          {#if pads.length}
+            <div>
+              <dt class="type-label">Landing pads</dt>
+              <dd class="type-name">{pads.map(([n, size]) => `${n} ${size}`).join(" · ")}</dd>
+            </div>
           {/if}
-          <dt class="type-label">Links</dt>
-          <dd class="links">
-            {#if here.station}<span class="type-label">Station</span><ExtLinks system={here.system ?? ""} station={here.station} marketId={here.market_id} />{/if}
-            {#if here.system}<span class="type-label">System</span><ExtLinks system={here.system} />{/if}
-          </dd>
         </dl>
-        {#if also.length}<p class="type-label">Also: {also.map(serviceName).join(", ")}</p>{/if}
+        {#if also.length}<p class="also type-label">Also: {#each also as s (s)}<span class="service"><Glyph name={serviceGlyph(s)} />{serviceName(s)}</span>{/each}</p>{/if}
         {#if here.source}<p class="type-label">{here.source}</p>{/if}
       </section>
 
@@ -132,7 +144,7 @@
         {:else if !here.outfitting}
           <p class="type-body">No outfitting seen here yet. Open the outfitting screen once and it is kept.</p>
         {:else if here.outfitting.upgrades.length}
-          <p class="type-label">Of {here.outfitting.items.toLocaleString("en")} modules for sale, seen {when(here.outfitting.seen)} UTC</p>
+          <p class="type-label">Of {here.outfitting.items.toLocaleString("en")} modules for sale, seen {when(here.outfitting.seen)}</p>
           <div class="list upgrades" role="table" aria-label="Upgrades on sale">
             <div class="row heads type-label" role="row">
               <span role="columnheader">Slot</span>
@@ -150,7 +162,7 @@
             {/each}
           </div>
         {:else}
-          <p class="type-label">Nothing here beats what you have fitted ({here.outfitting.items.toLocaleString("en")} modules for sale, seen {when(here.outfitting.seen)} UTC).</p>
+          <p class="type-label">Nothing here beats what you have fitted ({here.outfitting.items.toLocaleString("en")} modules for sale, seen {when(here.outfitting.seen)}).</p>
         {/if}
       </section>
     {/if}
@@ -208,9 +220,14 @@
   .system { display: flex; align-items: center; gap: var(--sp-1); }
   .err { color: var(--alarm); }
   .err b { font-weight: 600; }
-  /* DESIGN.md Fact list: the label in Label, the value in Figures; one compact column. */
-  .facts { display: grid; grid-template-columns: max-content minmax(0, max-content); align-items: baseline; gap: var(--sp-1) var(--sp-6); }
-  .facts dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--sp-2); }
+  /* DESIGN.md Framed panel: the station's facts side by side, each its label over its value. */
+  .facts { display: flex; flex-wrap: wrap; gap: var(--sp-4) var(--sp-12); align-self: start; }
+  .facts > div { display: flex; flex-direction: column; gap: var(--sp-1); }
+  .facts dd { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-2); }
+  .facts dd > :global(.glyph) { color: var(--label-grey); }
+  .state { display: flex; align-items: center; gap: var(--sp-1); }
+  .also, .service { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-4); }
+  .service { flex-wrap: nowrap; gap: var(--sp-1); color: var(--prose); }
   .links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-2); }
   .search { display: flex; align-items: center; gap: var(--sp-3); }
   .search > :global(.q) { flex: 0 1 28rem; }

@@ -91,6 +91,7 @@
   {#if fleet && !fleet.stored_modules.length}
     <p class="type-body">No modules in storage.</p>
   {/if}
+  <div class="list beside">
   {#if groups.length}
     <div class="row heads type-label" aria-hidden="true"><span>Module · blueprint</span><span class="v">Value</span><span></span></div>
   {/if}
@@ -113,6 +114,7 @@
       </div>
     </section>
   {/each}
+  </div>
 </ListDetail>
 
 <!-- DESIGN.md Inspector drawer: the module's name in white, where it is, its value as the panel's main
@@ -148,6 +150,8 @@
   section { margin-top: var(--sp-6); }
   section > .section { margin-bottom: var(--sp-3); }
   .count { margin-left: calc(-1 * var(--sp-1)); letter-spacing: 0; text-transform: none; }
+  /* As wide as its columns; the drawer opens beside it. */
+  .list { width: fit-content; max-width: 100%; }
   .rows { display: flex; flex-direction: column; gap: var(--gap); }
   /* One two-line row per module (DESIGN.md The Aligned Columns Rule): the name over its blueprint,
      then the value, right-aligned. */

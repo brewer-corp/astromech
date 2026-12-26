@@ -1,7 +1,7 @@
-# Places
+# Finders
 
-**Places** is one place to ask *where is X?* Open the **Places** tab: it shows a tile for each
-finder, grouped under headings:
+**Finders** answer *where is X?* Each one is in the sidebar of the area it serves. **Galaxy, All
+Finders** has them all, a tile for each, grouped under headings:
 
 - **Trade:** [Sell and Buy](#sell-and-buy) and [Sell my cargo](#sell-my-cargo).
 - **Ship:** [Services](#services), [Outfitting](#outfitting) and [Shipyard](#shipyard).
@@ -9,23 +9,22 @@ finder, grouped under headings:
   [Faction states](#faction-states).
 - **Mining:** [Mining hotspots](#mining-hotspots).
 
-Click a tile to open that finder. Each finder is its own page, with a **Places** link back, its
+Click a tile to open that finder. Each finder is its own page, with its
 title and its main input at the top: the commodity, service, module, ship, kind of trader or
 site, faction state or mineral. Below that is
 the same search every "nearest" list in astromech uses, described [below](#how-searches-work).
-Back and reload keep what you picked. The header's [Find or plot](using-the-app.md#find-or-plot)
+Back and reload keep what you picked. The top bar's [Find or plot](using-the-app.md#find-or-plot)
 box opens any finder by name, or filled in from a phrase ("raw trader", "sell painite").
 
 Once a finder has answered, its tile shows the first result until you close the window ("Black
-market · 3 jumps"), and opens that search again. Opening the Places page asks nothing: a tile
+market · 3 jumps"), and opens that search again. Opening All Finders asks nothing: a tile
 you haven't used this session shows only its name and what it finds.
 
 **What they need:** a network connection (Ardent Insight for prices, Spansh for everything else,
 EDSM to fill in the star map) and a position. The position is your current system from the journal, or a system you type. By
 voice, the same searches are [lookups](lookups.md#stations-services-modules-ships).
 
-Other pages link here instead of listing places themselves: Trade's Commodities page links to
-Sell, Buy and Sell my cargo; Materials links each kind of raw site and a material's faction state;
+Other pages link here instead of listing places themselves: Materials links each kind of raw site and a material's faction state;
 Exploration links the nearest Universal Cartographics and Vista Genomics.
 
 ## Sell and Buy
@@ -224,7 +223,7 @@ Colonisation, Powerplay and a ship's build plan (Engineering).
   - A fact that is the same on every row is left out and named once in the line above the list.
 
   Two buttons end the row: **Add stop** makes that system the next stop of the route
-  (the [route strip](routes.md#the-route-strip) under the header), and **Set destination** makes it the whole route, pausing the old one
+  (the [route chip](routes.md#the-route-chip) in the top bar), and **Set destination** makes it the whole route, pausing the old one
   ([Routes](routes.md#from-a-search-result)). The line under the list
   says which jump range was used, who the source is and how old the answer is.
 - **Details.** Click a result, or its name, to select it. The drawer shows it: the
