@@ -459,7 +459,7 @@
 
 <style>
   .state { margin: 0; padding: var(--sp-6) 0; }
-  .page { display: grid; grid-template-columns: minmax(0, 40rem); justify-items: start; gap: var(--sp-4); padding-top: var(--sp-6); }
+  .page { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--sp-4); padding-top: var(--sp-6); }
   /* As wide as the module cards under it (Loadout.svelte's two columns). */
   @container win (min-width: 64rem) {
     .page { grid-template-columns: minmax(0, calc(80rem + var(--sp-12))); }

@@ -204,7 +204,7 @@ describe("Settings → Microphone", () => {
   it("shows the chosen mic and its stored gate", async () => {
     on("ready");
     render(View);
-    expect(await screen.findByText("Microphone (Example USB Mic)")).toBeTruthy();
+    expect(await screen.findByText("Microphone (Example USB Mic)", { selector: "option:checked" })).toBeTruthy();
     expect(screen.getByText("Ignores clips quieter than -51 dBFS")).toBeTruthy();
   });
 

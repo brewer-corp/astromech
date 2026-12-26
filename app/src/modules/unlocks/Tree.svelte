@@ -115,8 +115,9 @@
 </section>
 
 <style>
-  .tree { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
-  .grid { position: relative; display: grid; grid-template-columns: repeat(var(--cols), var(--node)); grid-template-rows: repeat(var(--rows), auto); gap: var(--sp-2) var(--sp-6); }
+  .tree { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; max-width: 100%; }
+  /* The nodes narrow together where the page is too narrow for them, so it never scrolls sideways. */
+  .grid { position: relative; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, var(--node))); grid-template-rows: repeat(var(--rows), auto); gap: var(--sp-2) var(--sp-6); }
   .edges { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
   .edges path { fill: none; stroke: var(--line); stroke-width: 1; }
   .edges path.lit { stroke: var(--orange-mid); }
