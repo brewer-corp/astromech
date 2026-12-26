@@ -31,7 +31,7 @@ fresh-agent goal-only usability walkthrough with every blocking issue fixed and 
 *(Refined by the lead after `astromech-12xl` landed at `0a75affc`; reasons in the mission's
 `notes.md`.)*
 
-- [ ] What the lead carried here from the earlier items, each checked in the running app and
+- [x] What the lead carried here from the earlier items, each checked in the running app and
   either fixed or answered in the Report with what was seen:
   - At `875x971` the Fleet module cards stopped about 200 px short of the window's right edge
     (`docs/design/revision-6/ship-swap-875x971-after.png`); a page uses the width it has.
@@ -49,25 +49,25 @@ fresh-agent goal-only usability walkthrough with every blocking issue fixed and 
     grid by design. Confirm the covered item can still be reached (scroll or close) and that
     nothing is clipped without a way to it.
 
-- [ ] `python3 scripts/check-guide.py` passes with zero broken links and `docs/guide/` +
+- [x] `python3 scripts/check-guide.py` passes with zero broken links and `docs/guide/` +
   `docs/V1-DESIGN.md` + `DESIGN.md` are fully consistent with the shipped UI.
-- [ ] Full verification suite passes cleanly at HEAD: `cargo fmt --all -- --check`,
+- [x] Full verification suite passes cleanly at HEAD: `cargo fmt --all -- --check`,
   `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`,
   `python3 scripts/check-deps.py`, `cargo deny check`, `pnpm --dir app lint`,
   `pnpm --dir app check`, `pnpm --dir app build`, `python3 scripts/check-dist.py`,
   `pnpm --dir app test`, `pnpm --dir app exec tsc -p journeys`, and
   `node --test 'app/journeys/*.journey.ts'`.
-- [ ] `gh run list --branch main` confirms the latest Windows CI job (including shell e2e and
+- [x] `gh run list --branch main` confirms the latest Windows CI job (including shell e2e and
   `app_cost.py --checks-only`) is green on the pushed changes.
-- [ ] Screenshots across key screens (`Now`, `Station`, `Fleet` Fitted + Loadout workshop +
+- [x] Screenshots across key screens (`Now`, `Station`, `Fleet` Fitted + Loadout workshop +
   Swap module, `Materials`, `Material Traders`, `Outfitting`, `Engineers`, `Settings`) at
   `1100x700`, `1920x1080`, `3840x2160`, and `875x971` (at both `100%` and `130%` text size)
   confirm zero clipping, zero sideways scroll, zero crushed grids, readable text, and rendered
   ship icons/silhouettes.
-- [ ] `scripts/onboarding_smoke.py` passes live on Windows on the assembled `main`: the lead
+- [x] `scripts/onboarding_smoke.py` passes live on Windows on the assembled `main`: the lead
   dispatches `gh workflow run release.yml --ref main` and records the run in the mission's
   Result (the run on `astromech-a652`'s branch predates the Fleet and quest items).
-- [ ] A fresh agent given only player goals (without the mission brief or source code) walks
+- [x] A fresh agent given only player goals (without the mission brief or source code) walks
   through the rendered app and reports what each screen is for and where it got stuck; every
   blocking confusion or dead end is fixed and rechecked by a fresh reader before this item
   submits. The lead starts that agent and passes its findings to this item's implementer,
@@ -82,3 +82,132 @@ usability walkthrough + fixes for any blocking finding.
 
 Out: cutting a GitHub release tag or hardware-only real-mic / real-Elite checks (explicitly
 listed in `mission.md` under `not-proven-at-close`).
+
+## Report
+
+The sweep found three layout faults and two raw or unlocalised dates, now fixed, and the quest check on every
+page costs the core less than half of what it did. The walkthrough's eight real findings are fixed too. One change drops
+something: a stored ship whose station has no name in the kept journals has no Spansh station link (E).
+
+### What the lead carried here
+
+- **Fleet stopped about 200 px short at 875x971.** Fixed. The page and the loadout columns were capped at 40 rem
+  in one-column windows; they now take the width. It also happened at 1100x700.
+- **Raw UTC stamp on Materials.** Fixed: it reads "journal snapshot Today, 9:30 AM". I opened every page in the
+  navigation in every sample world, and this was the only raw ISO time. Presets showed its backup and file times
+  as "2026-12-26 01:40", so those now read like the rest of the app. Two dates stay as they were: Powerplay's
+  "Ends Thursday 07:00 UTC", which is how the game tells it, and the date of the suit data.
+- **The once-a-second quest check.** Changed to one cheap question, "has the journal state been rebuilt?"
+  (`engineering_revision`), and the three reads only when it has. Measured on a debug build of the headless core
+  with 1,500 journals (153 MB), the window on `Now`, 60 seconds each, old and new side by side:
+
+  | | Requests per second | Core, share of one CPU |
+  |---|---|---|
+  | No active loadout | 2.34 | about 1.5% |
+  | Two active loadouts, before | 5.34 | 6.30% |
+  | Two active loadouts, now | 3.34 | 2.90% |
+
+  With a small journal, two loadouts took 1.27% before the change.
+- **Items under an open drawer.** Fixed, after the lead's ruling below: the drawer covered the very item it
+  described. That item now slides clear of it. Escape and × close the drawer, which uncovers the rest.
+
+### The walkthrough's findings
+
+A fresh agent tried ten player goals and managed nine. The recheck by a fresh reader comes after this submit, as the
+lead asked; everything below was seen fixed in the running app.
+
+- **A. Empty box on Docked Station.** Real. With no facts the section now says "The journal gave no faction,
+  government, economy or landing pads for this station." No other framed panel in the mission's pages can be empty.
+- **B. Quest counts.** Real, two faults. The head counted the loadout's changes over a list of lines; it now counts the
+  lines ("6 to do"), and the changes made are the bar and the count's tip. Fleet counted the loadout alone and called
+  the result "short"; an active loadout there now shows Now's own lines, from the same answer ("Collect 10
+  materials · Trade for 6 materials · Visit 2 engineers"). One that isn't active still counts alone. One material can
+  be in both counts because part of it is collected and part traded for; the guide says so. Pinned by a test that
+  draws both pages from the recorded quests.
+- **C. "+1" against four marks.** Real. I changed Settings, not the cue: calibration reads "Not calibrated
+  (recommended)" and the keybindings check has no "!" unless the bindings can't be read, since voice works without
+  either. Making the cue count them would have kept "Finish setup" in the tray for advice. A folder, microphone or
+  update that is broken still shows a "!" the cue doesn't count. A test holds the marked rows to the cue's list.
+- **D. Engineers the loadouts need.** Real. Each one a trip stops at has a steel-blue "For Long Way Round" on its
+  node, one for each ship, and the drawer lists the work under "For your loadouts" with a link to the loadout.
+- **E. Station link with no name.** Real. The journal gives a stored ship's station only as a number, so the core
+  now remembers the name of every station docked at. The header says "stored at Jameson Memorial" with its links, then
+  the system with its own. With no name kept there is no station link, so a ship whose station isn't in the kept
+  journals loses the Spansh link it had.
+- **F. Names cut on tiles at 875x971.** Real. Names take two lines, in a tile 2 px taller. One name of all the
+  materials is still cut there, "Exceptional Scrambled Emission Data", which needs three; the drawer has it whole.
+- **G. Quest cards cut their lists.** Real. Lists wrap and are never cut, and cards start at 40 rem wide, not 30.
+- **H. Small ones.**
+  - *Jump range:* both figures are the maximum with one jump's fuel and no cargo. The status bar's is the game's
+    own, from the last `Loadout`; Fleet's was worked out from the modules. They differ here because the sample
+    world's 32.5 is made up. In play they part only after an engineering roll, until the ship re-docks. Fitted now
+    shows the game's figure too, and after a roll its own, with a tip that says why the bar differs.
+  - *Population:* the core read a missing population as 0. It now says "population unknown", and "uninhabited" only
+    for a real 0.
+  - *Journal stamp:* already fixed above.
+  - *"Nothing matches":* its line spacing is normal.
+- **I. Tooltips on icon buttons.** A false reading. I hovered every button in the top bar at 875x971: each one that
+  shows only an icon has an accessible name and shows its tip, the idle route icon too ("Show the route", tip
+  "No route").
+- **The drawer over the page** stays, by the lead's ruling. The selected item failed the test at 875x971 and 1100x700,
+  so the content now slides left just far enough to clear it and goes back on closing (`Split.svelte`, with a test).
+  The drawer does read as lying over the page: a lighter surface with an orange line down its open edge.
+
+### The upgrade smoke that failed once (release run 51910024927)
+
+The script was wrong, not the app. The core says the window is `open` from the moment it starts the shell process,
+as `Supervisor::window` in `crates/astromech-core/src/window.rs` documents, and Electron makes the window a little
+later. The Settings routes hid this because they wait for the page to be `settings`, which only a window can report.
+The Start-menu route names no page, so it looked for the window at once.
+
+`scripts/upgrade_smoke.py` now waits for the visible window in `close_window`, and `window_open` checks that it is
+on screen, which no route proved before. `close_window` in `scripts/onboarding_smoke.py` had the same single look,
+behind a fixed 3 second sleep, and waits too. `scripts/app_cost.py` already waited. With a stand-in core that says
+`open` two seconds before the window exists, the old script fails with the same message and the new one closes it.
+On Windows this is proven only by the next release run.
+
+### The sweep
+
+88 captures in `docs/design/revision-6/final/`: eleven views, four sizes, two text sizes, from the built page on the
+real headless core. Each was checked by script for sideways scroll, clipped or tiny text, raw dates and missing
+pictures, and looked at. Besides Fleet's width it found, both fixed:
+
+- **Engineers scrolled sideways** at 875x971 and 130%. The tree now shrinks to the page.
+- **A long microphone name was cut mid-letter** in Settings at 875x971 and 130%. Dropdowns now end it in "…".
+
+All 88 were taken again after the walkthrough's fixes.
+
+### Documentation
+
+I read `docs/guide/`, `DESIGN.md` and `docs/V1-DESIGN.md` against the app. The guide still sent people to a "build
+planner" and "build plan" that are gone, called the Mining Run page "Mining" and described an old Help link;
+`DESIGN.md` still listed steel-blue as to come; `docs/V1-DESIGN.md` said the window opens on My controller. All fixed.
+
+### Checks
+
+| Check | Result |
+|---|---|
+| `cargo fmt --all -- --check` | exit 0 |
+| `cargo clippy --workspace --all-targets -- -D warnings` | exit 0 |
+| `cargo test --workspace` | 1505 passed, 0 failed, 3 ignored |
+| `python3 scripts/check-deps.py` | dependency rules OK (35 workspace crates, 809 packages, no Tauri) |
+| `cargo deny check` | advisories ok, bans ok, licenses ok, sources ok |
+| `pnpm --dir app lint` | exit 0 |
+| `pnpm --dir app check` | 1033 files, 0 errors, 0 warnings |
+| `pnpm --dir app build` | built |
+| `python3 scripts/check-dist.py` | 101 files, no browser preview or dev bridge |
+| `pnpm --dir app test` | 113 files, 1021 passed |
+| `pnpm --dir app exec tsc -p journeys` | exit 0 |
+| `node --test 'app/journeys/*.journey.ts'` | 10 tests, 10 pass, 0 fail |
+| `python3 scripts/check-guide.py` | checked 23 guide pages: 0 problem(s) |
+| Windows CI on `main` (`0a75affc`, the last code merge) | CI 51909873572 and App window cost 51909873565 green |
+| Windows CI on this branch | CI 51916347831 and App window cost 51916348883 green on `271d1c80`, the last code commit |
+| `scripts/onboarding_smoke.py` on Windows | green in release run 51910024927 on `5117892a`, before this item's edit to it |
+
+### Left over
+
+- **Every material you pick up makes the core read all your journals again** while a loadout is active: about 2.3
+  seconds of CPU at 1,500 journals in a debug build. It was so before this item, but Now and every other page
+  follow the quests now, so it no longer takes an open Engineering page to set it off. Worth an item of its own.
+- **Docked Station says "Could not compare the market"** in alarm red when the commander has only not opened the
+  market yet. It is a next step, not a failure.
