@@ -80,3 +80,4 @@ The mission lead may refine item checklists as earlier items land, adjust CSS to
 ## Plan responses
 
 - 1-upmi.1: fixed in a44ce88396ab02ea8d3ee89f15a89aee8c9705b7
+- 1-upmi.2: fixed in a44ce88396ab02ea8d3ee89f15a89aee8c9705b7
