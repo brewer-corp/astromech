@@ -153,6 +153,42 @@ lead asked; everything below was seen fixed in the running app.
   so the content now slides left just far enough to clear it and goes back on closing (`Split.svelte`, with a test).
   The drawer does read as lying over the page: a lighter surface with an orange line down its open edge.
 
+### The second walkthrough
+
+A fresh reader went over `6ba92491` and left four groups of points. I checked each in the code and the running app.
+
+- **Fleet told a shorter story than Now.** Real. Fleet listed only materials and engineers. Its line now has the
+  module changes too, in the same words and from the same function (`left` in `app/src/lib/quests.ts`): "Buy 2F
+  Multi-Cannon (gimballed) · Fit 5A Frame Shift Drive from storage · Empty Utility 1 · Collect 10 materials · Trade
+  for 6 materials · Visit 2 engineers". A loadout that isn't active says all of its own work the same way.
+- **Jump range read three ways.** Real, with three causes:
+  - *Our maximum was not the game's.* It counted the fuel in the reservoir, as Coriolis does; the game's
+    `MaxJumpRange` leaves it out. Against 14 real `Loadout` events from public repositories ours was 0.01 to 0.08 ly
+    low, and now equals the game's to four decimals. A fifteenth, from 2018, contradicts its own figures and was left
+    out. Two of the 14 are fixtures now, from repositories licensed MIT and WTFPL, stripped of names, idents and values.
+  - *The route form had a formula of its own.* It ignored the size of the tank, so a drive that can burn more than
+    the tank holds was promised too much: 13.68 ly with a 2 t tank, where the truth is 11.15. All ranges now come
+    from one set of functions in `crates/astromech-ship/src/lib.rs`.
+  - *The sample ships were impossible.* They had no fuel tank, hence 0.00 ly, and an invented `MaxJumpRange`. The
+    sample Krait and Anaconda now have every core module and the mass and range the game would write for them.
+
+  Now Fitted and the status bar say 27.2 ly, and the loadout says 33.2 with +6.0. Compare says 27.24 and 33.20. With
+  a full tank Fleet and the route form both say 25.99. This replaces what H says above about 32.5.
+- **The setup cue has no tooltip.** A false reading. The tip was there at `6ba92491`; it opens after 550 ms, like
+  every tip, and the screenshot was taken sooner. It reads "push-to-talk not set, speech models not downloaded".
+- **Two "No route" tips at once.** A false reading. One is the tip. The other is the hidden description a screen
+  reader reads (`aria-describedby`), which is never on screen.
+- **A quest's ship name** is now a link to that loadout. The status bar's station name stays plain, because none of
+  the bar's other places, ships or figures is a link.
+- **"Exceptional Scrambled Emission Data" cut at 875x971.** Real. A material name that is cut now shows whole in a
+  tip, and only while it is cut: one tile at 875x971, none at 1920x1080.
+
+I also found that 22 plain modules had the name of a rare variant: every size 5 and 6 cargo rack was "Extended Cargo
+Rack". `scripts/gen-engineering.py` let the variant's row win; it no longer does, and the catalog is regenerated.
+
+`DESIGN.md`'s Inspector drawer section describes the slide and when it is worked out again. All 88 captures were
+retaken.
+
 ### The upgrade smoke that failed once (release run 51910024927)
 
 The script was wrong, not the app. The core says the window is `open` from the moment it starts the shell process,
@@ -175,7 +211,7 @@ pictures, and looked at. Besides Fleet's width it found, both fixed:
 - **Engineers scrolled sideways** at 875x971 and 130%. The tree now shrinks to the page.
 - **A long microphone name was cut mid-letter** in Settings at 875x971 and 130%. Dropdowns now end it in "…".
 
-All 88 were taken again after the walkthrough's fixes.
+All 88 were taken again after each walkthrough's fixes.
 
 ### Documentation
 
@@ -189,20 +225,23 @@ planner" and "build plan" that are gone, called the Mining Run page "Mining" and
 |---|---|
 | `cargo fmt --all -- --check` | exit 0 |
 | `cargo clippy --workspace --all-targets -- -D warnings` | exit 0 |
-| `cargo test --workspace` | 1505 passed, 0 failed, 3 ignored |
+| `cargo test --workspace` | 1507 passed, 0 failed, 3 ignored |
 | `python3 scripts/check-deps.py` | dependency rules OK (35 workspace crates, 809 packages, no Tauri) |
 | `cargo deny check` | advisories ok, bans ok, licenses ok, sources ok |
 | `pnpm --dir app lint` | exit 0 |
 | `pnpm --dir app check` | 1033 files, 0 errors, 0 warnings |
 | `pnpm --dir app build` | built |
 | `python3 scripts/check-dist.py` | 101 files, no browser preview or dev bridge |
-| `pnpm --dir app test` | 113 files, 1021 passed |
+| `pnpm --dir app test` | 113 files, 1023 passed |
 | `pnpm --dir app exec tsc -p journeys` | exit 0 |
 | `node --test 'app/journeys/*.journey.ts'` | 10 tests, 10 pass, 0 fail |
 | `python3 scripts/check-guide.py` | checked 23 guide pages: 0 problem(s) |
 | Windows CI on `main` (`0a75affc`, the last code merge) | CI 51909873572 and App window cost 51909873565 green |
-| Windows CI on this branch | CI 51916347831 and App window cost 51916348883 green on `271d1c80`, the last code commit |
+| Windows CI on this branch | CI 51916347831 and App window cost 51916348883 green on `271d1c80`, the last code commit of round 1; a new run on round 2's head is started at submit |
 | `scripts/onboarding_smoke.py` on Windows | green in release run 51910024927 on `5117892a`, before this item's edit to it |
+
+On `buildbot` the browser tests can fail at random with `ERR_INSUFFICIENT_RESOURCES`: `/tmp` has a quota per user and
+other sessions' files had nearly filled it. With `TMPDIR` on the disk, four full runs of four passed.
 
 ### Left over
 
@@ -211,6 +250,10 @@ planner" and "build plan" that are gone, called the Mining Run page "Mining" and
   follow the quests now, so it no longer takes an open Engineering page to set it off. Worth an item of its own.
 - **Docked Station says "Could not compare the market"** in alarm red when the commander has only not opened the
   market yet. It is a next step, not a failure.
+- **The sample Asp's jump range still doesn't add up.** The worlds `journeys/plot`, `journeys/lookup-retry`,
+  `preview/route`, `preview/sol`, `preview/sol-nov` and `every-command` give it a power plant, a drive and a tank
+  only, so the route form says 36.48 ly there against a `MaxJumpRange` of 30.0 or 31.5. Real ships are not affected.
+  Fixing it needs Spansh's route recorded again, because the recorded request asks for 36.48.
 
 ### Responses
 
