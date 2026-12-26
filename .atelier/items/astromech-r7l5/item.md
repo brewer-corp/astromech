@@ -17,6 +17,50 @@ created_at: 2026-12-26T03:25:55.854Z
 
 ## Goal
 
+Establish the smoky-grey Elite visual system, balanced 100% default text scaling, shared UI
+primitives, icon library, ship silhouettes, and non-blocking right-docked Inspector Drawers
+referenced from `spike/ui-overhaul` (`9e29594a`), with every colour, size, and spacing value
+expressed through `DESIGN.md` and `app/src/design/tokens.css` so ESLint's token and page-sizing
+checks stay strictly green.
+
 ## Ready for review
 
+- [ ] `DESIGN.md` is updated (revision 6) to match `astromech-wrqb`'s `design.md`: flat matte
+  smoked charcoal surfaces, white primary text, Elite orange installed/action accent, steel-blue
+  planned accent (`--plan`, `--plan-icon`, `--plan-soft`, `--plan-border`), expanded spacing
+  scale including `--sp-5`, 100% default text scale with `[90, 100, 110, 120, 130]` steps,
+  delayed tooltips, `<Toggle>`, opaque `<Dropdown>`, toast stack, and non-blocking right
+  Inspector Drawer.
+- [ ] `crates/astromech-core/src/config.rs` (`TEXT_SIZE_STEPS`) and `app/src/lib/scale.svelte.ts`
+  use `[90, 100, 110, 120, 130]` with `firstStep` returning `100` on every display, and clamp or
+  migrate legacy saved values (`145`, `160`, `180`, and legacy words `smaller`/`normal`/`larger`)
+  cleanly without failing config load; Rust and frontend unit/browser tests cover the migration.
+- [ ] `app/src/design/tokens.css` defines every new surface, panel, border, plan-accent, and
+  spacing token (`--sp-5`, `--surface-solid`, `--panel-bg`, `--panel-border`, `--plan*`), and
+  zero raw CSS colours, font sizes, or non-token lengths are introduced outside `tokens.css`
+  and existing valid `TOKENS_EXEMPT` rules.
+- [ ] Shared UI primitives are ported and token-cleaned from `spike/ui-overhaul` (`9e29594a`):
+  `Glyph.svelte` (domain, faction, state, service, and UI icons), `ShipIcon.svelte` +
+  `shipIcon.ts` (case-insensitive PNG lookup, SVG silhouettes for post-2024 hulls, broken-image
+  fallback), `Hexes.svelte` (Elite orange installed, steel-blue planned), `Toggle.svelte`
+  (fixed-width two-state switch with no layout shift), `Dropdown.svelte` (opaque popover using
+  `--surface-solid`), `Button.svelte` (subtle top-right chamfer on primary), `Toasts.svelte`,
+  and delayed `tip.ts`.
+- [ ] `Split.svelte`, `Board.svelte`, and `ListDetail.svelte` render main content at full width
+  with a non-blocking right-docked Inspector Drawer (`×` button and `Escape` close via
+  `onclose`), wired into `materials`, `unlocks`, `stored`, `exploration`, and `suits` so grids
+  are never squeezed in half when inspecting an item.
+- [ ] `cargo test -p astromech-core`, `pnpm --dir app lint`, `pnpm --dir app check`,
+  `pnpm --dir app build`, `python3 scripts/check-dist.py`, and `pnpm --dir app test` pass.
+
 ## Scope
+
+In: `DESIGN.md`, `crates/astromech-core/src/config.rs` (text size steps/migration),
+`app/src/design/tokens.css`, `app/src/lib/scale.svelte.ts`, `app/src/lib/shipIcon.ts`,
+`app/src/lib/ui/*`, `app/src/lib/ui/layout/{Split,Board,ListDetail,Tiles}.svelte`,
+inspector-drawer `onclose` wiring in `materials`, `unlocks`, `stored`, `exploration`, and
+`suits`, and matching ESLint/unit/browser tests.
+
+Out: top-level navigation and route drawer (`astromech-brjl`), Setup wizard removal and Settings
+controls (`astromech-a652`), Fleet named loadouts (`astromech-ez6p`), and Active Quests
+(`astromech-12xl`).
