@@ -145,3 +145,7 @@ ignored); `check-deps.py`; `cargo deny check`; `check-guide.py`; `pnpm --dir app
 `lint` and `test` (932 passed). The new tests are `crates/astromech-engineering/tests/swaps.rs` and
 the last three in `crates/astromech-ship/tests/coriolis.rs`. Not run: the Windows-only features and
 the journeys, which the item doesn't list.
+
+### Responses
+
+- 1-4ei0.1: fixed in 35c21876a0f46e05ec98bc160b1a56b4557012b3
