@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-3fpi
 title: Sumeet follows a neutron route with it in game
-status: ready
+status: dropped
 mission: null
 labels:
 - needs-human
@@ -27,3 +27,7 @@ Run, once astromech-ok29 (Route page redesign: the title is the plotter, the rou
 ## Done when
 
 - [ ] Sumeet follows a neutron route with it in game.
+
+## Report
+
+Dropped: Duplicate of astromech-rk4s, which already has a neutron route plotted in the app flown with the follower. The one thing only this item held, checking the redesigned route timeline, is now a Done when line there. Its blocker astromech-ok29 is done.

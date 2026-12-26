@@ -8,7 +8,9 @@ mission: astromech-610m
 labels:
 - feature
 priority: critical
-blocked_by: []
+blocked_by:
+- astromech-cgrw
+- astromech-gl7q
 implementers: []
 ready:
   by: conversion

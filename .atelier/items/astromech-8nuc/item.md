@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-8nuc
 title: 'Preview neutron plot: the Spansh sample''s jump total matches its legs'
-status: ready
+status: done
 mission: null
 labels: []
 priority: medium
@@ -34,3 +34,7 @@ Finding astromech-qcbo from the astromech-96dv review: the trimmed sample says 1
 Relationships of the old record that the new format has no field for.
 
 - discovered_from review: astromech-qcbo
+
+## Report
+
+Done by edcb306d: plot.json's neutron sample is now the core's own reply from the sol world. Before it the total said 128 jumps and the legs gave 11; now both say 11. The preview fixture test checks the sample against the core, and PlotBar.browser.test.ts expects 11 jumps. No new screenshot was taken for this close.

@@ -6,8 +6,7 @@ title: 'Header: what to say when the core doesn''t answer a status read'
 status: ready
 mission: astromech-7q0z
 labels:
-- decision
-- needs-human
+- size-s
 priority: medium
 blocked_by: []
 implementers: []
@@ -22,6 +21,8 @@ created_at: 2026-10-22T21:34:32.198775344Z
 ## Goal
 
 When the window's status read fails, the header says "Not running" while Settings (since astromech-cvxf) keeps the last status with "Could not refresh: the core did not answer." The window can't tell a stopped core from one that didn't answer, so the two disagree about one read. What should the header say?
+
+Decided 26 Dec 2026 (second option): the status bar says "Not running" only when the window cannot connect to the core, and "Not answering" when the core replied with an error. An agent makes the transport tell the two apart (app/src/lib/http.ts), carries that through FramePolls.statusError (app/src/lib/frame.svelte.ts) into headerState (app/src/lib/core.ts), and adds one browser test per case. Start after mission astromech-wrqb closes, because it has just rebuilt the status bar.
 
 ## Done when
 

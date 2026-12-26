@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-5s9h
 title: 'Engineering build plan: link to the Faction states finder instead of embedding Nearby'
-status: ready
+status: dropped
 mission: null
 labels:
 - size-s
@@ -35,3 +35,7 @@ Deferred finding astromech-tc9s from the kwoi review.
 Relationships of the old record that the new format has no field for.
 
 - discovered_from: astromech-kwoi (Move the Trade and Materials finders into Places)
+
+## Report
+
+Dropped: The need is gone: 30dfb1d9 (astromech-12xl) deleted Build.svelte and Nearby.svelte, so no engineering page embeds a lookup. The Materials detail links to the Faction states finder, and that finder offers the states the active loadouts need, with a test (FactionStates.browser.test.ts, 'searches a state the active loadouts need in one press').

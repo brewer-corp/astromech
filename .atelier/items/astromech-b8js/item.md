@@ -7,6 +7,7 @@ status: ready
 mission: astromech-7q0z
 labels:
 - size-s
+- needs-human
 priority: low
 blocked_by: []
 implementers: []
@@ -21,6 +22,8 @@ created_at: 2026-10-23T00:08:31.259829293Z
 ## Goal
 
 astromech's outfitting/2 messages include every module a station sells to anyone, no more and no less, in the cases where FDevIDs' sku data is ambiguous.
+
+Sumeet posts the question to EDCD, or says yes to an agent posting it; an agent drafts it and applies the answer.
 
 ## Done when
 

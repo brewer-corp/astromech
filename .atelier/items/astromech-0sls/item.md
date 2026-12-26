@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-0sls
 title: 'Onboarding smoke test: check the health step and cover the mic steps where possible'
-status: draft
+status: dropped
 mission: null
 labels:
 - alpha
@@ -27,3 +27,7 @@ The onboarding smoke test passes the mic and calibration steps with Next (the ru
 ## Context
 
 Review of astromech-flru (R6).
+
+## Report
+
+Dropped: The need is gone: b648372c (astromech-a652) removed the setup wizard and its Health step. scripts/onboarding_smoke.py now sets the app up in Settings, and fails if the status bar's setup cue does not name push-to-talk first or Elite's folders are not found. It still leaves the microphone rows alone because the runner has no microphone, and its header says so.

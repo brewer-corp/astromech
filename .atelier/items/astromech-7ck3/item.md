@@ -2,7 +2,7 @@
 schema: atelier.item
 schema_version: 3
 id: astromech-7ck3
-title: Measure the WebView2 cost with Elite running
+title: Measure the app window's and corner popups' cost with Elite running
 status: ready
 mission: astromech-610m
 labels:
@@ -22,8 +22,8 @@ created_at: 2026-10-16T04:38:23.124797037Z
 
 ## Goal
 
-Run the harness next to Elite, on desktop and in VR.
+Run scripts/app_cost.py on Sumeet's PC, then compare Elite's frame time with the app in the tray only, with the Electron window open, with corner popups firing (Borderless), and after closing the window, on desktop and in VR. WebView2 is gone since v1.0.0-alpha.7.
 
 ## Done when
 
-- [ ] A measurement report against each budget, desktop and VR (evidence).
+- [ ] A report gives frame time for each state, desktop and VR, no astromech-window.exe process after closing, and any VRR hitching.

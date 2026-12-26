@@ -8,7 +8,7 @@ mission: null
 labels:
 - tooling
 - size-s
-priority: medium
+priority: high
 blocked_by: []
 implementers: []
 ready: null
@@ -27,5 +27,7 @@ A change cannot merge to main with the lint, the tests or the journeys failing. 
 - [ ] (provisional) The checks finish inside the 9 minutes `atelier merge` waits, on this machine's 4 GB per-agent memory limit; if the journeys cannot, the item says where they run instead.
 
 ## Context
+
+It happened again on 25 Dec 2026: the astromech-r7l5 merge broke a journey on main (CI run 51896000883), and astromech-7bo7 had to fix it. Atelier 0.13.0 can wait for GitHub's CI through a [forge] section in .atelier/config.toml, stopping with exit 3 until it is done, so the 9-minute limit need not apply.
 
 Agent Factory's readiness line 7 ("every merge runs the checks"). Sumeet's call: it adds minutes to every merge, and this repository chose no forge on purpose.
