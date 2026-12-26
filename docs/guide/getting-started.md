@@ -10,7 +10,7 @@ This page takes you from download to "gear down" by voice, and says how updates 
 - A network connection for the first model download, for lookups (Spansh, Ardent Insight,
   EDSM) and for updates. Voice commands, callouts, keybinds and your history work without one.
 - A keyboard key in Elite for each action you want to say by voice. astromech presses keys,
-  not stick buttons. Setup checks this for you.
+  not stick buttons. Settings checks this for you.
 
 ## Install
 
@@ -29,41 +29,27 @@ key presses and astromech tells you so.
 
 ## First run
 
-The window opens in **Setup**. It has six steps; Back and Next move between them, and **Skip
-setup** leaves the rest for later. Until voice can work, the bar at the foot of the window shows **Finish setup**.
+The window opens on **Now**. Until voice can work, the bar at the foot of the window names the first
+thing missing, such as "Setup: push-to-talk not set". Click it to open [Settings](settings.md), where
+everything is set in its own row. Rows marked with an orange "!" need you.
 
-1. **Find Elite.** astromech looks for Elite's keybindings (Options\\Bindings, under Frontier
-   Developments) and journals (Saved Games). Both appear after Elite has run once on this
-   Windows account. If they are somewhere else, paste your Bindings folder. The game install
-   folder is optional; without it Elite's built-in presets are not listed, but your own are.
-2. **Controllers.** Lists the sticks, throttles and pads Elite can see. Press a button to check
-   it arrives. Elite reads only buttons 1 to 32 on each device.
-3. **Push-to-talk.** Click **Set**, then press the button, hat direction or key you will hold to
-   speak. Do the same for the **kill switch**, a button Elite does not use. The kill switch is
-   optional but recommended: it stops everything astromech is doing (see
-   [Voice](voice.md#the-kill-switch)). astromech only listens to the press. It sends nothing to
-   the game. If the button is already bound in Elite, setup says what it does there. Until
-   astromech has read your settings the rows say "Checking…", and "Could not read" if it can't.
-4. **Microphone.** Pick the mic you speak into while flying. This matters in VR, where
-   Windows may switch its default to the headset. **Check level** records two seconds and tells you
-   whether the level is good, quiet or silent.
-5. **Calibration.** A moment of silence and three phrases, so quiet speech is heard and room
-   noise is not. It sets the level below which a clip is ignored. Run it again in
-   [Settings](settings.md#microphone) after changing mic or headset.
-6. **Health check.** Lists what stands between you and "gear down": Elite's folders,
-   push-to-talk, speech models, calibration and your keybindings. Each row has a fix
-   button. A voice action with no keyboard key is an error with **Bind a key**: press the key
-   you want and astromech writes it into your preset (see [Controls](controls.md#the-bind-dialog)).
-   When everything required is fine, it says "Ready".
+1. **Push-to-talk.** Click **Set**, press the button, hat direction or key you will hold to speak, and
+   **Save**. Do the same for the **kill switch** with a button Elite does not use. It is optional but
+   recommended: it stops everything astromech is doing (see [Voice](voice.md#the-kill-switch)).
+2. **Speech models.** Click **Download** (about 800 MB). They are checked against a SHA-256 hash and
+   kept in astromech's data folder (see below). You can carry on while they download.
+3. **Microphone.** Pick the mic you speak into while flying. This matters in VR, where Windows may
+   switch its default to the headset. **Check level** says whether it hears you. Then **Calibrate**: a
+   moment of silence and three phrases, so quiet speech is heard and room noise is not.
+4. **Elite.** Both folders should say Found. They appear after Elite has run once on this Windows
+   account; if yours are somewhere else, paste them in. Under **Keybindings**, **Show** lists each voice
+   action with no keyboard key, and **Bind a key** gives it one.
 
-The speech models (about 800 MB) download from the health check or from Settings. They are
-checked against a SHA-256 hash and kept in astromech's data folder (see below).
+When the line at the foot of the window is gone, start Elite, get into your ship in normal space, hold
+push-to-talk and say "gear down". Try it somewhere an unexpected gear change cannot hurt.
 
-When setup is done, start Elite, get into your ship in normal space, hold push-to-talk and say
-"gear down". Try it somewhere an unexpected gear change cannot hurt.
-
-Push-to-talk and the kill switch you set take effect the next time Elite starts, if Elite is
-already running; setup says so.
+If Elite is already running when you set push-to-talk or the kill switch, they take effect the next
+time it starts; astromech says so when you save. [Settings](settings.md#general) describes every row.
 
 ## The tray icon
 
@@ -95,14 +81,14 @@ has gone.
   - **Quit astromech** stops the whole thing.
 
 By default astromech starts with Windows, quietly in the tray, without opening its window. Turn
-that off in [Settings](settings.md#startup).
+that off in [Settings](settings.md#window-and-startup).
 
 ## Updates
 
 astromech checks GitHub for a new version about once a day, including while you play, and
 downloads it when found. Updates are signed; astromech checks the signature before using one.
 
-- **Settings, Updates** shows the version and whether an update is available. **Check now**
+- **Settings, Updates and files** shows the version and whether an update is available. **Check now**
   asks straight away. When an update is ready, **Install and restart** closes astromech for a few
   seconds and reopens it. Elite can keep running.
 - The tray popover has **Check for updates**, and shows **Restart to update** when one is ready.
@@ -112,7 +98,7 @@ downloads it when found. Updates are signed; astromech checks the signature befo
   and speech models are never replaced.
 - In `astromech.toml` the `[update]` table has `check` (true or false), and `apply`: `ask`
   (the default, wait for you), `on_quit` (install when astromech quits) or `never`. Open the
-  file from Settings, Files, **Open**. With no file yet, that writes the sample, which
+  file from Settings, Updates and files, **Open**. With no file yet, that writes the sample, which
   changes no setting: its examples (push-to-talk, kill switch, paste) are comments you can uncomment.
 
 If an update does not install, Settings says why. Run the setup.exe from the release page
@@ -131,7 +117,7 @@ delete it.
 
 ## If something is wrong
 
-- **Finish setup** at the foot of the window lists what is missing.
+- While voice is missing something, the foot of the window says what ("Setup: ..."). Click it to fix it.
 - **Settings** shows push-to-talk, the models, the microphone and calibration at a glance.
 - **Diagnostics** shows whether astromech sees Elite, the voice state and the kill switch.
   **Save diagnostics** makes a zip of the logs for a bug report.

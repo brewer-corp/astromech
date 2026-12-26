@@ -248,7 +248,7 @@ shell sets `window.__ASTROMECH_SHELL__` (`app/src/lib/http.ts`); the journeys ru
   check offline. The real-journal harness (`crates/astromech-core/tests/real_journals.rs`) also
   reports any module in your `Outfitting.json` the file doesn't know as a problem.
 - The **Release build** also runs `scripts/onboarding_smoke.py` after the installer smoke test: a
-  fresh silent install, the onboarding wizard driven in the real window, then "gear down" run live
+  fresh silent install, push-to-talk and the kill switch set in Settings in the real window, then "gear down" run live
   from the voice tester against the mock game, with each step's time. It opens the window with
   `astromech-core --webview-debug-port <port>`, which turns on the window's DevTools port on
   127.0.0.1 so the page can be driven; nothing else uses that flag.
@@ -385,8 +385,7 @@ built page and answers its calls and event streams (no dev server, no proxy), an
 Chromium context at the app window's 1200×800 that gives the page the run's token as the
 window's shell does (`window.__ASTROMECH_SHELL__`). `fn` gets:
 
-- `open(route)`: past onboarding (the window's `onboarding_done`, what Skip setup sends), then
-  the page loaded once at `#/<route>`;
+- `open(route)`: the page loaded once at `#/<route>`;
 - `page`, Playwright's page;
 - `core`: the world core's `step` (`world_step`), `wait` (`world_wait`), `observed`,
   `callWindow` and `openWindow` (the tray's page request, pushed to the open page);

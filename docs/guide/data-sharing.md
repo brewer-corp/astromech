@@ -22,7 +22,7 @@ app](using-the-app.md#what-needs-the-network).
   event is still true there, and EDSM ignores one it already has. A journal
   file Elite starts while astromech runs is live from its first line.
 - **Elite must be running** and astromech watching its journal.
-- **You can turn them off at any time** with the same button (**Turn off**). Off, nothing new is queued
+- **You can turn them off at any time** with the same switch. Off, nothing new is queued
   and nothing is sent, and anything still waiting in the queue is discarded at once.
 - **A queue with retries.** Messages go to a queue on your PC and are sent in the background; a failed
   one is retried, backing off from a minute up to an hour. EDDN drops a message after 8 tries or after
@@ -82,7 +82,7 @@ The gateway also sees your internet address, as any website would. Nothing else 
 ### Test mode
 
 `[eddn] test = true` in `astromech.toml` sends to EDDN's `/test` schemas, which nobody consumes.
-Debug builds always do. The Data sharing page says "On (test schemas)".
+Debug builds always do. The Data sharing page says "Test schemas" beside the switch.
 
 ## EDSM: exactly what is sent
 
@@ -122,5 +122,5 @@ EDSM is also used, without an account, to fill in the star map around you (syste
 
 ## Turning it off
 
-**Settings, Data sharing:** **Turn off** next to each. Or set `enabled = false` under `[eddn]` and `[edsm]`
+**Settings, Data sharing:** the switch in each service's first row. Or set `enabled = false` under `[eddn]` and `[edsm]`
 in `astromech.toml`.

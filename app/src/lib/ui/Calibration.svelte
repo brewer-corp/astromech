@@ -1,16 +1,14 @@
 <script lang="ts">
   // Mic calibration (docs/V1-DESIGN.md §6.2 step 3): a moment of silence, then three phrases.
   // The core records each clip from the chosen mic and stores the per-device gate, the same
-  // one `astromech-core --calibrate-files` writes. Used by onboarding and Settings → Microphone.
+  // one `astromech-core --calibrate-files` writes. CalibrationDialog shows it.
   import Button from "./Button.svelte";
   import { coreCall, type Level } from "../core";
 
   interface Next { step: number; steps: number; phrase: string | null; ms: number }
   interface Result { device: string; noise_dbfs: number; speech_peak_dbfs: number; min_level_dbfs: number; gain_db: number }
 
-  // `primary`: Record takes the view's one fill only where nothing else has it (Settings' dialog);
-  // in onboarding the footer's Next is the primary (DESIGN.md, one fill per view).
-  let { ondone, primary = false }: { ondone?: (r: Result) => void; primary?: boolean } = $props();
+  let { ondone }: { ondone?: (r: Result) => void } = $props();
 
   let next = $state<Next | null>(null);
   let levels = $state<Level[]>([]);
@@ -94,7 +92,7 @@
       {/if}
     </div>
     <div class="acts">
-      <Button kind={primary ? "primary" : "secondary"} disabled={busy} onclick={record}>{next.step === 0 ? "Record silence" : "Record"}</Button>
+      <Button kind="primary" disabled={busy} onclick={record}>{next.step === 0 ? "Record silence" : "Record"}</Button>
     </div>
   {/if}
   {#if error}

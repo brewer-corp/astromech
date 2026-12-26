@@ -40,9 +40,8 @@ You need Windows and Elite Dangerous on the same PC.
 2. Run it. It installs for your account, with no administrator prompt. The build is unsigned, so
    Windows SmartScreen says "Windows protected your PC": choose **More info**, then **Run
    anyway**.
-3. astromech starts in the tray, with a window for setup. The first run walks you through
-   finding Elite, picking push-to-talk and a microphone, and downloading the speech models
-   (about 800 MB).
+3. astromech starts in the tray, and opens its window. Click **Setup** at the foot of it to open
+   Settings, set push-to-talk, pick a microphone and download the speech models (about 800 MB).
 4. Start Elite, hold push-to-talk and say "gear down".
 
 astromech then runs in the tray (left-click to open the window, right-click for the tray menu),

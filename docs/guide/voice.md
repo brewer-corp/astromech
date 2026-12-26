@@ -89,7 +89,7 @@ or docks for you.
 
 ## The kill switch
 
-The kill switch is a second button you choose in setup. Press it and astromech stops all
+The kill switch is a second button you choose in [Settings](settings.md#voice). Press it and astromech stops all
 actions at once: it cancels anything in flight, releases any key it holds, says "Kill switch on.
 All actions stopped." and refuses every command that would press a key until you **re-arm**.
 
@@ -108,16 +108,17 @@ computer: it reports the fact.
 In [Settings](settings.md#voice-responses) you can change:
 
 - **Speaker**: British or American voices. **Preview** speaks a sample line.
-- **Colour**: **Cockpit** (the default; a ship's PA, close to Elite's own voice), **Natural**
+- **Filter**: **Cockpit** (the default; a ship's PA, close to Elite's own voice), **Natural**
   (the raw voice) or **Harsh** (a narrower band, more grit).
-- **Speed**: 0.7 to 1.3, where Normal is the colour's own pace.
+- **Speed**: 0.7 to 1.3, where Normal is the filter's own pace.
 
 A change applies from the next reply.
 
 If the speech models are missing, or speech is switched off in the config (`tts = false`),
 replies are printed in the log instead of spoken.
 
-**Pause voice** (tray or Settings) makes astromech ignore push-to-talk. It does not stop
+**Pause voice** in the tray, or **Listen while Elite runs** switched off in Settings, makes astromech
+ignore push-to-talk. It does not stop
 [callouts](callouts.md).
 
 ## When nothing happens
@@ -126,8 +127,8 @@ Check these in order:
 
 1. The tray status says "Active" (or "Elite running") and not "Waiting for Elite" or an error. If voice
    failed, see the log in Diagnostics.
-2. [Settings](settings.md) shows push-to-talk as set, the models as Installed, and the voice
-   as "Listening while Elite runs", not Paused.
+2. [Settings](settings.md) shows push-to-talk as set, the models as Installed, and
+   **Listen while Elite runs** on.
 3. Open the [Voice tester](voice-tester.md) and press push-to-talk with the page open. If it
    shows what you said, voice works and the problem is the key press.
 4. Run the Key tester (in [Controls](controls.md#key-tester)), press your push-to-talk button.

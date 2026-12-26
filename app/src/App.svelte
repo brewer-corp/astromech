@@ -4,9 +4,9 @@
   // pages and the page; then the status bar. Where everything sits is lib/nav.ts's; the hash route
   // says which page is open. There is no Route page: whatever opens it (#/route, the palette, the
   // tray) opens the route drawer over the page and keeps the page. Opens on Now: what the
-  // commander is doing at the moment. Onboarding replaces the frame on first launch (until finished or skipped) and
-  // at #/setup or #/setup/<step>. Find or plot (PlotBar) finds a page, finder, material, module or
-  // ship, or plots to a system, from any page; Ctrl+K puts the cursor in it.
+  // commander is doing at the moment, on a fresh install too; what is left to set up shows in the
+  // status bar, which opens Settings. Find or plot (PlotBar) finds a page, finder, material, module
+  // or ship, or plots to a system, from any page; Ctrl+K puts the cursor in it.
   import { untrack } from "svelte";
   import { layer } from "./lib/ui/layers";
   import { tip } from "./lib/ui/tip";
@@ -17,12 +17,11 @@
   import Glyph from "./lib/ui/Glyph.svelte";
   import IconButton from "./lib/ui/IconButton.svelte";
   import NavSidebar from "./lib/ui/NavSidebar.svelte";
-  import { coreStatus, onRoute } from "./lib/core";
+  import { onRoute } from "./lib/core";
   import { provideFrame } from "./lib/frame.svelte";
   import { provideQuests } from "./lib/activeQuests.svelte";
   import StatusBar from "./lib/ui/StatusBar.svelte";
   import Toasts from "./lib/ui/Toasts.svelte";
-  import Onboarding from "./lib/onboarding/Onboarding.svelte";
   import { openHelp } from "./lib/help";
   import PlotBar from "./modules/route/PlotBar.svelte";
   import Chip from "./modules/route/Chip.svelte";
@@ -43,6 +42,8 @@
   const moved = (r: string) => {
     const [, head = "", rest = ""] = /^([^/?]*)(.*)$/.exec(r) ?? [];
     if (head === "odyssey") return ON_FOOT[/[?&]view=([^&]*)/.exec(rest)?.[1] ?? ""] ?? "materials?kind=onfoot";
+    // The setup wizard's steps are all on Settings.
+    if (head === "setup") return "settings";
     return Object.hasOwn(MOVED, head) ? MOVED[head] + rest : null;
   };
   const resolve = (r: string) => moved(r) ?? (r || DEFAULT);
@@ -115,7 +116,6 @@
     active: room >= TOP_BAR.active,
   });
   const across = $derived(room < SIDEBAR);
-  const onboarding = $derived(route === "setup" || route.startsWith("setup/") || status?.onboarded === false);
 
   function go(id: string) {
     if (isRoute(id)) {
@@ -151,12 +151,7 @@
     { label: "Route", detail: "The route drawer", route: "route", keywords: "route followed waypoints next stop timeline import" },
   ];
 
-  async function finishSetup() {
-    frame.status = await coreStatus();
-    go(DEFAULT);
-  }
-
-  // DESIGN.md The Text Size Rule: the saved Text size, onboarding included. Asked again on each
+  // DESIGN.md The Text Size Rule: the saved Text size. Asked again on each
   // status poll until the core has answered (it may start after the window), along with any
   // remembered window state that wasn't hydrated before mount.
   $effect(() => {
@@ -169,9 +164,6 @@
   $effect(() => frame.start());
 </script>
 
-{#if onboarding}
-  <Onboarding start={route.split("/")[1]} onfinish={finishSetup} />
-{:else}
 {#snippet domain(d: Domain, icon: boolean, label: boolean)}
   <button class="domain" class:on={d === at.domain} class:tight={!icon || !label} aria-label={d.title} aria-current={d === at.domain ? "true" : undefined} onclick={() => go(d.route)} {@attach tip(label ? null : d.title)}>
     {#if icon || !label}<Glyph name={d.icon} />{/if}{#if label}<span>{d.title}</span>{/if}
@@ -215,10 +207,9 @@
       <div class="drawer" tabindex="-1" bind:this={drawer}><Drawer onclose={() => (follow.open = false)} /></div>
     {/if}
   </div>
-  <StatusBar {status} {ship} setup={showSetup ? setup : []} onsetup={() => go("setup/health")} />
+  <StatusBar {status} {ship} setup={showSetup ? setup : []} onsetup={() => go("settings")} />
   <Toasts {status} />
 </div>
-{/if}
 
 <style>
   /* DESIGN.md Frame: the top bar, then the sidebar and the page column, then the status bar. The

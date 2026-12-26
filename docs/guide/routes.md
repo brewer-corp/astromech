@@ -7,7 +7,7 @@ plot each leg in the galaxy map yourself. A route you plot in the galaxy map is 
 
 ## The route chip
 
-The route you are following is in the bar at the top of the window, on every page but setup: the
+The route you are following is in the bar at the top of the window, on every page: the
 next waypoint's system, where it is in the route ("4/10"), and a **copy** button that puts it on your
 clipboard again. Rest the pointer on it for the whole name, what is there ("fuel", "neutron boost", an
 engineer or a station) and how far is left. A route plotted in astromech or in the galaxy map says

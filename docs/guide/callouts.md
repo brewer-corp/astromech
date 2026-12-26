@@ -33,7 +33,7 @@ mid-session is silent until the next live event.
 
 In [Settings](settings.md#callouts), each callout has a switch and a cooldown. They are saved to
 `astromech.toml` and apply from the next time Elite starts. Each callout also has an id (in the
-headings below), which you can use to edit the file yourself (Settings, Files, **Open**):
+headings below), which you can use to edit the file yourself (Settings, Updates and files, **Open**):
 
 ```toml
 [callouts.scan]

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The microphone's calibration over the page, as Settings' RUN AGAIN opens it: a 600 px dialog
+  // The microphone's calibration over the page, as Settings' Calibration row opens it: a 600 px dialog
   // between two orange rules, with Calibration and a Close. Escape closes it too.
   import Button from "./Button.svelte";
   import Calibration from "./Calibration.svelte";
@@ -13,7 +13,7 @@
   <div class="dlg" role="dialog" aria-modal="true" aria-label="Calibrate the microphone">
     <div class="lbl">Microphone · Calibration</div>
     <h2>{device}</h2>
-    <Calibration primary {ondone} />
+    <Calibration {ondone} />
     <div class="close"><Button onclick={onclose}>Close</Button></div>
   </div>
 </div>

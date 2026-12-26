@@ -25,7 +25,7 @@
     error?: string | null;
     end?: Snippet;
     children?: Snippet;
-    /** A short box for a number of a few figures (a percentage, a cooldown in seconds), its unit after it. */
+    /** A short box for a number of a few figures (a percentage, a cooldown in seconds), its unit in `end`. */
     short?: boolean;
     class?: string;
     /** The <input> or <textarea>, for focus(). */
@@ -33,7 +33,7 @@
   } = $props();
 </script>
 
-<span class="field {cls}" class:short>
+<span class="field {cls}" class:short class:unit={short && end}>
   <span class="cell" class:multi={rows}>
     {#if rows}
       <textarea bind:this={input} bind:value {rows} {...rest as Record<string, unknown>}></textarea>
@@ -49,6 +49,7 @@
 <style>
   .field { position: relative; display: flex; flex-direction: column; min-width: 0; }
   .short { width: 4.21875rem; }
+  .short.unit { width: 6.25rem; }
   .cell { display: flex; align-items: center; min-height: var(--row); outline: 1px solid var(--line); outline-offset: -1px; background: var(--cell); color: var(--options-grey); }
   .cell:hover { outline-color: var(--line-hi); background: var(--cell-hover); }
   .cell:focus-within { outline-color: var(--accent); }
