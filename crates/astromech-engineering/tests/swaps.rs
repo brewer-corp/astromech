@@ -4,10 +4,10 @@
 
 use astromech_engineering::engineers::EngineerBuilder;
 use astromech_engineering::{
-    evaluate, evaluate_many, from_journal_dir, plan_trip, refit, Fleet, FleetBuilder, Hop, ModuleSwap, Plan,
-    PlanResult, Rolls, Ship, Stored, StoredRef, SwapState, Target,
+    evaluate, evaluate_many, from_journal_dir, plan_trip, planned_modules, refit, Fleet, FleetBuilder, Hop, ModuleSwap,
+    Plan, PlanResult, Rolls, Ship, Stored, StoredRef, SwapState, Target,
 };
-use astromech_journal::{EngineerSnap, JournalEvent};
+use astromech_journal::{EngineerSnap, JournalEvent, ModEngineering, ModuleSnap};
 use astromech_materials::Ledger;
 use std::path::Path;
 
@@ -410,4 +410,57 @@ fn a_ship_waits_only_for_what_its_own_plan_needs() {
     assert!(waits(0, "dataminedwake") && !waits(1, "dataminedwake"));
     // Between them the ships wait for all of the farming.
     assert!(r.farm.iter().all(|f| waits(0, &f.id) || waits(1, &f.id)));
+}
+
+/// The window draws a planned module before and beside the core's replies, which don't carry its
+/// engineering, so both read the same cases: a change here that the window doesn't follow fails there.
+#[test]
+fn a_planned_module_comes_out_as_the_window_draws_it() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("planned-modules.json")).unwrap();
+    let text = |v: &serde_json::Value| v.as_str().map(String::from);
+    let engineering = |v: &serde_json::Value| {
+        v.is_array().then(|| ModEngineering {
+            blueprint: text(&v[0]).unwrap(),
+            level: v[1].as_u64().unwrap() as u8,
+            quality: v[2].as_f64().unwrap(),
+            experimental: text(&v[3]),
+            experimental_localised: None,
+            engineer: None,
+            modifiers: vec![],
+        })
+    };
+    let module = |slot: &str, item: &str, now| ModuleSnap {
+        slot: slot.into(),
+        item: item.into(),
+        on: true,
+        priority: 0,
+        engineering: now,
+    };
+    for c in cases["targets"].as_array().unwrap() {
+        let fitted = module("MainEngines", c["item"].as_str().unwrap(), engineering(&c["now"]));
+        let t = &c["target"];
+        let t = target("MainEngines", t[0].as_str().unwrap(), t[1].as_u64().unwrap() as u8, t[2].as_str());
+        assert_eq!(planned_modules(&[fitted], &[t])[0].engineering, engineering(&c["then"]), "{}", c["case"]);
+    }
+    let fleet = fleet_after(&[]);
+    let krait = ship(&fleet, 7);
+    for c in cases["swaps"].as_array().unwrap() {
+        let copy = Stored {
+            key: "copy".into(),
+            storage_slot: Some(1),
+            item: "int_hyperdrive_size4_class5".into(),
+            name: "4A Frame Shift Drive".into(),
+            system: Some("Sol".into()),
+            value: None,
+            blueprint: text(&c["stored"][0]),
+            blueprint_name: None,
+            grade: c["stored"][1].as_u64().map(|g| g as u8),
+        };
+        let swap = fetch("FrameShiftDrive", &copy);
+        let there = if c["there"].as_bool().unwrap() { vec![copy] } else { vec![] };
+        let r = refit(krait, &[swap], &there);
+        assert_eq!(serde_json::to_value(r.swaps[0].state).unwrap(), c["state"], "{}", c["case"]);
+        let drive = r.ship.loadout.iter().find(|m| m.slot == "FrameShiftDrive").unwrap();
+        assert_eq!(drive.engineering, engineering(&c["then"]), "{}", c["case"]);
+    }
 }

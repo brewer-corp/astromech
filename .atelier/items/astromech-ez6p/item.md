@@ -141,7 +141,7 @@ All are the real app and core in headless Chromium, in the worlds `preview/krait
 
 - Delete has an Undo line instead of a confirmation.
 - A link to `/plan` with no loadout named opens the active one.
-- A swap the core refuses shows the reason on its card, without "Buy" or `Find to buy`.
+- A swap the core refuses leaves the fitted module on the card, with the reason under it.
 - `docs/V1-DESIGN.md` listed module swaps and several builds per ship as out of v1. I updated that row.
 
 ### Found and not fixed
@@ -154,19 +154,27 @@ Both are in the core's module data, outside this item's scope:
   but the data says "Fixed", "Gimballed" and "Turreted", so the core's names never include the mount. The
   cards take the mount from the outfitting catalogue instead.
 
+### After review
+
+The window worked out for itself what a planned module becomes, and differed from the core. It now reads
+the core's reply where that says it: whether a swap is refused or bought, which stored copy it takes, and
+the grade a target is raised to. The rest is one function, `plannedEngineering`, which follows the core's
+`planned_modules`. The core's and the window's tests read the same cases,
+`crates/astromech-engineering/tests/planned-modules.json`.
+
 ### Checks
 
 | Check | Result |
 |---|---|
 | `pnpm --dir app lint` | no problems |
-| `pnpm --dir app check` | 1025 files, 0 errors, 0 warnings |
+| `pnpm --dir app check` | 1027 files, 0 errors, 0 warnings |
 | `pnpm --dir app build` | built |
-| `pnpm --dir app test` (run as two shards) | 109 files, 982 tests passed |
+| `pnpm --dir app test` (run as two shards) | 110 files, 998 tests passed |
 | `node --test 'app/journeys/*.journey.ts'` | 9 passed |
 | `python3 scripts/check-guide.py` | 23 pages, 0 problems |
 | `cargo fmt --all -- --check` | clean |
 | `cargo clippy --workspace --all-targets --locked -- -D warnings` | clean |
-| `cargo test --workspace --locked` | 1502 passed, 0 failed, 3 ignored |
+| `cargo test --workspace --locked` | 1503 passed, 0 failed, 3 ignored |
 
 The restart journey starts from an old single plan, copies it, renames the copy, swaps its power plant and
 changes its rolls, then finds both loadouts after the core restarts on a new port. The browser test for

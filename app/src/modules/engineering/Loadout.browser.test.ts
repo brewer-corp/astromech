@@ -9,6 +9,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import ships from "../../preview/fixtures/ships.json";
 import sample from "../../preview/fixtures/engineering.json";
 import { DEFAULT_ROLLS, samePlan, shipBuilds, saveShipBuilds, type Build, type Compared, type Fleet, type Plan, type PlanResult, type SwapStatus } from "../../lib/engineering";
+import { swapFromStored } from "../../lib/moduleCatalog";
 import { answer, idle, previewAnswer, watch } from "../../test/transport";
 import View from "./View.svelte";
 
@@ -25,10 +26,12 @@ answer("engineering_stats", ({ plan }: { plan: Plan }) => {
   const c = ships.cases.find((c) => samePlan(c.plan as unknown as Plan, plan));
   return c ? (c.stats as unknown as Compared) : previewAnswer<Compared>("engineering_stats", { plan });
 });
-/** The recorded plan's result, with one material to collect for each target of `plan`. */
+/** The grade of a blueprint that starts above grade 1, which the core raises a target to. */
+const LOWEST: Record<string, number> = { CargoRack_IncreasedCapacity: 5 };
+/** The recorded plan's result, for `plan`'s targets, with one material to collect for each. */
 function costOf(plan: Plan): PlanResult {
   const r = structuredClone(sample.plan) as unknown as PlanResult;
-  return { ...r, ship_id: plan.ship_id, farm: r.farm.slice(0, plan.targets.length), swaps: said };
+  return { ...r, ship_id: plan.ship_id, farm: r.farm.slice(0, plan.targets.length), swaps: said, targets: plan.targets.map((t) => ({ ...(r.targets.find((x) => x.slot === t.slot) ?? r.targets[0]!), slot: t.slot, grade: Math.max(t.grade, LOWEST[t.blueprint] ?? 1) })) };
 }
 answer("engineering_plan", ({ plan }: { plan: Plan }) => costOf(plan));
 
@@ -225,17 +228,61 @@ describe("a slot's workshop", () => {
     expect(screen.getByRole("button", { name: "Optional 1 (size 6): 6A Fuel Scoop" })).toBeTruthy();
   });
 
-  it("says beside the slot why the core can't make a swap, and doesn't send you to buy it", async () => {
+  it("keeps what is fitted in a slot whose swap the core refuses, and says why", async () => {
     // Saved while the slot was thought bigger; the picker itself offers nothing over size 6 here.
     const swap = { slot: "Slot01_Size6", item: "int_fuelscoop_size7_class5" };
     const note = "7A Fuel Scoop is too big for Optional 1 (size 6): it takes class 6.";
     said = [{ ...swap, slot_name: "Optional 1 (size 6)", name: "7A Fuel Scoop", state: "ignored", stored: null, note }];
     await open(7, { swaps: [swap] });
+    const card = screen.getByRole("button", { name: "Optional 1 (size 6): 6A Shield Generator" });
+    expect(card.closest("li")!.textContent).toContain(note);
     const shop = await workshop("Optional 1");
-    const card = shop.closest("li")!;
-    expect(card.textContent).toContain(note);
-    expect(within(card).queryByRole("link", { name: "Find to buy" })).toBeNull();
-    expect(within(card).queryByText("Buy")).toBeNull();
+    expect(within(shop).queryByRole("link", { name: "Find to buy" })).toBeNull();
+    await press("Reset slot", shop);
+    expect(one().swaps).toEqual([]);
+  });
+
+  /** The sample's stored drive, engineered to grade 3, and the swap to it. */
+  const drive = () => fleet.stored_modules.find((m) => m.blueprint === "FSD_LongRange")!;
+  const toDrive = () => swapFromStored("FrameShiftDrive", drive());
+  const status = (more: Partial<SwapStatus>): SwapStatus => ({ slot: "FrameShiftDrive", slot_name: "Frame shift drive", item: drive().item, name: drive().name, state: "stored", stored: drive().key, note: null, ...more });
+
+  it("a stored module that is gone is a plain one to buy, engineered from grade 1", async () => {
+    const swap = toDrive();
+    said = [status({ state: "buy", stored: null, note: "That stored module is gone or already used; counted as a new one." })];
+    fleet.stored_modules = [];
+    await open(7, { swaps: [swap] });
+    const card = screen.getByRole("button", { name: "Frame shift drive: 5A Frame Shift Drive" });
+    expect(card.textContent).toContain("Buy");
+    expect(within(card).queryByRole("img")).toBeNull();
+    const shop = await workshop("Frame shift drive");
+    await press("Increased range, grade 1", shop);
+    expect(one().targets).toEqual([{ slot: "FrameShiftDrive", blueprint: "FSD_LongRange", grade: 1, experimental: null }]);
+  });
+
+  it("marks the copy the core takes, when it is another just like the one asked for", async () => {
+    const swap = toDrive();
+    const twin = { ...drive(), key: "twin", storage_slot: 9, system: "Deciat" };
+    fleet.stored_modules = [{ ...drive(), key: "other", system: "Sol" }, twin];
+    said = [status({ item: twin.item, name: twin.name, stored: "twin" })];
+    await open(7, { swaps: [swap] });
+    const shop = await workshop("Frame shift drive");
+    await press("Swap module", shop);
+    const rows = within(within(shop).getByRole("group", { name: "In storage" }));
+    expect(rows.getByRole("button", { pressed: true }).textContent).toContain("Deciat");
+    expect(rows.getByRole("button", { pressed: false }).textContent).toContain("Sol");
+  });
+
+  it("a target that names no experimental leaves the fitted one on the card", async () => {
+    await open(7, { targets: [{ ...dirty(4), experimental: null }] });
+    const card = screen.getByRole("button", { name: /^Thrusters: / });
+    expect(within(card).getByRole("img", { name: "Grade 3 of 5, grade 4 planned" })).toBeTruthy();
+    expect(card.textContent).toContain("Drag Drives");
+  });
+
+  it("shows the grade the core raises a target to", async () => {
+    await open(7, { swaps: [{ slot: "Slot01_Size6", item: "int_cargorack_size6_class1" }], targets: [{ slot: "Slot01_Size6", blueprint: "CargoRack_IncreasedCapacity", grade: 2, experimental: null }] });
+    expect(within(screen.getByRole("button", { name: /^Optional 1 / })).getByRole("img", { name: "Grade 0 of 5, grade 5 planned" })).toBeTruthy();
   });
 });
 

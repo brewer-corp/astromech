@@ -2,7 +2,7 @@
 // there), what it costs, and every edit. Edits are saved at once (lib/engineering.ts). The active
 // loadout is kept in step with the core's shopping list on its own, whichever one is on screen.
 import {
-  DEFAULT_ROLLS, evaluatePlan, planOf, saveShipBuilds, shipBuilds, syncShopping,
+  DEFAULT_ROLLS, evaluatePlan, plannedEngineering, planOf, saveShipBuilds, shipBuilds, syncShopping,
   type Applied, type Build, type Fitted, type Fleet, type ModuleSwap, type Plan, type PlanResult, type Rolls, type Ship, type ShipBuilds, type SwapStatus, type Target,
 } from "../../lib/engineering";
 import { moduleName } from "../../lib/moduleCatalog";
@@ -56,39 +56,49 @@ export interface Bay {
   class: number | null;
   /** What the ship has there now; null, nothing. */
   fitted: Fitted | null;
-  /** The swap still to do; null when there is none, or the ship already has it. */
+  /** The swap still to do; null when there is none, the ship already has it, or the core refuses it. */
   swap: ModuleSwap | null;
+  /** The stored copy the swap fits, by its key: the one the core found, which may be another just like
+   * the one asked for. Null when the module is to be bought. */
+  stored: string | null;
   /** What the loadout has there; null, nothing. */
   module: Fitted | null;
   /** The core's word on the swap: why it can't be done, or a stored copy that is gone. */
   note: string | null;
-  /** The core leaves the swap out of the loadout's cost and figures, for the reason in `note`. */
+  /** The core leaves the swap out, for the reason in `note`, so the slot keeps what is fitted. */
   refused: boolean;
 }
 
-/** A module to be swapped in, as it arrives: a stored one with its grade, a bought one plain. */
-function arriving(fleet: Fleet, slot: string, slot_name: string, item: string, swap: ModuleSwap): Fitted {
-  const s = swap.stored;
+/** A module to be swapped in, as it arrives (the core's `refit`): bought, it is plain; `copy`, a
+ * stored one, has its blueprint and grade. The journal gives a stored module neither its roll nor its
+ * experimental; the core takes the roll as done. */
+function arriving(fleet: Fleet, slot: string, slot_name: string, item: string, copy: { blueprint?: string | null; grade?: number | null } | null): Fitted {
   const group = fleet.module_groups[item.toLowerCase()] ?? null;
-  // The journal gives a stored module neither its roll nor its experimental; the core takes the roll as done.
-  const engineering: Applied | undefined = s?.blueprint
-    ? { blueprint: s.blueprint, blueprint_name: fleet.groups[group ?? ""]?.blueprints.find((b) => b.id === s.blueprint)?.name ?? s.blueprint, grade: s.grade ?? 0, quality: 1, experimental: null, experimental_name: null, engineer: null }
+  const engineering: Applied | undefined = copy?.blueprint
+    ? { blueprint: copy.blueprint, blueprint_name: fleet.groups[group ?? ""]?.blueprints.find((b) => b.id === copy.blueprint)?.name ?? copy.blueprint, grade: copy.grade ?? 0, quality: 1, experimental: null, experimental_name: null, engineer: null }
     : undefined;
   return { slot, slot_name, item, name: moduleName(item), group, ...(engineering && { engineering }) };
 }
 
-/** A ship's slots in outfitting's order, with `build`'s swaps made; with no build, as fitted. */
+/**
+ * A ship's slots in outfitting's order, with `build`'s swaps made; with no build, as fitted. The core
+ * decides what becomes of a swap (`said`): done, refused, bought, or which stored copy it takes. Until
+ * it has answered, a swap is taken as asked.
+ */
 export function baysOf(fleet: Fleet, ship: Ship, build: Build | null, said: SwapStatus[] = []): Bay[] {
   return ship.slots.map(({ slot, slot_name, class: cls }) => {
     const fitted = ship.modules.find((m) => m.slot === slot) ?? null;
     const asked = build?.swaps.find((s) => s.slot === slot) ?? null;
-    const status = asked && said.find((s) => s.slot === slot && s.item === asked.item);
-    // Until the core has answered, a swap to what is fitted already counts as done; one to a stored
-    // copy may be to a twin of it.
+    const status = asked ? said.find((s) => s.slot === slot && s.item === asked.item) : undefined;
+    const refused = status?.state === "ignored";
+    // Unanswered, a swap to what is fitted already counts as done; one to a stored copy may be to a
+    // twin of it.
     const done = status ? status.state === "done" : asked !== null && !asked.stored && asked.item?.toLowerCase() === fitted?.item.toLowerCase();
-    const swap = done ? null : asked;
-    const module = !swap ? fitted : swap.item === null ? null : arriving(fleet, slot, slot_name, swap.item, swap);
-    return { slot, slot_name, class: cls, fitted, swap, module, note: (swap && status?.note) || null, refused: !!swap && status?.state === "ignored" };
+    const swap = done || refused ? null : asked;
+    const stored = !swap ? null : status ? status.stored : (swap.stored?.key ?? null);
+    const copy = stored === null ? null : (fleet.stored_modules.find((m) => m.key === stored) ?? swap?.stored ?? null);
+    const module = !swap ? fitted : swap.item === null ? null : arriving(fleet, slot, slot_name, swap.item, copy);
+    return { slot, slot_name, class: cls, fitted, swap, stored, module, note: ((swap || refused) && status?.note) || null, refused };
   });
 }
 
@@ -116,6 +126,8 @@ export class ShipPlan {
 
   /** What the loadout on screen costs. */
   result = $state<PlanResult | null>(null);
+  /** The plan `result` is for; an edit's own result comes after it. */
+  #answered = $state<Plan | null>(null);
   /** It could not be worked out: why. */
   failed = $state<string | null>(null);
 
@@ -140,6 +152,7 @@ export class ShipPlan {
         .then((r) => {
           if (mine !== this.#seq) return; // a newer request (another ship or loadout, a later edit) is in flight
           this.result = r;
+          this.#answered = plan;
           this.failed = null;
         })
         .catch((e: unknown) => {
@@ -165,13 +178,26 @@ export class ShipPlan {
     return this.#all.activeId;
   }
 
+  /** The core's last answer, where it was for the swaps the loadout has now. */
+  #current = $derived.by(() => (this.result && JSON.stringify(this.#answered?.swaps) === JSON.stringify(this.plan?.swaps) ? this.result : null));
+
   /** The ship's slots as the loadout on screen has them. */
   bays(fleet: Fleet, ship: Ship): Bay[] {
-    return baysOf(fleet, ship, this.build, this.result?.swaps);
+    return baysOf(fleet, ship, this.build, this.#current?.swaps);
   }
 
+  /** The slot's target, at the grade the core gives it: a blueprint may start above grade 1. */
   target(slot: string): Target | undefined {
-    return this.build?.targets.find((t) => t.slot === slot);
+    const t = this.build?.targets.find((x) => x.slot === slot);
+    const answered = this.#answered?.targets.find((x) => x.slot === slot);
+    const grade = t && JSON.stringify(t) === JSON.stringify(answered) ? this.#current?.targets.find((x) => x.slot === slot)?.grade : undefined;
+    return t && grade !== undefined ? { ...t, grade } : t;
+  }
+
+  /** The module's engineering with its target done; without one, as it is. */
+  planned(fleet: Fleet, m: Fitted): Applied | undefined {
+    const t = this.target(m.slot);
+    return t ? plannedEngineering(fleet.groups[m.group ?? ""], m.engineering, t) : m.engineering;
   }
 
   /** What the loadout costs for one module, if it has a target. */

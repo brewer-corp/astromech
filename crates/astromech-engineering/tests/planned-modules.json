@@ -1,0 +1,19 @@
+{
+  "about": "What a module's engineering is once a plan is done. The core (tests/swaps.rs, planned_modules and refit) and the window (app/src/lib/engineering.test.ts, plannedEngineering; app/src/modules/engineering/plan.test.ts, baysOf) must both give `then`. Engineering is [blueprint, grade, quality, experimental]; null is none.",
+  "targets": [
+    { "case": "a higher grade is fully rolled, and the experimental stays when the target names none", "item": "int_engine_size6_class5", "now": ["Engine_Dirty", 3, 0.5, "special_engine_overloaded"], "target": ["Engine_Dirty", 5, null], "then": ["Engine_Dirty", 5, 1.0, "special_engine_overloaded"] },
+    { "case": "the target's experimental replaces the fitted one", "item": "int_engine_size6_class5", "now": ["Engine_Dirty", 3, 0.5, "special_engine_overloaded"], "target": ["Engine_Dirty", 5, "special_engine_lightweight"], "then": ["Engine_Dirty", 5, 1.0, "special_engine_lightweight"] },
+    { "case": "the same grade, not fully rolled, gets rolled", "item": "int_engine_size6_class5", "now": ["Engine_Dirty", 3, 0.5, null], "target": ["Engine_Dirty", 3, null], "then": ["Engine_Dirty", 3, 1.0, null] },
+    { "case": "above the target, the grade and the roll stay", "item": "int_engine_size6_class5", "now": ["Engine_Dirty", 3, 0.5, "special_engine_overloaded"], "target": ["Engine_Dirty", 2, null], "then": ["Engine_Dirty", 3, 0.5, "special_engine_overloaded"] },
+    { "case": "another blueprint drops the experimental", "item": "int_engine_size6_class5", "now": ["Engine_Dirty", 3, 0.5, "special_engine_overloaded"], "target": ["Engine_Reinforced", 4, null], "then": ["Engine_Reinforced", 4, 1.0, null] },
+    { "case": "a plain module takes the target as it is", "item": "int_engine_size6_class5", "now": null, "target": ["Engine_Dirty", 2, "special_engine_overloaded"], "then": ["Engine_Dirty", 2, 1.0, "special_engine_overloaded"] },
+    { "case": "an experimental the module can't take is ignored, and the fitted one stays", "item": "int_engine_size6_class5", "now": ["Engine_Dirty", 3, 0.5, "special_engine_overloaded"], "target": ["Engine_Dirty", 5, "special_fsd_heavy"], "then": ["Engine_Dirty", 5, 1.0, "special_engine_overloaded"] },
+    { "case": "a blueprint the module can't take changes nothing", "item": "int_engine_size6_class5", "now": ["Engine_Dirty", 3, 0.5, null], "target": ["FSD_LongRange", 5, null], "then": ["Engine_Dirty", 3, 0.5, null] },
+    { "case": "a grade past the top is the top one, and ids match in any case", "item": "int_engine_size6_class5", "now": ["Engine_Dirty", 3, 0.5, null], "target": ["engine_dirty", 9, "SPECIAL_ENGINE_OVERLOADED"], "then": ["Engine_Dirty", 5, 1.0, "special_engine_overloaded"] }
+  ],
+  "swaps": [
+    { "case": "a stored copy arrives with its blueprint and grade, fully rolled and with no experimental", "stored": ["FSD_LongRange", 3], "there": true, "state": "stored", "then": ["FSD_LongRange", 3, 1.0, null] },
+    { "case": "a plain stored copy arrives plain", "stored": [null, null], "there": true, "state": "stored", "then": null },
+    { "case": "a stored copy that is gone is bought plain", "stored": ["FSD_LongRange", 3], "there": false, "state": "buy", "then": null }
+  ]
+}

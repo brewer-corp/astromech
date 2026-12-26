@@ -2,10 +2,12 @@
  * Ship engineering planner: fleet loadouts from the journal, plans per ship (kept by the core's
  * window state), and the materials and ship stats a plan gives, computed by the core.
  */
+import type { Applied } from "./api/types/Applied";
 import type { Compared } from "./api/types/Compared";
 import type { Engineers } from "./api/types/Engineers";
 import type { Fitted } from "./api/types/Fitted";
 import type { Fleet } from "./api/types/Fleet";
+import type { GroupOptions } from "./api/types/GroupOptions";
 import type { Headline } from "./api/types/Headline";
 import type { ModuleSwap } from "./api/types/ModuleSwap";
 import type { Plan } from "./api/types/Plan";
@@ -80,6 +82,32 @@ export function fittedLine(m: Fitted): string {
   if (!e) return "Not engineered";
   const pct = e.quality >= 1 ? "" : ` ${Math.round(e.quality * 100)}%`;
   return `G${e.grade}${pct} ${e.blueprint_name}${e.experimental_name ? ` · ${e.experimental_name}` : ""}`;
+}
+
+/**
+ * A module's engineering once `t` is done, as the core has it (`planned_modules` in
+ * crates/astromech-engineering/src/plan.rs): its replies give the stats and the cost, not this. A
+ * grade already past the target stays, and so does an experimental unless the target names another
+ * the module takes; a target the module can't take changes nothing. The core's test and this one's
+ * read the same cases (crates/astromech-engineering/tests/planned-modules.json), so change both.
+ */
+export function plannedEngineering(group: GroupOptions | undefined, now: Applied | undefined, t: Target): Applied | undefined {
+  const same = (a: string | null | undefined, b: string | null | undefined) => !!a && a.toLowerCase() === b?.toLowerCase();
+  const blueprint = group?.blueprints.find((b) => same(b.id, t.blueprint));
+  if (!blueprint) return now;
+  const from = same(now?.blueprint, blueprint.id) ? now : undefined;
+  const grade = Math.min(t.grade, blueprint.max_grade ?? 5);
+  const kept = from && (from.grade > grade || (from.grade === grade && from.quality >= 1)) ? from : null;
+  const named = group?.experimentals.find((x) => same(x.id, t.experimental));
+  return {
+    blueprint: blueprint.id,
+    blueprint_name: blueprint.name,
+    grade: kept?.grade ?? grade,
+    quality: kept?.quality ?? 1,
+    experimental: named?.id ?? from?.experimental ?? null,
+    experimental_name: named?.name ?? from?.experimental_name ?? null,
+    engineer: null,
+  };
 }
 
 export const DEFAULT_ROLLS: Rolls = [1, 2, 3, 4, 5];

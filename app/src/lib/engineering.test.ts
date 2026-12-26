@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import sample from "../preview/fixtures/engineering.json";
 import ships from "../preview/fixtures/ships.json";
-import { fittedLine, samePlan, savedPlan, saveShipBuilds, shipBuilds, shoppingChange, slotGroup, type ModuleSwap, type Plan, type PlanResult, type Ship } from "./engineering";
+import cases from "../../../crates/astromech-engineering/tests/planned-modules.json";
+import { fittedLine, plannedEngineering, samePlan, savedPlan, saveShipBuilds, shipBuilds, shoppingChange, slotGroup, type Applied, type Fleet, type ModuleSwap, type Plan, type PlanResult, type Ship } from "./engineering";
 import { setWindowState } from "./windowState.svelte";
 
 describe("slotGroup", () => {
@@ -81,6 +82,16 @@ describe("samePlan", () => {
     expect(samePlan(plan(stored, strip), plan(strip, { ...stored }))).toBe(true);
     expect(samePlan(plan(), sample.plan_input as unknown as Plan)).toBe(true);
   });
+});
+
+// The core's test reads the same cases (crates/astromech-engineering/tests/swaps.rs).
+it.each(cases.targets.map((c) => [c.case, c] as const))("a planned module's engineering is what the core makes it: %s", (_, c) => {
+  const fleet = sample.fleet as unknown as Fleet;
+  type Row = [string, number, number, string | null] | null;
+  const applied = (r: Row): Applied | undefined => r ? { blueprint: r[0], blueprint_name: r[0], grade: r[1], quality: r[2], experimental: r[3], experimental_name: r[3], engineer: null } : undefined;
+  const [blueprint, grade, experimental] = c.target as [string, number, string | null];
+  const then = plannedEngineering(fleet.groups[fleet.module_groups[c.item]!], applied(c.now as Row), { slot: "MainEngines", blueprint, grade, experimental });
+  expect(then ? [then.blueprint, then.grade, then.quality, then.experimental] : null).toEqual(c.then);
 });
 
 describe("shipBuilds", () => {

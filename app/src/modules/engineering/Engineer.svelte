@@ -9,7 +9,7 @@
   import type { Fitted, Fleet } from "../../lib/engineering";
   import type { ShipPlan } from "./plan.svelte";
 
-  let { fleet, sp, m }: { fleet: Fleet; sp: ShipPlan; m: Fitted } = $props();
+  let { fleet, sp, m, stored }: { fleet: Fleet; sp: ShipPlan; m: Fitted; /** It comes from storage, so its roll is not known. */ stored: boolean } = $props();
 
   const g = $derived(fleet.groups[m.group ?? ""]);
   const e = $derived(m.engineering);
@@ -47,7 +47,8 @@
       <div class="row" class:on={planned}>
         <button type="button" class="pick" aria-pressed={planned} onclick={() => pickBlueprint(b.id, top)}>
           <span class="nm" class:planned>{b.name}</span>
-          {#if fitted && e}<span class="type-label" {@attach tip({ title: "Fitted now", fact: `Grade ${e.grade} at ${Math.round(e.quality * 100)}%`, stop: false })}><span class="mark"><Glyph name="check" size={12} label="Fitted" /></span> {Math.round(e.quality * 100)}%</span>{/if}
+          {#if fitted && e && stored}<span class="type-label" {@attach tip({ title: "In storage", fact: `Grade ${e.grade}; the journal doesn't give its roll`, stop: false })}><span class="mark"><Glyph name="check" size={12} /></span> Stored</span>
+          {:else if fitted && e}<span class="type-label" {@attach tip({ title: "Fitted now", fact: `Grade ${e.grade} at ${Math.round(e.quality * 100)}%`, stop: false })}><span class="mark"><Glyph name="check" size={12} label="Fitted" /></span> {Math.round(e.quality * 100)}%</span>{/if}
         </button>
         <Hexes n={fitted ? (e?.grade ?? 0) : 0} plan={planned ? t!.grade : 0} of={top} label={b.name} from={fitted ? (e?.grade ?? 1) : 1} onpick={(n) => pickGrade(b.id, n)} />
       </div>

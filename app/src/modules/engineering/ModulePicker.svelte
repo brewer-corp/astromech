@@ -17,7 +17,7 @@
 
   const options = $derived(moduleOptions(bay, ship.ship_type));
   /** Copies this loadout already takes for another slot are not offered twice. */
-  const taken = $derived(new Set(sp.build?.swaps.filter((s) => s.slot !== bay.slot).map((s) => s.stored?.key)));
+  const taken = $derived(new Set(sp.bays(fleet, ship).filter((b) => b.slot !== bay.slot).map((b) => b.stored)));
   const stored = $derived(storedFor(bay, ship.ship_type, fleet.stored_modules).filter((m) => !taken.has(m.key)));
   const strip = $derived(canStrip(bay.slot));
   const armour = $derived(bay.slot.toLowerCase() === "armour");
@@ -48,7 +48,7 @@
 </script>
 
 {#snippet pill(o: ModuleOption, s: ModuleSize, label: string)}
-  {@const on = !!bay.swap && !bay.swap.stored && same(s.item, bay.swap.item)}
+  {@const on = !!bay.swap && !bay.stored && same(s.item, bay.swap.item)}
   <button
     type="button"
     class="pill"
@@ -78,10 +78,10 @@
     <span class="type-label">In storage</span>
     <div class="list" role="group" aria-label="In storage">
       {#each stored as m (m.key)}
-        {@const on = bay.swap?.stored?.key === m.key}
+        {@const on = bay.stored === m.key}
         <button type="button" class="kind" class:on aria-pressed={on} onclick={() => sp.swap(bay, on ? null : swapFromStored(bay.slot, m))}>
           <span class="nm" class:planned={on}>{m.name}</span>
-          {#if m.blueprint}<Hexes n={m.grade ?? 0} label="Grade {m.grade ?? 0} of 5" /><span>{m.blueprint_name}</span>{/if}
+          {#if m.blueprint}<Hexes n={m.grade ?? 0} label={m.grade === null ? "Grade not known" : `Grade ${m.grade} of 5`} /><span>{m.blueprint_name}</span>{/if}
           <span class="type-label far">{m.system ?? "In transit"}</span>
         </button>
       {/each}

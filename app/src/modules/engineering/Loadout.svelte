@@ -82,21 +82,22 @@
     const e = m?.engineering;
     const t = m ? sp.target(b.slot) : undefined;
     if (!m || (!e && !t)) return null;
-    const g = fleet.groups[m.group ?? ""];
-    const same = !t || t.blueprint === e?.blueprint;
-    const x = t ? t.experimental : (e?.experimental ?? null);
-    const of = maxGrade(fleet, m, t?.blueprint ?? e?.blueprint);
+    const p = sp.planned(fleet, m);
+    if (!p) return null;
+    const same = p.blueprint === e?.blueprint;
     const now = same ? (e?.grade ?? 0) : 0;
-    const blueprint = same ? e!.blueprint_name : (g?.blueprints.find((o) => o.id === t!.blueprint)?.name ?? t!.blueprint);
+    const of = maxGrade(fleet, m, p.blueprint);
+    // Grades or a roll still to do; a module already past its target has none.
+    const more = !same || p.grade > now || p.quality !== e?.quality;
     return {
       n: now,
-      plan: t?.grade ?? 0,
+      plan: more ? p.grade : 0,
       of,
-      label: `Grade ${now} of ${of}${t ? `, grade ${t.grade} planned` : ""}`,
-      blueprint,
+      label: `Grade ${now} of ${of}${more ? `, grade ${p.grade} planned` : ""}`,
+      blueprint: p.blueprint_name,
       newBlueprint: !same,
-      experimental: x ? (g?.experimentals.find((o) => o.id === x)?.name ?? e?.experimental_name ?? x) : null,
-      newExperimental: x !== (e?.experimental ?? null),
+      experimental: p.experimental_name ?? p.experimental,
+      newExperimental: p.experimental !== (e?.experimental ?? null),
       // A stored module's roll isn't in the journal.
       quality: e && !b.swap && same ? `${Math.round(e.quality * 100)}%` : "",
     };
@@ -104,10 +105,10 @@
 
   const canEngineer = (b: Bay) => !!fleet.groups[b.module?.group ?? ""];
   const tabOf = (b: Bay): Tab => (!canEngineer(b) ? "swap" : tab?.slot === b.slot ? tab.tab : "engineering");
-  const changed = (b: Bay) => !!b.swap || !!sp.target(b.slot);
+  const changed = (b: Bay) => !!b.swap || b.refused || !!sp.target(b.slot);
   /** Where to buy what a swap needs bought. */
   function buy(b: Bay): string | null {
-    const want = b.swap?.item && !b.refused && (!b.swap.stored || b.note) ? wantFor(b.swap.item) : null;
+    const want = b.swap?.item && !b.stored ? wantFor(b.swap.item) : null;
     return want && `#/${moduleRoute(want)}`;
   }
 </script>
@@ -122,7 +123,7 @@
     {#if sub}<span class="type-label">{sub}</span>{/if}
     {#if editing}
       <span class="end">
-        {#if b.swap && !b.refused}<span class="type-label planned">{b.swap.item === null ? "Strip" : b.swap.stored && !b.note ? "Stored" : "Buy"}</span>{/if}
+        {#if b.swap}<span class="type-label planned">{b.swap.item === null ? "Strip" : b.stored ? "Stored" : "Buy"}</span>{/if}
         <span class="go" class:up={open === b.slot} aria-hidden="true"><Glyph name="chevron" size={12} /></span>
       </span>
     {/if}
@@ -166,7 +167,7 @@
                         {#if changed(b)}<Button onclick={() => sp.reset(b.slot)}>Reset slot</Button>{/if}
                       </div>
                       {#if on === "engineering" && b.module}
-                        <Engineer {fleet} {sp} m={b.module} />
+                        <Engineer {fleet} {sp} m={b.module} stored={!!b.stored} />
                       {:else}
                         <ModulePicker {fleet} {ship} {sp} bay={b} />
                       {/if}

@@ -130,7 +130,8 @@ Click a module's card to open its workshop, and click it again or press Escape t
 **Find to buy** opens [Outfitting](places.md#outfitting) for a module you have to buy, and **Reset slot** puts the
 slot back to what is fitted. The game doesn't say how big a hull's power plant, thruster, frame shift
 drive, power distributor and military slots are, so astromech offers every class there. When it knows a swap can't be
-done, the reason is on the card.
+done, the slot keeps what is fitted and the card says why. When a stored module you planned to use is gone, the
+card says so and counts a new one, to buy and engineer from grade 1.
 
 ### Materials and trip
 

@@ -1515,7 +1515,10 @@ one Choice over the page (`engineering/View.svelte`). The active loadout has a c
   What the loadout has chosen in it is steel-blue, and stays so under the pointer; an orange check marks
   what is fitted. It never uses a dropdown. A size the ship calculations have no figures for is shown
   disabled, with the reason in its Tip.
-- **What the core refuses** is said on the card, under its lines, after an orange "!".
+- **The card shows what the core works with.** A swap the core refuses leaves the fitted module on the
+  card, a stored copy that is gone shows as a plain one to buy, and the reason is under the card's lines
+  after an orange "!". *Why:* the figures and the cost on the page are the core's, so a card that showed
+  something else contradicted them.
 - **Set as active** is a Seam Lit outline, never a filled button; its check and word are Orange Lit while
   on. *Why:* it says which loadout the arrival callouts listen for, which is a state and not the page's
   next step.
