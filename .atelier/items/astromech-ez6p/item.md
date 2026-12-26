@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-ez6p
 title: "Rebuild Fleet ship view: read-only Fitted ground truth, named loadouts, inline workshop, and module swapper"
-status: in_review
+status: approved
 mission: astromech-wrqb
 labels: []
 priority: high
