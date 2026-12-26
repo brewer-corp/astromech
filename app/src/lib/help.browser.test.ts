@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import App from "../App.svelte";
-import { GUIDE_URL, helpUrl, SETUP_HELP } from "./help";
+import { GUIDE_URL, helpUrl } from "./help";
 import { modules } from "./modules";
 
 // That every target file and heading exists is checked by scripts/check-guide.py (it runs in CI),
@@ -13,10 +13,6 @@ describe("help links", () => {
     expect(modules.length).toBeGreaterThan(20);
     const bad = modules.filter((m) => !SHAPE.test(m.help)).map((m) => `${m.id}: ${m.help}`);
     expect(bad).toEqual([]);
-  });
-
-  it("has a target for first-run setup", () => {
-    expect(SETUP_HELP).toMatch(SHAPE);
   });
 
   it("uses only the project's GitHub pages, which the core allows to open", () => {

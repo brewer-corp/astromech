@@ -343,7 +343,8 @@ tips that wait, the toggle, opaque dropdowns, toasts, and an inspector drawer ov
 right edge in place of the side panel. The primitives, tokens and drawer landed with it. The frame
 followed with astromech-brjl: one row of domains in clusters, a sidebar with the open domain's
 pages, the route as a chip that opens a drawer, and the live state in the status bar, in place of
-two tab rows, the route strip and the docked route sidebar. The mission's later items bring
+two tab rows, the route strip and the docked route sidebar. With astromech-a652 the setup wizard went:
+Settings sets everything in its own rows. The mission's later items bring
 steel-blue to Materials, Ships and Stored modules. Captures up to
 revision 5 are in the old colours. -->
 
@@ -1176,17 +1177,26 @@ A page's few major blocks sit in the [framed panel](#surfaces-frame-cells-and-th
 
 Label at 200 px in Options Grey · a cell with the current value in the Cell role
 (Options Grey at 500) · one action word at the cell's right end in Orange (CHANGE, RUN AGAIN,
-PREVIEW). A choice row (voice colour Natural / Cockpit / Harsh) uses choice cells, the current
+PREVIEW). A choice row (the voice filter, Natural / Cockpit / Harsh) uses choice cells, the current
 option marked as [Choice](#choice-segmented-and-filter-options) says; a setting that is on or off
-is a [Toggle](#toggle). Group description below in Label, Prose Grey. Section headings in the Section role with a Seam rule.
+is a [Toggle](#toggle). Words about a row go under it, from the cell's left edge, in Label, Prose Grey. Section headings in the Section role with a Seam rule.
 *Why:* this is the game's Options screen: grey labels, filled cells. Its orange values would leave
 nothing to say which word is the one to press.
 
 A status the commander changes with its one action is a changeable value, so it sits in a
-cell with that action: "Setup: Done · RUN AGAIN", "Voice: Listening while Elite runs ·
-PAUSE". A status with no action is a fact and sits outside a cell ("Speech models:
+cell with that action: "Calibration: Ignores clips quieter than -45 dBFS · RUN AGAIN",
+"Controllers: 2 · CHECK AGAIN". A status with no action is a fact and sits outside a cell ("Speech models:
 Installed"). *Why:* the cell still means "you can change this here"; the action word says
 how.
+
+A page of them is `Rows.svelte` in a Form: a `<dt>` for each label and a `<dd>` whose class says
+what the value is. Everything is set in its own row; no row opens another page to change its value.
+A row that takes a button press becomes a binding cell while it listens, then shows the press with
+SAVE, PRESS AGAIN and CANCEL; Escape cancels. A change that took says so in a [toast](#toasts); one
+that was refused leaves the control at the saved value, with the reason under that row
+(`rowErrors.svelte.ts`) until the next try. Where rows share the same two controls (each callout's
+switch and cooldown), the controls make columns with a Label Grey name over each, on the same
+200 px label. *Why:* a line at the end of a long page said "Saved" where nobody was looking.
 
 ### Input
 
@@ -1420,11 +1430,12 @@ Voice ready"), Options Grey while Elite runs, Label Grey while it starts, Orange
 isn't running; then where the commander is, the station with its type's icon and its system, or the
 system alone with the place mark. On the right the current ship's name in Options Grey and its type in
 Label Grey, then "Jump" with its unladen maximum, "Fuel" (main tank | capacity) and "Cargo" (tonnes
-aboard | capacity), their names in Label Grey and figures in Prose Grey, and FINISH SETUP while setup is
-unfinished, its Tip saying what is left. Fuel and cargo show only while Elite runs; a failed read drops
+aboard | capacity), their names in Label Grey and figures in Prose Grey, and at the right end, while
+voice is missing something, an orange "!" and the first thing missing ("Setup: push-to-talk not set"),
+with "+1" for the rest, which its Tip names. Pressing it opens Settings, where it doesn't show. Fuel and cargo show only while Elite runs; a failed read drops
 them silently, since the next read on the 2 s tick is the recovery. In a narrow window the facts another
 page shows go first: the system's and the ship type's words below 76 rem, the jump range below 58,
-the place below 44. *Why:* the place, the ship and the app's health belong to no one page, and here
+the place below 44; then the ship's name and the setup line are cut with an ellipsis. *Why:* the place, the ship and the app's health belong to no one page, and here
 they are in one spot whatever page is open.
 
 ### Find or plot
@@ -1647,7 +1658,7 @@ Each place we depart from Elite's UI, what we do instead, and why.
 - **Do** keep the route chip in the top bar on every page and a copy icon beside every system name.
 - **Do** dim the page behind anything that takes over from it.
 - **Do** keep the patterns that work: the Settings row, the Controls "About this setting" column, ship
-  cartoons, onboarding's step list and primary button, plain-word status and errors.
+  cartoons, plain-word status and errors.
 
 ### Don't:
 

@@ -196,7 +196,7 @@ describe("the route in the frame", () => {
   /** The chip's own button, which opens and closes the drawer. */
   const chip = () => within(screen.getByRole("group", { name: "Route" })).getByRole("button", { name: /^(Show|Close) the route$/ });
 
-  it("is a chip in the top bar on every page, with the drawer closed, and gone in onboarding", async () => {
+  it("is a chip in the top bar on every page, with the drawer closed", async () => {
     startPreview("/?core=ready&route=exact");
     for (const page of ["settings", "materials", "places", "places/services"]) {
       location.hash = `#/${page}`;
@@ -205,10 +205,6 @@ describe("the route in the frame", () => {
       expect(drawer(), page).toBeNull();
       cleanup();
     }
-    location.hash = "#/setup";
-    render(App);
-    await screen.findByRole("heading", { level: 1 });
-    expect(screen.queryByRole("group", { name: "Route" })).toBeNull();
   });
 
   it("opens the drawer over the dimmed page, and closes it on Escape, the chip, × and a press outside", async () => {
@@ -853,13 +849,13 @@ describe("the frame in the smallest windows", () => {
     [800, 500, "places/sell-cargo"],
     [875, 971, "places/sell-cargo"],
     [1100, 700, "engineering"],
-  ])("keeps every control of the frame whole in a %i x %i window, at every Text size, with Finish setup", async (width, height, route) => {
-    answer("status", async () => ({ ...(await previewAnswer("status")), setup_needed: ["push-to-talk not set"] }));
+  ])("keeps every control of the frame whole in a %i x %i window, at every Text size, with the setup cue", async (width, height, route) => {
+    answer("status", async () => ({ ...(await previewAnswer("status")), setup_needed: ["push-to-talk not set", "speech models not downloaded"] }));
     startPreview("/?core=ready&route=exact");
     location.hash = `#/${route}`;
     await page.viewport(width, height);
     render(App);
-    await screen.findByRole("button", { name: "Finish setup" });
+    await screen.findByRole("button", { name: /^Setup:/ });
     await idle();
     await document.fonts.ready;
     for (const step of STEPS) {

@@ -19,8 +19,7 @@ describe("Settings → Prospector callouts", () => {
     expect(saved.ores.find((o: { ore: string }) => o.ore === "platinum").threshold).toBeNull();
     const painite = screen.getByLabelText("Painite threshold, percent") as HTMLInputElement;
     await fireEvent.change(painite, { target: { value: "150" } });
-    const refused = await screen.findByText(/enter a percentage from 0 to 100/);
-    expect(refused.getAttribute("aria-live"), "the error is announced").toBe("polite");
+    expect((await screen.findByRole("alert")).textContent).toMatch(/percentage from 0 to 100/);
     expect(painite.value, "the box shows the saved value, not the refused text").toBe("25");
     await fireEvent.click(screen.getByRole("button", { name: "Reset to 20%" }));
     saved = await previewAnswer("prospector_thresholds");

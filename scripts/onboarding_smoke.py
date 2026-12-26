@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Onboarding smoke test (Windows runner): a fresh per-user install, the onboarding wizard
-driven in the real app window, then a verified "gear down" against the mock game, with the
+"""Onboarding smoke test (Windows runner): a fresh per-user install, set up in Settings
+in the real app window, then a verified "gear down" against the mock game, with the
 time each part took.
 
     python scripts/onboarding_smoke.py --setup dist-release/astromech_x.y.z_x64-setup.exe \
@@ -13,9 +13,10 @@ What it does, in the order a new player would:
    which starts the window, `shell\astromech-window.exe`, Electron) is started from the install
    folder, with Chromium's remote debugging on (`--webview-debug-port`, which the core passes
    to the window's shell) so the page can be driven over the Chrome DevTools Protocol.
-3. The wizard: Find Elite must show both folders found; push-to-talk and the kill switch are
-   bound by pressing keys (SendInput; the window's press listener sees them) and saved;
-   the mic and calibration steps are skipped (the runner has no mic); Finish.
+3. The window opens on Now, and the status bar's cue, which must name push-to-talk, opens Settings.
+   There both of Elite's folders must be found, and push-to-talk and the kill switch are bound in
+   their rows by pressing keys (SendInput; the window's press listener sees them) and saved. The
+   microphone rows are left alone (the runner has no mic).
 4. The mock game starts as EliteDangerous64.exe (so the core's game watcher starts a session)
    and writes Status.json and a journal into the default journal folder.
 5. "gear down" is typed into the voice tester page and run live (the runner can't speak, and
@@ -70,7 +71,7 @@ BROKEN = ("not allowed", "unknown command", "internal error", "the core is not r
           "the core refused", "the core didn't answer", "before the core answered", "not opened by astromech")
 CDP_PORT = 9223
 ELITE_TITLE = "Elite - Dangerous (CLIENT)"
-# Set-1 scan codes: the binds press Key_L for the gear; the wizard binds F7 and F8.
+# Set-1 scan codes: the binds press Key_L for the gear; push-to-talk and the kill switch are bound to F7 and F8.
 SCAN_L, SCAN_F7, SCAN_F8 = 0x26, 0x41, 0x42
 # Longer than controls.rearm_hold_ms's default (1000 ms, crates/astromech-core/src/config.rs).
 REARM_HOLD_S = 1.2
@@ -373,41 +374,35 @@ def cleanup(inst: Path, procs: list) -> None:
 def drive(a, run: Run, inst: Path, journal: Path, procs: list) -> None:
     procs.append(subprocess.Popen([str(inst / APP), "--webview-debug-port", str(CDP_PORT)]))
     page = Page(CDP_PORT, 60)
-    page.wait(page.has("Find Elite"), "the onboarding wizard", 60)
-    run.step("app window open on the wizard")
+    # 1. It opens on Now, and the status bar names the first thing missing; that opens Settings.
+    cue = "document.querySelector('footer button[aria-label^=\"Setup:\"]')"
+    left = page.wait(f"{cue} && {cue}.innerText", "the status bar's setup cue", 60)
+    if "push-to-talk" not in left:
+        raise RuntimeError(f"the setup cue doesn't name push-to-talk first: {left!r}")
+    run.step("app window open on Now, with the setup cue")
+    page.eval(f"{cue}.click()")
 
-    # 1. Find Elite.
-    page.wait("[...document.querySelectorAll('.setup-step dd')].filter(d => d.innerText.includes('Found') && "
-              "!d.innerText.includes('Not found')).length >= 2", "both of Elite's folders found")
-    page.click("Next", "Next")
-    # 2. Controllers.
-    page.wait(page.has("Controllers"), "the controllers step")
-    page.click("Next", "Next")
-    # 3. Push-to-talk and kill switch, by pressing the keys.
-    page.wait(page.has("Push-to-talk"), "the buttons step")
-    for i, (scan, which) in enumerate(((SCAN_F7, "ptt"), (SCAN_F8, "kill_switch"))):
-        page.wait(f"(() => {{ const b = document.querySelectorAll('.setup-step dd button')[{i}]; "
-                  "if (!b) return false; b.click(); return true; })()", f"the {which} Set button")
-        page.wait("!!document.querySelector('.press')", "the press prompt")
+    # 2. Settings: Elite's folders are found where the game puts them.
+    page.wait("['bindings_dir', 'journal_dir'].every(id => { const i = document.getElementById(id); "
+              "const row = i && i.value && i.closest('dd').innerText; "
+              "return row && row.includes('Found') && !row.includes('Not found'); })", "both of Elite's folders found")
+    run.step("Settings open from the cue, both of Elite's folders found")
+
+    # 3. Push-to-talk and kill switch, in their own rows, by pressing the keys.
+    for scan, which, name in ((SCAN_F7, "ptt", "push-to-talk"), (SCAN_F8, "kill_switch", "kill switch")):
+        page.wait(f"(() => {{ const b = document.querySelector('button[aria-label=\"Set {name}\"]'); "
+                  "if (!b) return false; b.click(); return true; })()", f"the {name}'s Set button")
+        page.wait("!!document.querySelector('.slot')", "the press prompt")
         end = time.time() + 10
-        while time.time() < end and not page.eval("!!document.querySelector('.press.got')"):
+        while time.time() < end and not page.eval("!!document.querySelector('.slot.got')"):
             tap(scan)
             time.sleep(0.5)
-        page.click("Save", f"Save ({which})")
-        wait_core(lambda s, w=which: bool(s.get(w)), f"{which} saved in the config", 10)
-    run.step("push-to-talk and kill switch bound by pressing keys")
-    page.click("Next", "Next")
-    # 4-5. Microphone and calibration: no mic on the runner.
-    page.wait(page.has("Microphone"), "the mic step")
-    page.click("Next", "Next")
-    page.wait(page.has("Calibration"), "the calibration step")
-    page.click("Next", "Next")
-    # 6. Health check, then Finish.
-    page.wait(page.has("Health check"), "the health step")
-    page.click("Finish", "Finish")
-    st = wait_core(lambda s: s.get("onboarded") is True, "onboarding marked done", 10)
-    run.step("wizard finished")
-    run.notes.append(f"after onboarding: ptt {st.get('ptt')}, kill switch {st.get('kill_switch')}, "
+        page.click("Save", f"Save ({name})")
+        wait_core(lambda s, w=which: bool(s.get(w)), f"the {name} saved in the config", 10)
+        page.wait(f"!!document.querySelector('button[aria-label=\"Change {name}\"]')", f"the {name} shown as set")
+    run.step("push-to-talk and kill switch bound in Settings by pressing keys")
+    st = core_call("status")
+    run.notes.append(f"after setting up: ptt {st.get('ptt')}, kill switch {st.get('kill_switch')}, "
                      f"still to set up: {st.get('setup_needed')}")
 
     # The game starts.

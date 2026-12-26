@@ -3,7 +3,7 @@
  * core's control API answers on a PC in one of three states, picked with `?core=<scenario>`.
  * - `empty`: Elite never ran here, no sticks, no microphone, nothing set up;
  * - `new`: a fresh install on a PC with Elite, two sticks and two microphones;
- * - `ready`: the same PC after onboarding.
+ * - `ready`: the same PC once it is set up.
  * Commands mutate the in-memory state the way the core would. Synthetic data only.
  *
  * Any scenario (or none) can also be made slow or broken, to see a page's loading and error states:
@@ -89,6 +89,10 @@ interface State {
   scenario: Scenario;
   elite: boolean;
   bindingsDir: string;
+  journalDir: string;
+  autostart: boolean;
+  /** Voice was paused (`pause_voice`). */
+  paused: boolean;
   mics: string[];
   ptt: string | null;
   kill: string | null;
@@ -231,6 +235,9 @@ function fresh(scenario: Scenario): State {
     scenario,
     elite: hw,
     bindingsDir: BINDINGS,
+    journalDir: JOURNALS,
+    autostart: true,
+    paused: false,
     mics: hw ? MICS : [],
     ptt: done ? "231D3201 Joy_4" : null,
     kill: done ? "Keyboard Key_ScrollLock" : null,
@@ -567,9 +574,9 @@ function status(st: State): Done<CoreStatus> {
     active: false,
     starting: false,
     voice: "voice not loaded",
-    voice_paused: false,
+    voice_paused: st.paused,
     killed: false,
-    autostart: true,
+    autostart: st.autostart,
     crash_pending: false,
     status_line: eliteRunning() ? "Elite running" : "Waiting for Elite",
     app_dir: APP_DIR,
@@ -638,10 +645,22 @@ export const coreHandlers: CoreHandlers = {
   ack_crash: ok,
   check_update: ok,
   install_update: ok,
-  autostart_on: ok,
-  autostart_off: ok,
-  pause_voice: ok,
-  resume_voice: ok,
+  autostart_on: (st) => {
+    st.autostart = true;
+    return { ok: true };
+  },
+  autostart_off: (st) => {
+    st.autostart = false;
+    return { ok: true };
+  },
+  pause_voice: (st) => {
+    st.paused = true;
+    return { ok: true };
+  },
+  resume_voice: (st) => {
+    st.paused = false;
+    return { ok: true };
+  },
   kill_switch: ok,
   open_config: ok,
   // The core answers with how many materials the merged list has; the preview keeps one ship's.
@@ -655,7 +674,7 @@ export const coreHandlers: CoreHandlers = {
     found: {
       bindings_dir: st.bindingsDir,
       bindings_found: st.elite,
-      journal_dir: JOURNALS,
+      journal_dir: st.journalDir,
       journal_found: st.elite,
       install: st.elite ? "D:\\SteamLibrary\\steamapps\\common\\Elite Dangerous\\Products\\elite-dangerous-odyssey-64" : null,
       install_source: st.elite ? "Steam" : null,
@@ -663,11 +682,10 @@ export const coreHandlers: CoreHandlers = {
     },
   }),
   set_folders: (st, args) => {
-    if (args.bindings_dir) {
-      st.bindingsDir = args.bindings_dir;
-      // The preview pretends the folder the user typed exists.
-      st.elite = true;
-    }
+    // An empty one goes back to the usual place. The preview pretends a folder the user typed exists.
+    if (args.bindings_dir != null) st.bindingsDir = args.bindings_dir || BINDINGS;
+    if (args.journal_dir != null) st.journalDir = args.journal_dir || JOURNALS;
+    if (args.bindings_dir || args.journal_dir) st.elite = true;
     return applies();
   },
   set_ptt: (st, args) => {

@@ -45,10 +45,10 @@ export function dayLabel(date: string, now = new Date()): string {
   return t.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(t.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
 }
 
-/** "Today, 4:30 PM", "Oct 16, 4:30 PM", from a journal timestamp. */
-export function when(ts: string, now = new Date()): string {
+/** "Today, 4:30 PM", "Oct 16, 4:30 PM", from a journal timestamp or a time of our own. */
+export function when(ts: string | Date, now = new Date()): string {
   const t = new Date(ts);
-  return Number.isNaN(t.getTime()) ? ts : `${dayLabel(localDate(t), now)}, ${TIME.format(t)}`;
+  return Number.isNaN(t.getTime()) ? String(ts) : `${dayLabel(localDate(t), now)}, ${TIME.format(t)}`;
 }
 
 /** "Oct 16, 4:30 PM to 6:05 PM": a stretch of time, the second day named only when it is another. */
