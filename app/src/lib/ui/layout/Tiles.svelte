@@ -35,7 +35,7 @@
   .fixed.beside { width: fit-content; max-width: 100%; }
   .fixed.heads { grid-template-columns: max-content repeat(var(--n), minmax(10rem, 15rem)); }
   /* The page widths (its side margins included) that four and five 160 px tiles need beside their heads. */
-  @container win (max-width: 53rem) {
+  @container win (max-width: 52.25rem) {
     .fixed.heads { width: auto; grid-template-columns: repeat(var(--n), minmax(0, 15rem)); }
     .heads > :global(.corner) { display: none; }
     .heads > :global(.rowhead) { grid-column: 1 / -1; min-height: 0; padding: var(--sp-2) 0 0; }
