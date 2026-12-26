@@ -141,6 +141,23 @@ fn a_later_offline_query_returns_the_station() {
 }
 
 #[test]
+fn a_station_seen_before_the_catalog_changed_shows_todays_names() {
+    let dir = game_dir();
+    let path = dir.path().join(DB_FILE);
+    let mut book = OutfittingBook::open(&path).unwrap();
+    book.record(&fresh_outfitting(dir.path())[0]).unwrap();
+    // As an older version kept them, without the mount.
+    astromech_store::rusqlite::Connection::open(&path)
+        .unwrap()
+        .execute("UPDATE station_modules SET name = replace(name, ' (fixed)', '')", [])
+        .unwrap();
+    let found = book.find("pulse laser", 10).unwrap();
+    assert_eq!(found[0].name, "1F Pulse Laser (fixed)");
+    let listed = book.station(128000001).unwrap().unwrap().items;
+    assert!(listed.iter().any(|i| i.name == found[0].name));
+}
+
+#[test]
 fn each_visit_is_kept_and_the_newest_list_answers() {
     let dir = game_dir();
     let mut book = OutfittingBook::in_memory().unwrap();

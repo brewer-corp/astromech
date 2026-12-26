@@ -1,16 +1,16 @@
-// A ship's named loadouts: made, engineered and swapped in place, their stats, and the shopping list
-// the core's arrival callouts listen for. The stats come from the fixture the real core dumps in the
-// world worlds/preview/krait (preview/fixtures/ships.json): the synthetic Krait MkII combat build and
-// its stats for each plan. The expected numbers are what Coriolis shows for those builds, the same
-// values crates/astromech-ship/tests/coriolis.rs checks (krait_mkii_combat and plan_*); a change is
-// the planned value minus the current one, both as shown.
+// A ship's named loadouts: made, engineered and swapped in place, and their stats. The stats come
+// from the fixture the real core dumps in the world worlds/preview/krait (preview/fixtures/
+// ships.json): the synthetic Krait MkII combat build and its stats for each plan. The expected
+// numbers are what Coriolis shows for those builds, the same values
+// crates/astromech-ship/tests/coriolis.rs checks (krait_mkii_combat and plan_*); a change is the
+// planned value minus the current one, both as shown.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import ships from "../../preview/fixtures/ships.json";
 import sample from "../../preview/fixtures/engineering.json";
 import { DEFAULT_ROLLS, samePlan, shipBuilds, saveShipBuilds, type Build, type Compared, type Fleet, type Plan, type PlanResult, type SwapStatus } from "../../lib/engineering";
 import { swapFromStored } from "../../lib/moduleCatalog";
-import { answer, idle, previewAnswer, watch } from "../../test/transport";
+import { answer, idle, previewAnswer } from "../../test/transport";
 import View from "./View.svelte";
 
 const krait = ships.fleet.ships[0]!.id;
@@ -283,71 +283,5 @@ describe("a slot's workshop", () => {
   it("shows the grade the core raises a target to", async () => {
     await open(7, { swaps: [{ slot: "Slot01_Size6", item: "int_cargorack_size6_class1" }], targets: [{ slot: "Slot01_Size6", blueprint: "CargoRack_IncreasedCapacity", grade: 2, experimental: null }] });
     expect(within(screen.getByRole("button", { name: /^Optional 1 / })).getByRole("img", { name: "Grade 0 of 5, grade 5 planned" })).toBeTruthy();
-  });
-});
-
-describe("the core's shopping list", () => {
-  /** The lists sent, as their materials' ids. */
-  const lists = (set: ReturnType<typeof watch>) => set.mock.calls.map(([a]) => (JSON.parse(a as string) as { materials: { id: string }[] }).materials.map((m) => m.id));
-  const [first, second] = sample.plan.farm.map((f) => f.id);
-
-  it("follows the active loadout and never a draft", async () => {
-    const set = watch("shopping_set");
-    await open(7, {}, "two", [{ id: "two", name: "Two", ...blank, targets: [dirty(5)] }]);
-    expect(lists(set).at(-1)).toEqual([first]);
-    set.mockClear();
-    const shop = await workshop("Thrusters");
-    await press("Dirty, grade 4", shop);
-    await idle();
-    expect(set).not.toHaveBeenCalled();
-  });
-
-  it("changes with the active loadout's targets, and empties with the last of them", async () => {
-    const set = watch("shopping_set");
-    const fsd = { slot: "FrameShiftDrive", blueprint: "FSD_LongRange", grade: 5, experimental: null };
-    await open(7, { targets: [dirty(4), fsd] }, "one");
-    expect(lists(set).at(-1)).toEqual([first, second]);
-    await press("Reset slot", await workshop("Frame shift drive"));
-    await idle();
-    expect(lists(set).at(-1)).toEqual([first]);
-    await press("Reset slot", await workshop("Thrusters"));
-    await idle();
-    expect(lists(set).at(-1)).toEqual([]);
-  });
-
-  it("empties when the active loadout is deactivated or deleted, and fills for the one made active", async () => {
-    const set = watch("shopping_set");
-    await open(7, { targets: [dirty(4)] }, "one");
-    await press("Set as active");
-    await idle();
-    expect(lists(set).at(-1)).toEqual([]);
-    await press("Set as active");
-    await idle();
-    expect(lists(set).at(-1)).toEqual([first]);
-    await press("Loadout options");
-    await fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
-    await idle();
-    expect(lists(set).at(-1)).toEqual([]);
-  });
-
-  it("a cost that arrives after the loadout was deactivated or replaced doesn't bring its list back", async () => {
-    const set = watch("shopping_set");
-    await open(7, { targets: [dirty(4)] }, "one", [{ id: "two", name: "Two", ...blank, targets: [dirty(5), { ...dirty(5), slot: "FrameShiftDrive", blueprint: "FSD_LongRange" }] }]);
-    set.mockClear();
-    // Every cost from here on waits until the test lets it go, newest first.
-    const waiting: (() => void)[] = [];
-    answer("engineering_plan", ({ plan }: { plan: Plan }) => new Promise<PlanResult>((done) => waiting.push(() => done(costOf(plan)))));
-    const shop = await workshop("Thrusters");
-    await press("Dirty, grade 5", shop); // an edit, its cost still out
-    await press("Set as active"); // off
-    await press("Two");
-    await screen.findByRole("button", { name: "Two", pressed: true });
-    await press("Set as active"); // the other one, its cost out too
-    await screen.findByRole("button", { name: "Set as active", pressed: true });
-    await press("Set as active"); // and off again
-    await waitFor(() => expect(waiting.length).toBeGreaterThanOrEqual(3));
-    for (const go of waiting.reverse()) go();
-    await idle();
-    expect(lists(set).every((l) => l.length === 0)).toBe(true);
   });
 });

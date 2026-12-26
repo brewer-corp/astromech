@@ -151,6 +151,25 @@ fn fixtures() -> BTreeMap<&'static str, Vec<Part>> {
             Part { key: "/trip", from: core("engineering", None, "engineering_trip", json!({"plan": "$/plan_input"})) },
         ],
     );
+    // Active loadouts on two ships at once, for the quests: one with a swap in each state, a job no
+    // unlocked engineer does, and a material and a trade donor the other ship also wants; then a
+    // loadout with nothing left to do.
+    t.insert(
+        "quests.json",
+        vec![
+            Part { key: "/loadouts", from: From::Input("the two ships' active loadouts") },
+            Part {
+                key: "/combined",
+                from: core("engineering", None, "engineering_plans", json!({"plans": "$/loadouts"})),
+            },
+            Part { key: "/trip", from: core("engineering", None, "engineering_trip", json!({"plan": "$/loadouts/0"})) },
+            Part { key: "/finished_loadouts", from: From::Input("a loadout the ship already flies") },
+            Part {
+                key: "/finished",
+                from: core("engineering", None, "engineering_plans", json!({"plans": "$/finished_loadouts"})),
+            },
+        ],
+    );
     // The Ships page: the synthetic combat Krait (its own world) and its stats for each sample
     // plan; the card stats for it and for the engineering world's ships.
     let mut ships = vec![

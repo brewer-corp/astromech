@@ -4,13 +4,19 @@
   // links into them with the site kind or faction state filled in (decision astromech-g8d5, item 5).
   // On foot is a kind beside them: the ShipLocker and Backpack by the game's categories, with
   // what a bartender gives (moved whole from the On foot page, astromech-5a01).
+  // What the active loadouts need is marked on the grids themselves (lib/activeQuests.svelte.ts): a
+  // tile still short is in Plan with the count to hold, each kind says how many are short, and the
+  // drawer says how to get the rest. There is no separate list of it.
   import { pollFailure } from "../../lib/ui/errors";
   import Choice from "../../lib/ui/Choice.svelte";
   import { hashParam, pageHash } from "../../lib/hashstate";
   import Stale from "../../lib/ui/Stale.svelte";
   import { loadMaterials, type Cell, type Inventory } from "../../lib/materials";
   import { when } from "../../lib/logbook";
-  import { factionRoute, siteRoute } from "../../lib/places";
+  import { factionRoute, siteRoute, traderRoute } from "../../lib/places";
+  import { useQuests } from "../../lib/activeQuests.svelte";
+  import type { Trade } from "../../lib/engineering";
+  import { overCap, traderOf, usedBy, wantedMaterials, type Wanted } from "../../lib/quests";
   import { SITE_KINDS } from "../../lib/sites";
   import ExtLinks from "../../lib/ui/ExtLinks.svelte";
   import SystemChip from "../../lib/ui/SystemChip.svelte";
@@ -41,9 +47,25 @@
   };
   let selId = $state<string | null>(readSel());
   let wantKind = $state(hashParam("kind"));
+  /** Only what the active loadouts need. */
+  let neededOnly = $state(hashParam("needed") !== null);
+
+  const { quests, own } = useQuests();
+  if (own) $effect(() => quests.start());
+  const wanted = $derived(wantedMaterials(quests.combined));
+  /** What the active loadouts want of a material while there is less of it than that. */
+  const shortOf = (c: Pick<Cell, "id" | "count">): Wanted | null => {
+    const w = wanted.get(c.id);
+    return w && c.count < w.until ? w : null;
+  };
+  const cellsOf = (kd: Inventory["kinds"][number]) => kd.groups.flatMap((g) => g.cells);
+  const filtered = $derived(neededOnly && wanted.size > 0);
 
   const kinds = $derived([
-    ...(inv?.kinds.map((k) => ({ value: k.id, label: k.title })) ?? []),
+    ...(inv?.kinds.map((k) => {
+      const n = cellsOf(k).filter(shortOf).length;
+      return { value: k.id, label: n ? `${k.title} ${n}` : k.title, ...(n && { ariaLabel: `${k.title}, ${n} short`, tip: `${n} ${n === 1 ? "material" : "materials"} still short for the active loadouts` }) };
+    }) ?? []),
     ...(inv && inv.other.length ? [{ value: "other", label: "Other" }] : []),
     { value: "onfoot", label: "On foot" },
   ]);
@@ -55,8 +77,12 @@
     if (inv.other.some((c) => c.id === id)) return "other";
     return inv.kinds.find((kd) => kd.groups.some((g) => g.cells.some((c) => c.id === id)))?.id;
   });
-  const kindId = $derived(selKind ?? (kinds.some((k) => k.value === wantKind) || wantKind === "onfoot" ? wantKind! : "raw"));
+  // With only the needed ones shown, the first kind that has any: the loadout may need none of Raw.
+  const firstKind = $derived((filtered && inv?.kinds.find((k) => cellsOf(k).some((c) => wanted.has(c.id)))?.id) || "raw");
+  const kindId = $derived(selKind ?? (kinds.some((k) => k.value === wantKind) || wantKind === "onfoot" ? wantKind! : firstKind));
   const kind = $derived(inv?.kinds.find((k) => k.id === kindId) ?? inv?.kinds[0]);
+  /** The rows shown. */
+  const groups = $derived(kind?.groups.filter((g) => !filtered || g.cells.some((c) => wanted.has(c.id))) ?? []);
   const sel = $derived(
     kindId === "onfoot"
       ? undefined
@@ -69,6 +95,7 @@
     const onHash = () => {
       selId = readSel();
       wantKind = hashParam("kind");
+      neededOnly = hashParam("needed") !== null;
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
@@ -131,10 +158,14 @@
   }
 
   const pickFoot = (id: string) => (location.hash = `#/materials/${FOOT}${encodeURIComponent(id)}`);
+  const needed = $derived(neededOnly ? "1" : null);
   function pick(id: string) {
-    location.hash = `#/materials/${encodeURIComponent(id)}`;
+    location.hash = pageHash(`materials/${encodeURIComponent(id)}`, { needed });
   }
-  const chooseKind = (k: string) => (location.hash = pageHash("materials", { kind: k === "raw" ? null : k }));
+  /** The kind for the address: Raw goes without saying, except where the page would open on another. */
+  const kindParam = (k: string, only: boolean) => (k === "raw" && !only ? null : k);
+  const chooseKind = (k: string) => (location.hash = pageHash("materials", { kind: kindParam(k, neededOnly), needed }));
+  const showNeeded = (on: boolean) => (location.hash = pageHash(selId ? `materials/${encodeURIComponent(selId)}` : "materials", { kind: selId ? null : kindParam(kindId, on), needed: on ? "1" : null }));
   /** Closing the drawer stays on the kind. */
   const close = () => chooseKind(kindId);
 
@@ -142,7 +173,11 @@
    * states it once ("Grade 1 · max 300", DESIGN.md Material tile). */
   const caps = $derived(new Map(kind?.groups.flatMap((g) => g.cells).map((c) => [c.grade, c.capacity]) ?? []));
   /** What a screen reader says for a tile: its name first, then how many of how many. */
-  const said = (c: Cell) => `${c.name}, ${c.count} of ${c.capacity}`;
+  const said = (c: Cell) => {
+    const w = shortOf(c);
+    return `${c.name}, ${c.count} of ${c.capacity}${w ? `, ${w.until} needed` : ""}${w && overCap(w) ? ", more than fits at once" : ""}`;
+  };
+  const gained = (ts: Trade[]) => ts.reduce((n, t) => n + t.get, 0);
 </script>
 
 <!-- DESIGN.md Board with its drawer: the grid of grades and categories, and the selected material. -->
@@ -158,6 +193,13 @@
             value={heldOnly ? "held" : "all"}
             options={[{ value: "all", label: "All items" }, { value: "held", label: "Held only" }]}
             onchange={(v) => (heldOnly = v === "held")}
+          />
+        {:else if wanted.size && kindId !== "other"}
+          <Choice
+            label="Which materials"
+            value={neededOnly ? "needed" : "all"}
+            options={[{ value: "all", label: "All materials" }, { value: "needed", label: "Needed by loadouts" }]}
+            onchange={(v) => showNeeded(v === "needed")}
           />
         {/if}
         <p class="type-label">
@@ -179,6 +221,7 @@
         </p>
       </div>
       <Stale error={onFoot ? (foot ? footFailed : null) : inv ? failed : null} />
+      {#if !onFoot}<Stale error={quests.failed ?? quests.stale} />{/if}
       {#if kindId === "manufactured" && inv?.here}
         <p class="type-label here">
           <SystemChip name={inv.here.system} />{inv.here.line.startsWith(inv.here.system) ? inv.here.line.slice(inv.here.system.length) : ` · ${inv.here.line}`} <ExtLinks system={inv.here.system} />
@@ -220,21 +263,35 @@
           {/each}
         </Tiles>
       {:else if kind}
+        {#if groups.length}
         <Tiles cols={kind.grades.length} heads label={kind.title}>
           <div class="corner"></div>
           {#each kind.grades as g (g)}
             <div class="gh type-label">Grade {g}{#if caps.has(g)}{` · max ${caps.get(g)}`}{/if}</div>
           {/each}
-          {#each kind.groups as g (g.name)}
+          {#each groups as g (g.name)}
             <div class="rowhead type-label">{g.name}</div>
             {#each g.cells as c (c.id)}
-              <button class="cell" class:sel={selId === c.id} class:empty={c.count === 0} style:--track={track(c)} aria-label={said(c)} onclick={() => pick(c.id)}>
-                <span class="type-value-xl q">{c.count}</span>
-                <span class="type-label n">{c.name}</span>
-              </button>
+              {@const w = shortOf(c)}
+              {#if filtered && !wanted.has(c.id)}
+                <span class="gone"></span>
+              {:else}
+                <button class="cell" class:sel={selId === c.id} class:empty={c.count === 0} class:short={w} style:--track={track(c)} aria-label={said(c)} onclick={() => pick(c.id)}>
+                  <span><span class="type-value-xl q">{c.count}</span>{#if w}<span class="type-value-l planned until">/ {w.until}</span>{:else if wanted.has(c.id)}<span class="type-label until">/ {wanted.get(c.id)!.until}</span>{/if}</span>
+                  <span class="type-label n">{c.name}</span>
+                  {#if w && overCap(w)}
+                    <span class="type-meta mark over" {@attach tip(w.line?.over_cap ? "The loadouts need more than you can store at once: engineer in batches" : `More than the ${c.capacity} cap with what you hold: collect and trade in batches`)}><b>!</b> over cap</span>
+                  {:else if w?.ready.length}
+                    <span class="type-meta mark planned" {@attach tip(`Trade for ${gained(w.ready)} with what you hold`)}>+{gained(w.ready)} trade</span>
+                  {/if}
+                </button>
+              {/if}
             {/each}
           {/each}
         </Tiles>
+        {:else}
+          <p class="type-label">The active loadouts need no {kind.title.toLowerCase()} materials.</p>
+        {/if}
         {#if kindId === "manufactured" && inv?.farm && inv.farm.length}
           <ul class="farm">
             {#each inv.farm as f (f.id)}
@@ -274,17 +331,47 @@
     {:else if sel}
       <h3 class="type-title">{sel.name}</h3>
       <p class="type-label">{sel.kind === "raw" ? "Raw" : sel.kind === "encoded" ? "Encoded" : "Manufactured"} · grade {sel.grade} · {sel.group} · {sel.rarity}</p>
+      {@const w = wanted.get(sel.id)}
       <p class="qty"><span class="type-value-xl main">{sel.count}</span><span class="type-unit">of {sel.capacity} held</span></p>
-      {#if sel.sources?.length}
-        {#each sel.sources as s, i (i)}
+      {#if w}{@render need(sel, w)}{/if}
+      {@const sources = sel.sources?.length ? sel.sources : (w?.farm?.sources ?? [])}
+      {#if sources.length}
+        {#each sources as s, i (i)}
           <p>{s.summary}</p>
           <p class="type-label">{s.hint}</p>
         {/each}
       {/if}
       <p class="type-label">{sel.trader ? "Shown on the matching material trader." : "Not traded at material traders."}</p>
-      {@const lookup = sel.sources?.find((s) => s.query)?.query}
+      {@const lookup = sources.find((s) => s.query)?.query}
       {#if lookup}<p><a class="link" href="#/{factionRoute(lookup)}">Find the nearest systems</a></p>{/if}
     {/if}
+  </div>
+{/snippet}
+
+<!-- What the active loadouts want of the material, and how to come by it: DESIGN.md's drawer, planned
+     amounts in Plan. -->
+{#snippet need(c: Cell, w: Wanted)}
+  <div class="need">
+    <p><span class="type-value-l planned">{w.until}</span><span class="type-unit">{w.line ? "needed" : "to hold, for trades"}{c.count >= w.until ? ", all held" : ` · ${w.until - c.count} short`}</span></p>
+    {#if w.line?.over_cap}<p><b class="warn">!</b> The loadouts need more than you can store at once: engineer in batches.</p>{/if}
+    {#each w.ready as t, i (i)}
+      <p>Trade {t.give} {t.give_name} for {t.get}. <a class="link" href="#/{traderRoute(traderOf(t))}">{t.trader}</a></p>
+    {/each}
+    {#each w.later as t, i (i)}
+      {#if t.give_id !== c.id}<p>Collect {t.give} <a class="link" href="#/materials/{encodeURIComponent(t.give_id)}">{t.give_name}</a>, then trade for {t.get}.</p>{/if}
+    {/each}
+    {#if w.farm && (w.farm.then?.length || w.farm.collect !== w.until - c.count)}
+      <p>Collect <span class="planned">{w.farm.collect}</span>{w.farm.then?.length ? ", then trade:" : " more."}</p>
+      {#each w.farm.then ?? [] as t, i (i)}
+        <p class="planned">{t.give} → {t.get} {t.get_name}</p>
+      {/each}
+    {/if}
+    {#if w.farm?.over_cap}
+      <p><b class="warn">!</b> That is more than the {w.farm.capacity} cap with what you hold: do it in batches.</p>
+    {/if}
+    {#each usedBy(quests.combined, c.id) as u (u.ship)}
+      <p class="type-label"><a class="link" href="#/engineering/{u.ship}?build={encodeURIComponent(quests.active.find((a) => a.shipId === u.ship)?.build.id ?? "")}">{quests.shipName(u.ship)}</a>: {u.jobs.join(", ")}</p>
+    {/each}
   </div>
 {/snippet}
 
@@ -313,7 +400,13 @@
   .n { align-self: end; color: var(--prose); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mark { position: absolute; top: 0.625rem; right: var(--sp-3); }
   .cell:hover { background-color: var(--row-hover); }
-  .cell.empty :is(.n, .q, .mark) { color: var(--grey-dim); }
+  .cell.empty :is(.n, .q, .mark:not(.planned, .over)) { color: var(--grey-dim); }
+  /* DESIGN.md Material tile, wanted by a loadout: the Plan Border outline and the Plan Soft wash until
+     enough is held, at none held too. */
+  .cell.short { background-image: linear-gradient(90deg, var(--track)), linear-gradient(var(--plan-soft), var(--plan-soft)); background-size: 100% 2px, 100% 100%; background-position: bottom, center; background-repeat: no-repeat; outline-color: var(--plan-border); }
+  .cell.short.empty .n { color: var(--prose); }
+  .until { margin-left: var(--sp-1); }
+  .over, .warn { color: var(--accent); }
   /* The Seam outline must not hide the focus ring (review astromech-hdht). */
   .cell:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
   .cell.sel, .cell.sel:hover { background-color: var(--surface-hi); }
@@ -322,6 +415,8 @@
   .about h3 { margin: 0 0 var(--sp-1); }
   .about p { margin: 0 0 var(--sp-2); }
   .about .qty { margin: var(--sp-4) 0; }
+  .need { margin: 0 0 var(--sp-4); padding: var(--sp-3) 0; border-block: 1px solid var(--line); }
+  .need p:last-child { margin: 0; }
   .sites { margin: var(--sp-6) 0 0; }
   /* On foot: a section per ShipLocker category, then the game data's date. */
   .sec { margin: var(--sp-6) 0 var(--sp-3); }

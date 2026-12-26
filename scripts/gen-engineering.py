@@ -25,6 +25,8 @@ GROUP_NAMES = {"bh": "Armour", "mr": "Missile Rack"}
 # - Ram Tah does hatch breaker limpet controllers to G3, not G4.
 SAME_ENGINEERS_AS = {"cs": "ws"}
 MAX_GRADE = {("hb", "Ram Tah"): 3}
+# A weapon's mount, and how its journal symbol says it.
+MOUNTS = {"Fixed": "fixed", "Gimballed": "gimbal", "Turreted": "turret"}
 
 
 def key(s):
@@ -114,8 +116,20 @@ def main(cor, fdev):
         p = by_prefix.get(s.split("_size")[0])
         return next(iter(p)) if p and len(p) == 1 else None
 
+    def mount_of(r):
+        """The mount of a weapon. Pre-engineered rows leave it out, and the symbol has it; one thruster
+        has "mount" there."""
+        if r["mount"] in MOUNTS:
+            return r["mount"]
+        parts = r["symbol"].lower().split("_")
+        if r["symbol"].lower() not in weapons:
+            return None
+        return next((m for m, p in MOUNTS.items() if p in parts), None)
+
+    outfitting = rows("outfitting.csv")
+    weapons = {r["symbol"].lower() for r in outfitting if r["category"] == "hardpoint"}
     modules, group_votes = {}, collections.defaultdict(collections.Counter)
-    for r in rows("outfitting.csv"):
+    for r in outfitting:
         g = group_of(r["symbol"])
         if g is None or g not in mod_map:
             continue
@@ -124,8 +138,8 @@ def main(cor, fdev):
             entry["class"] = int(r["class"])
         if r["rating"]:
             entry["rating"] = r["rating"]
-        if r["mount"]:
-            entry["mount"] = r["mount"]
+        if mount := mount_of(r):
+            entry["mount"] = mount
         modules[r["symbol"].lower()] = entry
         group_votes[g][r["name"].strip()] += 1
 

@@ -51,8 +51,7 @@
     const id = /^engineering\/(-?\d+)/.exec(route)?.[1];
     return id ? Number(id) : (ships[0]?.id ?? null);
   });
-  /** A ship's page, on the view open now (its Loadout or its Plan). */
-  const shipRoute = (id: number) => `engineering/${id}${/^engineering\/-?\d+\/plan\b/.test(route) ? "/plan" : ""}`;
+  const shipRoute = (id: number) => `engineering/${id}`;
   const where = (s: Ship) => (s.current ? "Flying" : s.system ? (s.in_transit ? `To ${s.system}` : s.system) : s.in_transit ? "In transit" : "Stored");
 
   /** What an entry's page is for: its finder's or its manifest's line. */

@@ -4,9 +4,11 @@
   // two trees side by side (Tree.svelte), and the selected engineer's drawer (Panel.svelte).
   // Where the trees don't fit side by side, the suit tree goes below the ship tree.
   // While the box holds a search the answer replaces the trees (Search.svelte, astromech-7did),
-  // and clearing it brings them back. The search is kept in the link: #/unlocks?q=laser. The old
+  // and clearing it brings them back. Above the trees, the jobs of the active loadouts that no unlocked
+  // engineer can do, each with the engineers who could and what is left to unlock them. The search is kept in the link: #/unlocks?q=laser. The old
   // On foot link, #/unlocks?kind=suit, opens this page too.
   import { failure } from "../../lib/ui/errors";
+  import { useQuests } from "../../lib/activeQuests.svelte";
   import { loadEngineers } from "../../lib/engineering";
   import { engineerKey, lightYears, loadUnlocks, searchEngineers, treeSummary, type EngineerSearch, type UnlockTree } from "../../lib/unlocks";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -16,6 +18,7 @@
   import IconButton from "../../lib/ui/IconButton.svelte";
   import Input from "../../lib/ui/Input.svelte";
   import ListDetail from "../../lib/ui/layout/ListDetail.svelte";
+  import Stale from "../../lib/ui/Stale.svelte";
   import Panel from "./Panel.svelte";
   import Search from "./Search.svelte";
   import Tree from "./Tree.svelte";
@@ -66,6 +69,11 @@
     return here && at ? lightYears(here, at) : null;
   });
   const introduces = $derived(chosen ? (tree?.nodes.filter((n) => n.introduced_by.includes(chosen.name)).map((n) => n.name) ?? []) : []);
+
+  const { quests, own } = useQuests();
+  if (own) $effect(() => quests.start());
+  const blocked = $derived(quests.active.flatMap(({ shipId }) => (quests.trip(shipId)?.blocked ?? []).map((b) => ({ ship: shipId, ...b }))));
+  const nodeOf = (name: string) => tree?.nodes.find((n) => engineerKey(n.name) === engineerKey(name));
 
   /** The search box's words, kept in the link without adding a history entry per key. */
   function typed(v: string) {
@@ -145,6 +153,26 @@
     <div class="answer"><Failure text={err} onaction={load} /></div>
   {:else if tree}
     <ListDetail panel={chosen ? panel : null} {selected} onclose={() => (selected = null)}>
+      <Stale error={quests.failed ?? quests.stale ?? quests.engineersErr} />
+      {#if blocked.length}
+        <section class="framed blocked" aria-label="Needs an unlock">
+          <h2 class="section">Needs an unlock</h2>
+          {#each blocked as b (`${b.ship}/${b.job.slot}/${b.job.kind}`)}
+            <div class="job">
+              <p>{b.job.slot_name}: <span class="planned">{b.job.what}</span> <span class="type-label">{quests.shipName(b.ship)} · {b.reason}</span></p>
+              <ul>
+                {#each b.unlock as [name, progress] (name)}
+                  {@const n = nodeOf(name)}
+                  <li>
+                    {#if n}<button type="button" class="link" aria-pressed={selected === n.name} onclick={() => (selected = selected === n.name ? null : n.name)}>{name}</button>{:else}{name}{/if}
+                    <span class="type-label">{n?.left ?? progress}</span>
+                  </li>
+                {/each}
+              </ul>
+            </div>
+          {/each}
+        </section>
+      {/if}
       <Trees both={TWO_TREES}>
         <Tree title="Ship engineers" nodes={shipNodes} {selected} onselect={(n) => (selected = selected === n ? null : n)} />
         <Tree title="Suit engineers" nodes={suitNodes} {selected} onselect={(n) => (selected = selected === n ? null : n)} />
@@ -163,5 +191,13 @@
   .search { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-6); padding: var(--sp-6) 0 0; }
   /* DESIGN.md Input: a page's search box keeps its outline while it holds the search the page answers. */
   .search.held :global(.box .cell) { outline: 1px solid var(--accent); }
+  .blocked { display: flex; flex-direction: column; gap: var(--sp-4); box-sizing: border-box; width: fit-content; max-width: 100%; margin: 0 0 var(--sp-8); }
+  .blocked :is(h2, p) { margin: 0; }
+  .job { display: flex; flex-direction: column; gap: var(--sp-1); }
+  .job ul { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--sp-1) var(--sp-4); margin: 0; padding: 0 0 0 var(--sp-4); list-style: none; }
+  .job li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; }
+  .link { all: unset; cursor: pointer; color: var(--accent); text-decoration: underline 1px var(--orange-mid); text-underline-offset: 3px; }
+  .link:hover, .link[aria-pressed="true"] { color: var(--orange-lit); }
+  .link:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
   .answer { padding: var(--sp-8) 0 var(--sp-2); }
 </style>

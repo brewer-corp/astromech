@@ -34,6 +34,7 @@ hold would fetch, else the session's credits per hour.
 | **This session** (Last session with Elite closed) | once there is a session | credits per hour, what was earned over how long, and the jumps | [Session](#session); hover the earnings for what they count |
 | **Powerplay** | while you are pledged | merits this cycle, the time left in the cycle, your rank and the merits to the next | [Powerplay](powerplay.md) |
 | **Mining** | while a mining run is going | tons per hour, and the tons refined | [Mining](mining.md) |
+| **Active quests** | while you follow a route or a ship has an active loadout | what is left to do, one line each | [below](#active-quests) |
 
 **Sell your cargo** has **Add stop** and **Set destination** beside the station, as the finder's
 rows do. It asks Ardent again only when something it depends on changes: what you carry, your ship
@@ -42,8 +43,25 @@ count. While it asks, the last answer stays, dimmed, with "Asking Ardent…"; wi
 the finder's range that buys your hold it says so. If Ardent can't be reached, the block says so
 with **Try again**; the other answers stay.
 
-The next stop of a route isn't here: the [route chip](routes.md#the-route-chip) shows it on
-every page.
+### Active quests
+
+A quest is the route you follow, or a ship's [active loadout](ships.md#loadouts), the ship you are flying
+first. Its head says how many of the loadout's changes are made ("1 of 7"). Under it is one line for each
+kind of thing left, with the page that does it:
+
+| Line | Opens |
+|---|---|
+| "Buy 6A Power Plant" | [Outfitting](places.md#outfitting), searching that module |
+| "Fit 5A Frame Shift Drive from storage" | [Stored Modules](ships.md#stored-modules) |
+| "Empty Utility 1" | the loadout in [Fleet](ships.md#loadouts) |
+| "Collect 12 materials" | [Materials](materials.md#what-your-loadouts-need), showing only those |
+| "Trade for 6 materials" | [Material traders](places.md#material-traders) |
+| "Visit 2 engineers" | nothing: **Follow trip** starts the [engineer trip](ships.md#the-engineer-trip) as your route |
+| "Unlock an engineer for Long range G1 → G3" | [Engineers](engineering.md#jobs-that-need-an-unlock) |
+
+A long line is cut short; point at it for all of it. A line goes by itself when the journal says it is
+done: a module fitted, a material collected, a grade rolled. When the core can't make a change you planned,
+an orange **!** line says why. While you follow a loadout's engineer trip, its line is the next jump.
 
 ## Session
 

@@ -3,13 +3,19 @@ import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { fakeClipboard, fakeJump, fakePlotInGame } from "../../preview/fakecore";
 import { followRoute } from "../../lib/route";
 import Drawer from "./Drawer.svelte";
-import { previewAnswer, startPreview } from "../../test/transport";
+import QuestLog from "../now/QuestLog.svelte";
+import { answer, idle, previewAnswer, startPreview } from "../../test/transport";
+import { answerFor, flyQuests } from "../../test/quests";
+import type { Plan } from "../../lib/engineering";
 
 /** The timeline row of a stop or jump, by its system. */
 const row = (system: string) => screen.getByText((_, el) => !!el?.matches(".name, .jn") && el.textContent === system).closest("li")!;
 
 describe("Route drawer", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
 
   it("imports a route from the ⋯ menu's dialog, makes a stop ahead or behind the next, and clears it through the core", async () => {
     startPreview("/?core=ready");
@@ -250,5 +256,30 @@ describe("Route drawer", () => {
     expect((await previewAnswer("route")).view.parked?.name).toBe("Sol to Colonia");
     await followRoute("Deciat", "search", [{ system: "Deciat" }]);
     expect((await previewAnswer("route")).view.parked?.name).toBe("Trip");
+  });
+
+  it("shows at each stop of a trip followed from Now what to craft there, and checks off what is crafted", async () => {
+    startPreview("/?core=ready");
+    flyQuests();
+    const { unmount } = render(QuestLog);
+    await fireEvent.click(await screen.findByRole("button", { name: "Follow trip" }));
+    await idle();
+    unmount();
+
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] }); // the poll; the test moves its clock
+    render(Drawer);
+    await idle();
+    const jobs = () => within(row("Deciat")).getAllByRole("listitem").map((l) => [l.textContent?.trim().split("G5")[0], within(l).queryByRole("img", { name: "Done" }) !== null]);
+    expect(within(row("Arque")).getByRole("list", { name: "To craft at Professor Palin" }).textContent).toContain("Dirty G3 → G5");
+    expect(jobs()).toEqual([["Frame shift drive: Increased range G4 → ", false], ["Frame shift drive: Mass Manager", false]]);
+
+    answer("engineering_plans", ({ plans }: { plans: Plan[] }) => {
+      const r = structuredClone(answerFor(plans));
+      r.ships.find((x) => x.ship_id === 7)!.targets.find((t) => t.slot === "FrameShiftDrive")!.steps = [];
+      return r;
+    });
+    await vi.advanceTimersByTimeAsync(1000);
+    await idle();
+    expect(jobs().map(([, done]) => done)).toEqual([true, false]);
   });
 });

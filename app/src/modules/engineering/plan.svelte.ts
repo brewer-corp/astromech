@@ -1,9 +1,9 @@
 // A ship's named loadouts and the one being looked at: its bays (each slot with the module it has
-// there), what it costs, and every edit. Edits are saved at once (lib/engineering.ts). The active
-// loadout is kept in step with the core's shopping list on its own, whichever one is on screen.
+// there), what it costs, and every edit. Edits are saved at once (lib/engineering.ts), and the active
+// loadout is followed from there by lib/activeQuests.svelte.ts, the only owner of the core's shopping list.
 import {
-  DEFAULT_ROLLS, evaluatePlan, plannedEngineering, planOf, saveShipBuilds, shipBuilds, syncShopping,
-  type Applied, type Build, type Fitted, type Fleet, type ModuleSwap, type Plan, type PlanResult, type Rolls, type Ship, type ShipBuilds, type SwapStatus, type Target,
+  DEFAULT_ROLLS, evaluatePlan, plannedEngineering, planOf, planTrip, saveShipBuilds, shipBuilds,
+  type Applied, type Build, type Fitted, type Fleet, type ModuleSwap, type Plan, type PlanResult, type Rolls, type Ship, type ShipBuilds, type SwapStatus, type Target, type Trip,
 } from "../../lib/engineering";
 import { moduleName } from "../../lib/moduleCatalog";
 
@@ -122,7 +122,6 @@ export class ShipPlan {
     return this.build && id !== undefined ? JSON.stringify(planOf(id, this.build)) : "";
   });
   plan = $derived.by((): Plan | null => (this.#planKey ? (JSON.parse(this.#planKey) as Plan) : null));
-  #activeKey = $derived.by(() => JSON.stringify(this.#all.builds.find((b) => b.id === this.#all.activeId) ?? null));
 
   /** What the loadout on screen costs. */
   result = $state<PlanResult | null>(null);
@@ -130,6 +129,9 @@ export class ShipPlan {
   #answered = $state<Plan | null>(null);
   /** It could not be worked out: why. */
   failed = $state<string | null>(null);
+  /** The engineers it takes; null with nothing to craft, or while it is being planned. */
+  trip = $state<Trip | null>(null);
+  tripFailed = $state<string | null>(null);
 
   constructor(fleet: () => Fleet | null, shipId: () => number | undefined, view: () => string | null) {
     this.#fleet = fleet;
@@ -146,6 +148,8 @@ export class ShipPlan {
         this.#shown = shown;
         this.result = null;
         this.failed = null;
+        this.trip = null;
+        this.tripFailed = null;
       }
       if (!plan) return;
       evaluatePlan(plan)
@@ -154,19 +158,30 @@ export class ShipPlan {
           this.result = r;
           this.#answered = plan;
           this.failed = null;
+          if (!r.targets.some((t) => t.steps.length || t.experimental_needed)) {
+            this.trip = null;
+            this.tripFailed = null;
+            return;
+          }
+          planTrip(plan).then(
+            (t) => {
+              if (mine !== this.#seq) return;
+              this.trip = t;
+              this.tripFailed = null;
+            },
+            (e: unknown) => {
+              if (mine !== this.#seq) return;
+              this.trip = null;
+              this.tripFailed = String(e);
+            },
+          );
         })
         .catch((e: unknown) => {
           if (mine !== this.#seq) return;
           this.result = null;
+          this.trip = null;
           this.failed = String(e);
         });
-    });
-
-    // The core listens for what the active loadout needs, whether or not it is the one on screen.
-    $effect(() => {
-      const id = shipId();
-      const active = JSON.parse(this.#activeKey) as Build | null;
-      if (fleet() && id !== undefined) syncShopping(id, active);
     });
   }
 

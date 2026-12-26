@@ -47,6 +47,12 @@ fn display(item: &str) -> String {
     data::module(item).map(|m| m.display()).unwrap_or_else(|| item.replace('_', " "))
 }
 
+/// [`display`] for a module kept in the book. The name kept beside it is as the catalog had it when the
+/// station was seen, so it is used only for a module the catalog doesn't have.
+fn kept_name(item: &str, kept: String) -> String {
+    data::module(item).map(|m| m.display()).unwrap_or(kept)
+}
+
 /// A station's latest outfitting.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct StationOutfitting {
@@ -178,7 +184,10 @@ impl OutfittingBook {
             .conn
             .prepare("SELECT item, name, price FROM station_modules WHERE market_id = ?1 ORDER BY name, item")?;
         let items = q
-            .query_map([market_id], |r| Ok(Item { item: r.get(0)?, name: r.get(1)?, price: r.get(2)? }))?
+            .query_map([market_id], |r| {
+                let item: String = r.get(0)?;
+                Ok(Item { name: kept_name(&item, r.get(1)?), item, price: r.get(2)? })
+            })?
             .collect::<Result<Vec<_>>>()?;
         Ok(Some(StationOutfitting { market_id, station_name, star_system, seen, items }))
     }
@@ -207,13 +216,14 @@ impl OutfittingBook {
         );
         let mut q = self.conn.prepare(&sql)?;
         let rows = q.query_map(rusqlite::params_from_iter(words.iter()), |r| {
+            let item: String = r.get(4)?;
             Ok(Seen {
                 market_id: r.get(0)?,
                 station_name: r.get(1)?,
                 star_system: r.get(2)?,
                 seen: r.get(3)?,
-                item: r.get(4)?,
-                name: r.get(5)?,
+                name: kept_name(&item, r.get(5)?),
+                item,
                 price: r.get(6)?,
                 distance_ly: None,
             })

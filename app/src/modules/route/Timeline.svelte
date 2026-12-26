@@ -11,9 +11,12 @@
   // scoopable (noScoop). A stop's fuel and neutron notes and an inhabited stop's allegiance,
   // security and faction state sit on a second line. Every stop has its copy icon (the next one's
   // goes through the core, which follows the clipboard); the others take Make next on hover or
-  // focus, over the end of their row.
+  // focus, over the end of their row. A stop of an engineer trip lists what to craft there, each line
+  // checked off once the core says that module has it.
   import { GAME_SOURCE, copyNext, makeNext, noScoop, starKind, type RouteJump, type RouteStop, type RouteView, type StarFacts } from "../../lib/route";
-  import { population } from "../../lib/galaxy";
+  import type { ShipNeeds } from "../../lib/engineering";
+  import { jumps, population } from "../../lib/galaxy";
+  import { jobLeft, stopJobs, type FollowedTrip } from "../../lib/quests";
   import { tip } from "../../lib/ui/tip";
   import Button from "../../lib/ui/Button.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -22,9 +25,15 @@
 
   let {
     view,
+    trip = null,
+    needs = null,
     act,
   }: {
     view: RouteView;
+    /** The engineer trip this route is, as it was followed. */
+    trip?: FollowedTrip | null;
+    /** What that ship's active loadout needs now; null when it isn't known. */
+    needs?: ShipNeeds | null;
     /** Run a route command; resolves false when it failed (the page shows why). */
     act: (f: () => Promise<RouteView>) => Promise<boolean>;
   } = $props();
@@ -162,6 +171,15 @@
           </div>
           {#if row.here}<span class="type-label you">You are here</span>{/if}
           {#if s.label}<span class="type-label todo">{s.label}</span>{/if}
+          {#each trip ? stopJobs(trip, s.system, s.label) : [] as e (e.engineer)}
+            <span class="type-label">{jumps(e.hop.jumps, e.hop.exact)} ({e.hop.ly.toFixed(0)} ly){e.rank ? ` · rank ${e.rank}` : ""}</span>
+            <ul class="jobs" aria-label={`To craft at ${e.engineer}`}>
+              {#each e.jobs as j (j.slot + j.kind)}
+                {@const made = needs !== null && !jobLeft(j, needs)}
+                <li class="type-label" class:made {@attach tip(j.note ?? null)}>{#if made}<Glyph name="check" size={12} label="Done" />{/if}<span>{j.slot_name}: <span class:planned={!made}>{j.what}</span>{#if j.note && !made}<span class="note">{j.note}</span>{/if}</span></li>
+              {/each}
+            </ul>
+          {/each}
           {#if s.details}
             <span class="facts type-label" {@attach tip({ title: details(s).join(" · "), fact: detailTip(s) })}>{#each details(s) as f, k (f)}{k ? " · " : ""}<span class:sec-low={f === "Low security"} class:sec-anarchy={f === "Anarchy security"} class:state={f === s.details.faction_state}>{f}</span>{/each}</span>
           {/if}
@@ -171,7 +189,7 @@
             <Failure text={copyErr.text} onaction={() => void copy(row.i, s.system)} />
           {/if}
         </div>
-        <div class="acts">
+        <div class="acts" class:short={trip !== null}>
           {#if !cur && !fromGame}<Button onclick={() => void act(() => makeNext(row.i, s.system))}>Make next</Button>{/if}
         </div>
       </li>
@@ -238,11 +256,17 @@
   .nameline { display: flex; align-items: center; gap: var(--gap); min-width: 0; }
   .name, .jn, .facts { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .todo { color: var(--accent); font-weight: 600; }
+  .jobs { display: flex; flex-direction: column; gap: var(--gap); margin: var(--gap) 0 0; padding: 0; list-style: none; }
+  .jobs li { display: flex; align-items: baseline; gap: var(--sp-1); color: var(--prose); }
+  .jobs .note { display: block; color: var(--label-grey); }
+  .jobs .made, .stop.past .jobs :is(li, .planned, .note) { color: var(--grey-dim); }
   .facts { display: block; margin-top: var(--gap); }
   .state { color: var(--text-hi); }
   .you { color: var(--text-hi); font-weight: 600; }
   .acts { position: absolute; top: 0; bottom: 0; right: 0; display: flex; align-items: center; padding-left: var(--sp-2); background: var(--surface-hi); opacity: 0; pointer-events: none; }
   .acts:empty { display: none; }
+  /* Beside the name only: the jobs under it stay readable. */
+  .acts.short { bottom: auto; height: var(--sp-12); }
   .stop:hover > .acts, .stop:focus-within > .acts { opacity: 1; pointer-events: auto; }
 
   .stop > .main { min-height: var(--sp-12); }

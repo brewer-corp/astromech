@@ -63,7 +63,7 @@ how old it is stays on the page, in one small line.
 
 Pages that follow the game (ships, materials, suits, station, session, exploration, biology,
 mining, colonisation, Powerplay, the logbook, the route, data sharing and diagnostics) read your journal again
-every few seconds, and so do Settings and the engineer trip. If a later read fails, the page keeps what it last showed and adds a line,
+every few seconds, and so do Settings and your [active quests](now.md#active-quests). If a later read fails, the page keeps what it last showed and adds a line,
 "Could not refresh:" and the reason. The line goes away on the next read that works. If the first
 read fails, the page says "Could not read" and the reason instead. Settings says that
 astromech didn't answer.

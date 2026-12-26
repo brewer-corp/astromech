@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import sample from "../preview/fixtures/engineering.json";
 import ships from "../preview/fixtures/ships.json";
 import cases from "../../../crates/astromech-engineering/tests/planned-modules.json";
-import { fittedLine, plannedEngineering, samePlan, savedPlan, saveShipBuilds, shipBuilds, shoppingChange, slotGroup, type Applied, type Fleet, type ModuleSwap, type Plan, type PlanResult, type Ship } from "./engineering";
+import { activeBuild, fittedLine, planOf, plannedEngineering, samePlan, saveShipBuilds, shipBuilds, shipsWithBuilds, slotGroup, type Applied, type Fleet, type ModuleSwap, type Plan, type Ship } from "./engineering";
 import { setWindowState } from "./windowState.svelte";
 
 describe("slotGroup", () => {
@@ -48,25 +48,6 @@ describe("fittedLine", () => {
   });
 });
 
-describe("shoppingChange", () => {
-  it("sends the ship and what its plan still has to collect, in the plan's order", () => {
-    const plan = sample.plan as unknown as PlanResult;
-    const c = shoppingChange(plan);
-    expect(c.ship_id).toBe(plan.ship_id);
-    expect(c.materials.map((m) => m.id)).toEqual(plan.farm.map((f) => f.id));
-    expect(c.materials.map((m) => m.id).slice(0, 2)).toEqual(["dataminedwake", "pharmaceuticalisolators"]);
-  });
-  it("asks for each material until what was held plus what is left to collect", () => {
-    const plan = sample.plan as unknown as PlanResult;
-    const f = plan.farm[0]!;
-    expect(shoppingChange(plan).materials[0]).toEqual({ id: f.id, until: f.have + f.collect });
-  });
-  it("sends an empty list for a plan with nothing left to collect", () => {
-    const plan = { ...(sample.plan as unknown as PlanResult), farm: [] };
-    expect(shoppingChange(plan).materials).toEqual([]);
-  });
-});
-
 describe("samePlan", () => {
   const plan = (...swaps: ModuleSwap[]): Plan => ({ ...(sample.plan_input as unknown as Plan), swaps });
   const item = "int_hyperdrive_size5_class5";
@@ -106,7 +87,8 @@ describe("shipBuilds", () => {
     setWindowState(entry, JSON.stringify({ ship_id: 40, targets: [target], rolls: [1, 1, 2, 2, 3] }));
     const { activeId, builds } = shipBuilds(40);
     expect(builds).toEqual([{ id: activeId, name: "Upgrade Plan", targets: [target], swaps: [], rolls: [1, 1, 2, 2, 3] }]);
-    expect(savedPlan(40)).toEqual({ ship_id: 40, targets: [target], swaps: [], rolls: [1, 1, 2, 2, 3] });
+    expect(activeBuild(40)).toEqual(builds[0]);
+    expect(shipsWithBuilds()).toContain(40);
   });
 
   it("reads an old plan with nothing in it as no loadout", () => {
@@ -114,12 +96,12 @@ describe("shipBuilds", () => {
     expect(shipBuilds(40)).toEqual({ activeId: null, builds: [] });
   });
 
-  it("gives the active loadout's plan with its swaps, and a plan that changes nothing with none active", () => {
+  it("gives the active loadout's plan with its swaps, and none with none active", () => {
     const b = { id: "a", name: "Miner", targets: [target], swaps, rolls: [1, 2, 3, 4, 6] as [number, number, number, number, number] };
     saveShipBuilds(40, { activeId: "a", builds: [b] });
-    expect(savedPlan(40)).toEqual({ ship_id: 40, targets: [target], swaps, rolls: b.rolls });
+    expect(planOf(40, activeBuild(40)!)).toEqual({ ship_id: 40, targets: [target], swaps, rolls: b.rolls });
     saveShipBuilds(40, { activeId: null, builds: [b] });
-    expect(savedPlan(40).targets).toEqual([]);
+    expect(activeBuild(40)).toBeNull();
   });
 
   it.each([

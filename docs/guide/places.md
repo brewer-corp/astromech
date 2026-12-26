@@ -98,6 +98,8 @@ the module that matched over its price. When every station matched the same modu
 above the list names it once instead.
 
 - It opens on a Frame Shift Drive class 5, rating A.
+- **To buy for loadouts** has a button for each module your [active loadouts](ships.md#loadouts) still have
+  to buy. Point at one for which ship it is for.
 - **Find or plot** finds a module by name ("outfitting fsd") and opens it here. So do the
   modules fitted on your ships, at their size.
 - The Station page's [Where did I see ...](now.md#station) searches the outfitting you have
@@ -113,6 +115,15 @@ pick. It opens on a Krait Mk II.
 
 Pick **Raw**, **Manufactured**, **Encoded** or **Any**. The nearest material traders of that
 kind are listed, as on [Services](#services), with the same remembered filters. It opens on Raw.
+
+**Swaps for active loadouts**, above the list, has the trades that kind of trader would make for materials
+your [active loadouts](ships.md#loadouts) are short of. The number on each kind is how many are ready.
+
+- **Ready now**: trades with what you hold. They only spend what no active loadout needs.
+- **After collecting**: what to collect first, then what to trade it into. An orange **!** *in batches*
+  means that is more than you can store at once.
+
+Trader rates are 6 for 1 up a grade, 1 for 3 down a grade, and 6 times worse across categories.
 
 ## Raw sites
 
@@ -142,6 +153,9 @@ Pick a **state** and the nearest systems where a faction is in it are listed. Mo
 faction**, **Boom**, **War or Civil War**, **Civil Unrest** and **Outbreak** (Boom, Civil Unrest
 and Outbreak for Independent or Alliance factions). **Famine** finds distribution centres for wake
 scanning. A line under the filters says what the pick is for.
+
+**Needed by loadouts** has a button for each state that gives a material your
+[active loadouts](ships.md#loadouts) still have to collect. Point at one for the state and all it gives.
 
 The High Grade Emissions searches are ranked by a **score** of population then distance (the first
 figure), over the population; Famine is ranked by jumps. Each row shows the system over the

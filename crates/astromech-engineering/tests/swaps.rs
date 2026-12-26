@@ -113,7 +113,7 @@ fn a_group_no_ship_has_can_be_swapped_in_costed_and_visited() {
     let r = cost(&fleet, &plan(9, vec![overcharged], vec![buy("LargeHardpoint1", beam)]));
     assert_eq!(states(&r), [SwapState::Buy]);
     let t = &r.targets[0];
-    assert_eq!((t.module.as_str(), t.note.as_deref()), ("3C Beam Laser", None));
+    assert_eq!((t.module.as_str(), t.note.as_deref()), ("3C Beam Laser (fixed)", None));
     assert_eq!(t.steps, [(1, 1), (2, 2), (3, 3)]);
     assert!(t.experimental_needed && t.from.is_none() && !r.materials.is_empty());
 
@@ -132,12 +132,12 @@ fn a_group_no_ship_has_can_be_swapped_in_costed_and_visited() {
     let trip = plan_trip(&r.targets, &engs.build(), None, 20.0, &hop);
     assert_eq!(trip.stops.len(), 1);
     assert_eq!(trip.stops[0].engineer, "The Dweller");
-    assert!(trip.stops[0].jobs.iter().all(|j| j.module == "3C Beam Laser"), "{:?}", trip.stops[0].jobs);
+    assert!(trip.stops[0].jobs.iter().all(|j| j.module == "3C Beam Laser (fixed)"), "{:?}", trip.stops[0].jobs);
     let g4 = target("LargeHardpoint1", "Weapon_Overcharged", 4, None);
     let r = cost(&fleet, &plan(9, vec![g4], vec![buy("LargeHardpoint1", beam)]));
     let trip = plan_trip(&r.targets, &engs.build(), None, 20.0, &hop);
     assert!(trip.stops.is_empty());
-    assert_eq!(trip.blocked[0].job.module, "3C Beam Laser");
+    assert_eq!(trip.blocked[0].job.module, "3C Beam Laser (fixed)");
 }
 
 #[test]
@@ -284,7 +284,7 @@ fn a_stripped_slot_costs_nothing_and_can_be_filled_again() {
     assert_eq!(states(&cost(&fleet, &p)), [SwapState::Done]);
     let refilled = Plan { swaps: vec![buy("LargeHardpoint1", "hpt_beamlaser_fixed_large")], ..p };
     let r = cost(&fleet, &refilled);
-    assert_eq!((states(&r), r.targets[0].module.as_str()), (vec![SwapState::Buy], "3C Beam Laser"));
+    assert_eq!((states(&r), r.targets[0].module.as_str()), (vec![SwapState::Buy], "3C Beam Laser (fixed)"));
 }
 
 /// The window draws an emptied slot from `slots`, since the journal's `Loadout` leaves it out. In

@@ -3,6 +3,7 @@
  * window state), and the materials and ship stats a plan gives, computed by the core.
  */
 import type { Applied } from "./api/types/Applied";
+import type { CombinedPlanResult } from "./api/types/CombinedPlanResult";
 import type { Compared } from "./api/types/Compared";
 import type { Engineers } from "./api/types/Engineers";
 import type { Fitted } from "./api/types/Fitted";
@@ -16,9 +17,8 @@ import type { PlanTarget as Target } from "./api/types/PlanTarget";
 import type { Rolls } from "./api/types/Rolls";
 import type { Ship } from "./api/types/Ship";
 import type { Trip } from "./api/types/Trip";
-import { coreCall } from "./core";
 import { call, previewOption } from "./transport";
-import { getWindowState, setWindowState } from "./windowState.svelte";
+import { getWindowState, setWindowState, windowStateKeys } from "./windowState.svelte";
 
 export type { Applied } from "./api/types/Applied";
 export type { Fitted } from "./api/types/Fitted";
@@ -35,6 +35,7 @@ export type { CombinedPlanResult } from "./api/types/CombinedPlanResult";
 export type { Rolls } from "./api/types/Rolls";
 export type { TargetCost } from "./api/types/TargetCost";
 export type { MatLine } from "./api/types/MatLine";
+export type { ShipNeeds } from "./api/types/ShipNeeds";
 export type { Trade } from "./api/types/Trade";
 export type { FarmStep } from "./api/types/FarmStep";
 export type { PlanResult } from "./api/types/PlanResult";
@@ -44,6 +45,7 @@ export type { Engineers } from "./api/types/Engineers";
 export type { Hop } from "./api/types/Hop";
 export type { Job } from "./api/types/Job";
 export type { Trip } from "./api/types/Trip";
+export type { TripStop } from "./api/types/TripStop";
 export type { Capacitor } from "./api/types/Capacitor";
 export type { ShipSide as ShipStats } from "./api/types/ShipSide";
 export type { ShipComparison as StatsComparison } from "./api/types/ShipComparison";
@@ -122,56 +124,10 @@ export async function evaluatePlan(plan: Plan): Promise<PlanResult> {
   return await call("engineering_plan", { plan });
 }
 
-/** One material for the core's shopping list: collect it until holding `until`. */
-export interface Want {
-  id: string;
-  until: number;
-}
-
-/**
- * What the core's arrival briefing listens for: the materials this plan still has to collect, each
- * with the count to hold when done. The core compares that with the materials held, so collecting
- * in game needs no new list. An empty plan sends an empty list, which drops the ship.
- */
-export function shoppingChange(r: PlanResult): { ship_id: number; materials: Want[] } {
-  return { ship_id: r.ship_id, materials: r.farm.map((f) => ({ id: f.id, until: f.have + f.collect })) };
-}
-
-/** The last list sent; the next waits for it, so two sent close together arrive in order. */
-let shopping: Promise<unknown> = Promise.resolve();
-
-function sendShopping(change: { ship_id: number; materials: Want[] }): void {
-  // Best effort: an older or stopped core is ignored.
-  shopping = shopping.then(() => coreCall("shopping_set", JSON.stringify(change))).catch(() => {});
-}
-
-/** Per ship, the last sync's number and the loadout it was for. */
-const synced = new Map<number, { turn: number; build: string | null }>();
-
-/**
- * Keep the core's shopping list for a ship what its active loadout still needs, so arriving in a
- * system whose state gives one of them is spoken (core callouts.rs `shopping_set`). Call it when
- * the active loadout, or the inventory, changes. With no active loadout, or none of its targets
- * left, the list empties at once; so it does when another loadout becomes the active one, before
- * that one's cost is known. A cost that arrives after a newer call for the ship is dropped, so it
- * can't bring back a list that was cleared.
- */
-export function syncShopping(shipId: number, active: Build | null): void {
-  const last = synced.get(shipId);
-  const turn = (last?.turn ?? 0) + 1;
-  synced.set(shipId, { turn, build: active?.id ?? null });
-  const clear = () => sendShopping({ ship_id: shipId, materials: [] });
-  if (!active?.targets.length) return clear();
-  if (last?.build && last.build !== active.id) clear();
-  evaluatePlan(planOf(shipId, active)).then(
-    (r) => {
-      if (synced.get(shipId)?.turn === turn) sendShopping(shoppingChange(r));
-    },
-    (e: unknown) => {
-      // A ship that left the fleet keeps no list in the core.
-      if (synced.get(shipId)?.turn === turn && String(e).includes("not in the fleet")) clear();
-    },
-  );
+/** What several loadouts cost together, one a ship: they share the inventory, so nothing held is
+ * counted for two of them and no two trades spend the same material. */
+export async function evaluatePlans(plans: Plan[]): Promise<CombinedPlanResult> {
+  return await call("engineering_plans", { plans });
 }
 
 const targetKey = (t: Target) => [t.slot, t.blueprint, t.grade, t.experimental ?? ""].join("|");
@@ -213,14 +169,15 @@ export interface Build {
   rolls: Rolls;
 }
 
-/** A ship's loadouts. The active one is what the core's arrival callouts listen for; the rest are
- * drafts. */
+/** A ship's loadouts. The active one is a quest (activeQuests.svelte.ts): the core's arrival callouts
+ * and the engineering pages follow it. The rest are drafts. */
 export interface ShipBuilds {
   activeId: string | null;
   builds: Build[];
 }
 
-const key = (shipId: number) => `astromech.engineering.plan.${shipId}`;
+const PREFIX = "astromech.engineering.plan.";
+const key = (shipId: number) => `${PREFIX}${shipId}`;
 const rollsFrom = (r: unknown): Rolls => (Array.isArray(r) && r.length === 5 ? (r as Rolls) : DEFAULT_ROLLS);
 const listFrom = <T>(x: unknown): T[] => (Array.isArray(x) ? (x as T[]) : []);
 
@@ -253,6 +210,17 @@ export function shipBuilds(shipId: number): ShipBuilds {
   return buildsFrom(getWindowState(k)) ?? buildsFrom(previewOption(k)) ?? { activeId: null, builds: [] };
 }
 
+/** The ships with an entry saved, in the fleet or not. Reactive. */
+export function shipsWithBuilds(): number[] {
+  return windowStateKeys(PREFIX).map((k) => Number(k.slice(PREFIX.length))).filter(Number.isInteger);
+}
+
+/** The ship's active loadout, or null. Reactive. */
+export function activeBuild(shipId: number): Build | null {
+  const { activeId, builds } = shipBuilds(shipId);
+  return builds.find((b) => b.id === activeId) ?? null;
+}
+
 export function saveShipBuilds(shipId: number, b: ShipBuilds): void {
   setWindowState(key(shipId), JSON.stringify(b));
 }
@@ -260,13 +228,6 @@ export function saveShipBuilds(shipId: number, b: ShipBuilds): void {
 /** A loadout as the core takes it. */
 export function planOf(shipId: number, b: Build): Plan {
   return { ship_id: shipId, targets: b.targets, rolls: b.rolls, swaps: b.swaps };
-}
-
-/** The ship's active loadout as a plan; with none active, one that changes nothing. */
-export function savedPlan(shipId: number): Plan {
-  const { activeId, builds } = shipBuilds(shipId);
-  const active = builds.find((b) => b.id === activeId);
-  return active ? planOf(shipId, active) : { ship_id: shipId, targets: [], rolls: DEFAULT_ROLLS };
 }
 
 export async function loadEngineers(): Promise<Engineers> {

@@ -456,6 +456,11 @@ the drawer under revision 5's header. The frame, on the same page, with the draw
 fitted, [1920 x 1080](docs/design/revision-6/ship-fitted-1920x1080-after.png), and in a loadout with a
 workshop open, [1920 x 1080](docs/design/revision-6/ship-loadout-1920x1080-after.png); and the
 route drawer, [route-drawer-1920x1080-after.png](docs/design/revision-6/route-drawer-1920x1080-after.png).
+Two ships' active loadouts as quests on Now, [1920 x 1080](docs/design/revision-6/quests-now-1920x1080-after.png),
+[875 x 971](docs/design/revision-6/quests-now-875x971-after.png), and marked on
+[Materials](docs/design/revision-6/quests-materials-1920x1080-after.png),
+[Material traders](docs/design/revision-6/quests-traders-1920x1080-after.png) and
+[Engineers](docs/design/revision-6/quests-engineers-1920x1080-after.png).
 Settings, set in its rows: [1920 x 1080](docs/design/revision-6/settings-1920x1080-after.png),
 [875 x 971](docs/design/revision-6/settings-875x971-after.png), with the
 [callouts' columns](docs/design/revision-6/callouts-1920x1080-after.png), a
@@ -944,8 +949,7 @@ Tip says what the page is for. It scrolls when its entries are taller than the w
 **Fleet's ship selector** is the first group: a row for every ship, the one being flown first, with
 its drawing, its name, and its type and where it is ("Flying" in Orange, the system it is stored in,
 "To Sol" while it is on its way). It has the sidebar's place on every Fleet page and scrolls on its own, so
-the pages under it stay in reach however many ships there are. Choosing a ship opens it as fitted, or
-on what its active loadout costs when that view is open. *Why:* the ships used to be a wrapping row of tiles over the loadout, which moved the
+the pages under it stay in reach however many ships there are. Choosing a ship opens it as fitted. *Why:* the ships used to be a wrapping row of tiles over the loadout, which moved the
 page down with every ship bought and was gone from Stored modules and Suits.
 
 ### Route drawer
@@ -965,7 +969,8 @@ in view, and the rest is one press away.
 - **Its contents:** ROUTE in caps, Label Grey, and ×. Then the plotter title (from and the
   destination, editable in place; Plotter and Worked out as cells; Replot from here as an action; ? and
   the menu with Import, Open on Spansh and Clear route), and the timeline with the next stop raised and
-  the commander's row marked, which scrolls on its own. Star types are carried by their icons, coloured by what you
+  the commander's row marked, which scrolls on its own. A stop of an engineer trip lists under the
+  engineer what to craft there, planned work in Plan; a job the journal has steps to Grey Dim with a check. Star types are carried by their icons, coloured by what you
   do there ([the list](#colours-that-carry-a-meaning)). What the commander should act on is one line at its top.
 - **With no route** it holds the plotter alone, where the commander sets a destination or imports a
   route. A finished route says so there, in a line; nothing on the page announces it.
@@ -1167,8 +1172,7 @@ A page's few major blocks sit in the [framed panel](#surfaces-frame-cells-and-th
 - **Multi-value stat:** one label naming the values in order ("Jump min / current / max"), then
   the values in Figures, separated by a Label Grey "|", with one unit after the last.
 - **Meter:** a Mark Off track, 2 to 6 px high, filled from the left in Prose Grey; the material
-  tile's track turns Orange Lit at its cap, and a shopping list's fill turns Orange Lit when
-  complete. A colonisation commodity's meter adds what is aboard as an Orange Mid part after the
+  tile's track turns Orange Lit at its cap. A colonisation commodity's meter adds what is aboard as an Orange Mid part after the
   delivered part (see [the list](#colours-that-carry-a-meaning)); a complete commodity keeps a
   full Prose Grey meter and its row steps to Grey Dim. No label inside the track; the figure beside it says how much. *Why:* the trader
   tile's bar, kept thin so the number stays the main value.
@@ -1326,8 +1330,11 @@ most one Meta mark.
 - **Have none:** all text Grey Dim, the track empty.
 - **Selected:** Hull Raised, the count and name White. One per grid. The drawer explains
   it.
-- **Wanted by a loadout:** what is still needed in Plan, italic, with the Plan Border outline and
-  the Plan Soft wash until enough is held.
+- **Wanted by a loadout:** how many to hold, after the count ("4 / 12") in Value L, Plan, italic, with
+  the Plan Border outline and the Plan Soft wash until enough is held, at none held too. Then the
+  number stays in Label Grey and the rest goes. The corner mark is "! over cap" in Orange when more is needed
+  than fits, else what a trade would give ("+6 trade") in Plan. With only the needed tiles shown, a kind
+  with none is one line in Label, with no column heads.
 
 *Why:* this is the trader screen's tile, with its corner ratio replaced by what the
 commander's plan needs, since the window does not trade. The counts are white because a grid
@@ -1510,9 +1517,29 @@ an input, a search it clears) handles it on its own element and prevents the def
 closes. *Why:* each layer used to listen for itself, and the one that happened to listen first
 closed, so Escape in the filters closed the drawer (astromech-r7l5).
 
-A row that opens a drawer (a loadout's shopping list, Stored modules, Suits, System, and Places
+A row that opens a drawer (Stored modules, Suits, System, and Places
 finders inside List with detail) carries a quiet 12 px right-pointing chevron at its trailing end:
 Label Grey at rest, Orange Mid on hover, Orange Lit when selected. Read-only rows carry none.
+
+### Active quests
+
+What the commander set out to do and has not finished, on Now (`now/QuestLog.svelte`): the route followed,
+and every ship's active loadout, the ship flown first.
+
+- **One framed panel a quest:** the ship's drawing and name, the loadout's name in Plan, how many of its
+  changes are made, and a 2 px meter. Then one line an objective: what and how many in Body, which ones in
+  Label, cut short with the whole in its Tip, and one action.
+- **The actions line up** in a column right after the longest line: a link to the page that does it, or
+  FOLLOW TRIP. None is filled.
+- **A line goes when the journal says it is done.** No line is ticked by hand.
+- **No tables and no prose.** Amounts, trades and sources are on the pages the lines lead to: the Materials
+  tiles, a framed panel over the Material traders finder, a Choice of what is needed over Faction states and
+  Outfitting, a "For <ship>" badge in Plan on a stored module, a framed panel over the engineer tree.
+  *Why:* a loadout's costs used to be a page of their own, a second Materials that the commander had to
+  keep beside the first.
+- **One owner:** every page reads the same answer, for all the active loadouts together
+  (`app/src/lib/activeQuests.svelte.ts`). *Why:* worked out a ship at a time, two ships were both promised
+  the same materials.
 
 ### Ship loadouts
 
@@ -1535,8 +1562,10 @@ one Choice over the page (`engineering/View.svelte`). The active loadout has a c
   card, a stored copy that is gone shows as a plain one to buy, and the reason is under the card's lines
   after an orange "!". *Why:* the figures and the cost on the page are the core's, so a card that showed
   something else contradicted them.
+- **What it costs** is one line under the figures, in Plan: materials short, trades, engineers, and
+  jobs without an unlocked engineer. An active one links to Materials.
 - **Set as active** is a Seam Lit outline, never a filled button; its check and word are Orange Lit while
-  on. *Why:* it says which loadout the arrival callouts listen for, which is a state and not the page's
+  on. *Why:* it says which loadout the other pages and the arrival callouts follow, which is a state and not the page's
   next step.
 - **The figures** are one framed panel: jump range, shields, top speed and power, then the full
   comparison three blocks across when opened. A figure the loadout changes is in Plan with its change

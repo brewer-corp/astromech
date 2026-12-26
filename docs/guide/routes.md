@@ -57,6 +57,8 @@ its own:
 - Every other stop has a copy button too, and **Make next** when you hover over it or tab to it:
   it makes that stop, ahead or behind, the next one and puts it on your clipboard. A route
   plotted in the galaxy map has no Make next, since the game has the route plotted.
+- A stop of an [engineer trip](ships.md#the-engineer-trip) lists what to craft there. A job turns grey with
+  a check once the journal has it.
 - A stop's notes ("fuel", "neutron boost", an engineer) sit on a second line. Stops in inhabited
   systems have a line with the allegiance, security and the controlling faction's state; hover
   over it for the government, population and the faction. astromech looks these up on Spansh
@@ -83,7 +85,8 @@ A route comes from:
 
 - **Find or plot** in the top bar: Plot, Add stop or Set destination on a system ([Plot a route](#plot-a-route));
 - the galaxy map, when you plot a route there ([Routes plotted in the galaxy map](#routes-plotted-in-the-galaxy-map));
-- **Follow** on the engineer trip ([Engineering](engineering.md));
+- **Follow trip** on a loadout's quest on [Now](now.md#active-quests), for its [engineer
+  trip](ships.md#the-engineer-trip);
 - the two buttons at the end of every search result (Services, Outfitting, Shipyard, Trade,
   Exploration, Colonisation, Powerplay targets and the material sites): see
   [From a search result](#from-a-search-result);
@@ -109,8 +112,7 @@ and a new one-stop route is finished straight away with nothing copied.
 
 ### One route at a time
 
-astromech follows one route at a time. Setting a new one (**Set destination**, **Follow** on
-the engineer trip, **Plot and follow**, **Plot route** and **Replot from here** in the route drawer, **Follow this
+astromech follows one route at a time. Setting a new one (**Set destination**, **Follow trip**, **Plot and follow**, **Plot route** and **Replot from here** in the route drawer, **Follow this
 route** for an import) **pauses** the
 route it replaces, if that route is not finished. The line under the button says *Replaced*
 and the route's name, with **Resume**, and the drawer shows it as **Paused** with

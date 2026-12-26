@@ -3,9 +3,14 @@
   // where each one is ("In transit" for one on its way), a group's count in its heading. A row is
   // the module's name over its blueprint and grade, with its value; the rows are grouped by place,
   // not ranked, so no figure is orange. Selecting one shows its facts in the inspector drawer.
+  // The very copy the core keeps for an active loadout says whose it is, and the places that hold one
+  // come first: another copy just like it says nothing.
   import { pollFailure } from "../../lib/ui/errors";
   import Stale from "../../lib/ui/Stale.svelte";
+  import { useQuests } from "../../lib/activeQuests.svelte";
   import { loadFleet, type Fleet } from "../../lib/engineering";
+  import { pageHash } from "../../lib/hashstate";
+  import { earmarks } from "../../lib/quests";
   import Glyph from "../../lib/ui/Glyph.svelte";
   import Hexes from "../../lib/ui/Hexes.svelte";
   import SystemChip from "../../lib/ui/SystemChip.svelte";
@@ -41,6 +46,12 @@
     return () => clearInterval(t);
   });
 
+  const { quests, own } = useQuests();
+  if (own) $effect(() => quests.start());
+  const kept = $derived(earmarks(quests.combined));
+  /** Its owner's page, on the loadout that wants it. */
+  const loadoutOf = (ship: number) => pageHash(`engineering/${ship}`, { build: quests.active.find((a) => a.shipId === ship)?.build.id ?? null });
+
   type Row = { m: Module; k: string };
   /** Each module with its key, which stays the same while it is in storage, whatever moves around it. */
   function keyed(mods: Module[]): Row[] {
@@ -52,7 +63,8 @@
       return { m, k: `${id}#${n}` };
     });
   }
-  /** The modules by where they are, in the order each place first appears; in transit last. */
+  /** The modules by where they are: the places with one a loadout waits for first, then in the order
+   * each place first appears; in transit last. */
   const groups = $derived.by(() => {
     const out: [string, Row[]][] = [];
     for (const r of keyed(fleet?.stored_modules ?? [])) {
@@ -61,7 +73,8 @@
       if (g) g[1].push(r);
       else out.push([place, [r]]);
     }
-    return out.sort(([a], [b]) => Number(a === TRANSIT) - Number(b === TRANSIT));
+    const waits = (rows: Row[]) => rows.some((r) => kept.has(r.m.key));
+    return out.sort(([a, x], [b, y]) => Number(waits(y)) - Number(waits(x)) || Number(a === TRANSIT) - Number(b === TRANSIT));
   });
   const chosen = $derived(sel === null ? null : (keyed(fleet?.stored_modules ?? []).find((r) => r.k === sel)?.m ?? null));
 
@@ -88,6 +101,7 @@
     </p>
   {/if}
   <Stale error={fleet ? fleetErr : null} />
+  <Stale error={quests.failed ?? quests.stale} />
   {#if fleet && !fleet.stored_modules.length}
     <p class="type-body">No modules in storage.</p>
   {/if}
@@ -102,7 +116,7 @@
         {#each mods as { m, k } (k)}
           <button class="row" class:sel={sel === k} aria-current={sel === k ? "true" : undefined} onclick={() => (sel = sel === k ? null : k)}>
             <span class="what">
-              <span class="type-name name">{m.name}</span>
+              <span class="top"><span class="type-name name">{m.name}</span>{#if kept.has(m.key)}<span class="type-meta badge">For {quests.shipName(kept.get(m.key)!.ship)}</span>{/if}</span>
               {#if m.blueprint_name}
                 <span class="type-label bp"><Hexes n={m.grade ?? 0} label={`${m.blueprint_name}, ${grade(m)}`} />{m.blueprint_name}</span>
               {/if}
@@ -129,6 +143,11 @@
     <dl class="pfacts">
       <dt class="type-label">Where</dt>
       <dd class="type-figures">{#if chosen.system}<SystemChip name={chosen.system} />{:else}{TRANSIT}{/if}</dd>
+      {#if kept.has(chosen.key)}
+        {@const k = kept.get(chosen.key)!}
+        <dt class="type-label">For</dt>
+        <dd><a class="link" href={loadoutOf(k.ship)}>{quests.shipName(k.ship)}</a> <span class="planned">{k.slot}</span></dd>
+      {/if}
       <dt class="type-label">Blueprint</dt>
       <dd class="type-figures">
         {#if chosen.blueprint_name}
@@ -167,6 +186,12 @@
   .row.sel .go { color: var(--orange-lit); }
   .what { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
   .what > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .top { display: flex; align-items: center; gap: var(--sp-3); }
+  .top > .name { overflow: hidden; text-overflow: ellipsis; }
+  /* Planned work: steel-blue, as the slot it goes in is (DESIGN.md Plan). */
+  .badge { flex: none; padding: 0 var(--sp-2); border: 1px solid var(--plan-border); background: var(--plan-soft); color: var(--plan); font-style: italic; }
+  .link { color: var(--accent); text-decoration: underline 1px var(--orange-mid); text-underline-offset: 3px; }
+  .link:hover { color: var(--orange-lit); }
   .bp { display: flex; align-items: center; gap: var(--sp-2); }
   .v { text-align: right; }
   .type-figures.v { color: var(--options-grey); }

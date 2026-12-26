@@ -31,6 +31,21 @@ bright, with an orange line under it.
   [Faction states](places.md#faction-states) finder on that state.
 - **Ctrl+K** finds a material by name from any page in **Find or plot** (see [Using the app](using-the-app.md#find-or-plot)).
 
+## What your loadouts need
+
+The materials the [active loadouts](ships.md#loadouts) of all your ships need are marked on the grids:
+
+- A tile you are still short of is steel-blue, with how many to hold after how many you have ("4 / 12").
+  It stays steel-blue at none held. Once you hold enough, the second number turns grey.
+- The number on **Raw**, **Manufactured** and **Encoded** is how many materials of that kind are short.
+- **+5 trade** in a tile's corner is what a trader would give you for materials the loadouts don't need.
+- An orange **! over cap** means they need more than you can store at once: engineer or trade in batches.
+- **Needed by loadouts** hides everything else. The **Materials** link on a loadout opens the first kind it
+  needs something of.
+
+A needed material's details say how many to hold, the trades for it (now, or once you collect something
+else), and which ship and module it is for. Some materials are only collected to be traded; those say so.
+
 ## On foot
 
 **On foot** is your Odyssey inventory: the ship locker and backpack. It was the Inventory view of
