@@ -3,14 +3,15 @@ schema: atelier.item
 schema_version: 3
 id: astromech-a652
 title: Remove Setup wizard and upgrade Settings, Callouts, and Data Sharing with direct controls and toggles
-status: open
+status: building
 mission: astromech-wrqb
 labels: []
 priority: high
 blocked_by:
 - astromech-r7l5
 - astromech-brjl
-implementers: []
+implementers:
+- thread:delegated-task:command%3Amcp%3A77dac41b-6e14-40b5-82b9-66eb6064ad1d%3Adelegate-task%3Aec69ce10-b0a8-44a5-a884-3fba4857ae10
 ready: null
 trivial: null
 caused_by: null
