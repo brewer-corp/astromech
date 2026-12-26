@@ -214,6 +214,15 @@ fn cases(f: &Folders) -> Vec<Case> {
         Some(v)
     };
     let plan = json!({"plan": {"ship_id": 1, "targets": [], "rolls": [0, 0, 0, 0, 0]}});
+    // The Asp's 5A drive swapped for a 4A one, which is then engineered, and its 32 t tank for a 16 t one.
+    let swapped = json!({
+        "ship_id": 1, "rolls": [1, 2, 3, 4, 5],
+        "targets": [{"slot": "FrameShiftDrive", "blueprint": "FSD_LongRange", "grade": 1, "experimental": null}],
+        "swaps": [
+            {"slot": "FrameShiftDrive", "item": "int_hyperdrive_size4_class5"},
+            {"slot": "FuelTank", "item": "int_fueltank_size4_class3"},
+        ],
+    });
     let binding = json!({"slot": "Secondary", "device": "Keyboard", "key": "Key_N", "modifiers": []});
     let edit = json!({"edit": {
         "path": preset, "action": "NightVisionToggle", "slot": "Secondary", "analogue": false, "binding": binding,
@@ -365,9 +374,14 @@ fn cases(f: &Folders) -> Vec<Case> {
         // The journal's pages.
         ok("materials_inventory", None).has(json!({"id": "iron", "count": 30})),
         ok("engineering_fleet", None),
-        ok("engineering_plan", Some(plan.clone())),
-        ok("engineering_stats", Some(plan.clone())).has(json!({"current": {"fuel_capacity": 32}})),
-        ok("engineering_trip", Some(plan)).has(json!({"start": "Sol"})),
+        ok("engineering_plan", Some(plan)),
+        ok("engineering_stats", Some(json!({"plan": swapped})))
+            .has(json!({"current": {"fuel_capacity": 32}, "planned": {"fuel_capacity": 16}})),
+        ok("engineering_trip", Some(json!({"plan": swapped})))
+            .has(json!({"start": "Sol"}))
+            .has(json!({"job": {"module": "4A Frame Shift Drive"}})),
+        ok("engineering_plans", Some(json!({"plans": [swapped, {"ship_id": 9, "targets": [], "rolls": [1, 2, 3, 4, 5]}]})))
+            .has(json!({"ships": [{"ship_id": 1, "swaps": [{"slot": "FuelTank", "state": "buy"}]}], "not_in_fleet": [9]})),
         ok("engineering_headlines", None),
         ok("engineering_engineers", None),
         ok("engineering_unlocks", None),

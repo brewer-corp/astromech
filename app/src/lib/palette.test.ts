@@ -57,6 +57,8 @@ describe("palette matching", () => {
     expect(rank(all, "lightweight alloy")[0]).toMatchObject({ detail: "Module · Armour on Heavy Lifter", route: "engineering/3" });
     expect(rank(all, "anaconda")[0]).toMatchObject({ detail: "Shipyard", route: "places/shipyard/Anaconda" });
     expect(rank(all, "increased range")[0]?.detail).toMatch(/^Blueprint · /);
+    // The fleet names every group; only blueprints for a module some ship has are offered.
+    expect(all.filter((i) => /^(Blueprint|Experimental) · /.test(i.detail) && !/^engineering\/\d+$/.test(i.route))).toEqual([]);
     expect(rank(all, "material traders")[0]).toMatchObject({ detail: "Places", route: "places/material-traders" });
     expect(rank(all, "outfitting")[0]).toMatchObject({ detail: "Places", route: "places/outfitting" });
     expect(rank(all, "factors")[0]).toMatchObject({ label: "Interstellar Factors", detail: "Services", route: "places/services/interstellar_factors" });

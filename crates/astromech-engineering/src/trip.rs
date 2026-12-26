@@ -14,7 +14,6 @@
 
 use crate::data;
 use crate::engineers::{self, EngineerView};
-use crate::fleet::Ship;
 use crate::plan::TargetCost;
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap};
@@ -78,9 +77,7 @@ pub struct Trip {
     pub exact: bool,
 }
 
-fn job_from(t: &TargetCost, kind: &str, ship: &Ship) -> Job {
-    let module =
-        ship.modules.iter().find(|m| m.slot == t.slot).map(|m| m.name.clone()).unwrap_or_else(|| t.module.clone());
+fn job_from(t: &TargetCost, kind: &str) -> Job {
     let (what, grade) = if kind == "grades" {
         let from = t.steps.first().map(|s| s.0).unwrap_or(t.grade);
         let to = t.steps.last().map(|s| s.0).unwrap_or(t.grade);
@@ -96,7 +93,7 @@ fn job_from(t: &TargetCost, kind: &str, ship: &Ship) -> Job {
     Job {
         slot: t.slot.clone(),
         slot_name: t.slot_name.clone(),
-        module,
+        module: t.module.clone(),
         kind: kind.into(),
         blueprint: t.blueprint.clone(),
         what,
@@ -110,9 +107,9 @@ fn group_engineers(group: &str) -> Vec<String> {
     data::group(group).map(|g| g.all_engineers().into_iter().map(str::to_string).collect()).unwrap_or_default()
 }
 
-/// Plan the trip. `start` is the commander's position, `hop` counts jumps between two points.
+/// Plan the trip for what [`crate::evaluate`] says each target costs, which is on the ship with
+/// the plan's module swaps done. `start` is the commander's position, `hop` counts jumps between two points.
 pub fn plan_trip(
-    ship: &Ship,
     targets: &[TargetCost],
     engs: &[EngineerView],
     start: Option<(&str, [f64; 3])>,
@@ -125,11 +122,11 @@ pub fn plan_trip(
     let mut jobs: Vec<(Job, Vec<String>)> = vec![];
     // Targets that can't apply have no steps and no experimental, so they make no jobs.
     for t in targets {
-        let group = ship.modules.iter().find(|m| m.slot == t.slot).and_then(|m| m.group.clone()).unwrap_or_default();
+        let group = t.group.as_deref().unwrap_or_default();
         if !t.steps.is_empty() {
-            let mut job = job_from(t, "grades", ship);
+            let mut job = job_from(t, "grades");
             let offer: Vec<&EngineerView> =
-                engs.iter().filter(|e| engineers::offers(&e.name, &t.blueprint, &group) >= job.grade).collect();
+                engs.iter().filter(|e| engineers::offers(&e.name, &t.blueprint, group) >= job.grade).collect();
             let cands: Vec<String> = offer.iter().filter(|e| e.unlocked()).map(|e| engineers::key(&e.name)).collect();
             if cands.is_empty() {
                 blocked.push(Blocked {
@@ -163,8 +160,8 @@ pub fn plan_trip(
             }
         }
         if t.experimental_needed {
-            let job = job_from(t, "experimental", ship);
-            let all = group_engineers(&group);
+            let job = job_from(t, "experimental");
+            let all = group_engineers(group);
             let cands: Vec<String> = all
                 .iter()
                 .filter(|n| by_key.get(&engineers::key(n)).is_some_and(|e| e.unlocked()))

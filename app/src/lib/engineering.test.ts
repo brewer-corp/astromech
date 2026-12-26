@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import sample from "../preview/fixtures/engineering.json";
 import ships from "../preview/fixtures/ships.json";
-import { fittedLine, shoppingChange, slotGroup, type PlanResult, type Ship } from "./engineering";
+import { fittedLine, samePlan, shoppingChange, slotGroup, type ModuleSwap, type Plan, type PlanResult, type Ship } from "./engineering";
 
 describe("slotGroup", () => {
   // Every slot name in the preview's recorded fleets, and the military slot they lack.
@@ -62,5 +62,22 @@ describe("shoppingChange", () => {
   it("sends an empty list for a plan with nothing left to collect", () => {
     const plan = { ...(sample.plan as unknown as PlanResult), farm: [] };
     expect(shoppingChange(plan).materials).toEqual([]);
+  });
+});
+
+describe("samePlan", () => {
+  const plan = (...swaps: ModuleSwap[]): Plan => ({ ...(sample.plan_input as unknown as Plan), swaps });
+  const item = "int_hyperdrive_size5_class5";
+  const bought = { slot: "FrameShiftDrive", item };
+  const stored = { ...bought, stored: { item, system: "Sol", blueprint: "FSD_LongRange", grade: 3 } };
+  it("tells a stored module from a bought one, and stored copies apart by any of their fields", () => {
+    expect(samePlan(plan(stored), plan(bought))).toBe(false);
+    for (const other of [{ system: "Deciat" }, { blueprint: "FSD_FastBoot" }, { grade: 4 }, { storage_slot: 2 }, { key: "k" }])
+      expect(samePlan(plan(stored), plan({ ...stored, stored: { ...stored.stored, ...other } }))).toBe(false);
+  });
+  it("takes the same swaps in any order, and none as an empty list", () => {
+    const strip = { slot: "Slot01_Size6", item: null };
+    expect(samePlan(plan(stored, strip), plan(strip, { ...stored }))).toBe(true);
+    expect(samePlan(plan(), sample.plan_input as unknown as Plan)).toBe(true);
   });
 });

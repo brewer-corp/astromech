@@ -168,6 +168,20 @@ pub fn module(item: &str) -> Option<&'static ModuleInfo> {
     catalog().modules.get(&item.to_ascii_lowercase())
 }
 
+/// A module's size class (0 for utility mounts), from its symbol when the catalogue lacks it.
+pub fn module_class(item: &str) -> Option<u8> {
+    module(item).and_then(|m| m.class).or_else(|| {
+        let item = item.to_ascii_lowercase();
+        let (_, rest) = item.split_once("_size")?;
+        rest.split(|c: char| !c.is_ascii_digit()).next()?.parse().ok()
+    })
+}
+
+/// The catalogue's id for a blueprint name, or the name itself when it isn't there.
+pub fn canonical_blueprint(name: &str) -> String {
+    blueprint_id(name).unwrap_or(name).to_string()
+}
+
 pub fn modifier(stat: &str) -> Option<&'static Modifier> {
     catalog().modifiers.get(stat)
 }

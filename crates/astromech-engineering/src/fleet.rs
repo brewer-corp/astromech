@@ -24,8 +24,12 @@ pub struct Fleet {
     pub ships: Vec<Ship>,
     /// Modules in storage, from the last `StoredModules`.
     pub stored_modules: Vec<Stored>,
-    /// Engineering options for every module group on these ships.
+    /// Engineering options for every module group that can be engineered, fitted or not: a plan may
+    /// swap in a module no ship has yet.
     pub groups: BTreeMap<String, GroupOptions>,
+    /// Module group id in `groups` by journal symbol (lowercase), for every module that can be
+    /// engineered.
+    pub module_groups: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, ts_rs::TS)]
@@ -54,6 +58,10 @@ pub struct Ship {
     /// are worked out from.
     #[serde(skip)]
     pub loadout: Vec<ModuleSnap>,
+    /// Every outfitting slot this ship's `Loadout`s have listed, also ones empty now: the journal
+    /// leaves an empty slot out, so this is how a plan can fill one again.
+    #[serde(skip)]
+    pub slots: Vec<KnownSlot>,
     /// Builder links for this loadout. `None` when the raw `Loadout` was not kept, or an
     /// `EngineerCraft` since then means it no longer matches the ship.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -61,15 +69,31 @@ pub struct Ship {
     pub links: Option<ShipLinks>,
 }
 
+/// An outfitting slot a ship is known to have.
+#[derive(Debug, Clone, PartialEq)]
+pub struct KnownSlot {
+    pub slot: String,
+    /// The largest module class seen in it: no more than a lower bound on the slot's size, unless
+    /// it can't take a smaller module.
+    pub class: Option<u8>,
+}
+
 /// A module in storage.
 #[derive(Debug, Clone, PartialEq, Serialize, ts_rs::TS)]
 pub struct Stored {
+    /// Names this copy, telling identical ones apart. It holds while the journal gives the copy
+    /// the same `storage_slot`; without one, copies are numbered in the order they were stored.
+    pub key: String,
+    /// Its place in the last `StoredModules`; `None` for one stored since.
+    pub storage_slot: Option<i64>,
     pub item: String,
     pub name: String,
     /// `None` while in transit.
     pub system: Option<String>,
     pub value: Option<i64>,
-    /// Blueprint name and grade when engineered.
+    /// Blueprint id, name and grade when engineered. The journal gives neither the roll nor the
+    /// experimental of a stored module.
+    pub blueprint: Option<String>,
     pub blueprint_name: Option<String>,
     pub grade: Option<u8>,
 }
@@ -131,6 +155,8 @@ struct Seen {
     rebuy: Option<i64>,
     value: Option<i64>,
     modules: Vec<ModuleSnap>,
+    /// Every outfitting slot listed so far, with the largest class seen in it.
+    slots: BTreeMap<String, Option<u8>>,
     /// The `Loadout` line as written, for the builder links.
     raw: Option<Value>,
     /// An `EngineerCraft` changed a module since `raw` was written.
@@ -202,6 +228,11 @@ impl FleetBuilder {
                 }
                 self.current = Some(*id);
                 self.stored.remove(id);
+                let mut slots = self.loadouts.remove(id).map(|s| s.slots).unwrap_or_default();
+                for m in modules.iter().filter(|m| bay(&m.slot).is_some()) {
+                    let class = slots.entry(m.slot.clone()).or_default();
+                    *class = (*class).max(data::module_class(&m.item));
+                }
                 self.loadouts.insert(
                     *id,
                     Seen {
@@ -213,6 +244,7 @@ impl FleetBuilder {
                         rebuy: *rebuy,
                         value: hull_value.map(|h| h + modules_value.unwrap_or(0)),
                         modules: modules.clone(),
+                        slots,
                         raw: None,
                         crafted: false,
                     },
@@ -464,16 +496,26 @@ impl FleetBuilder {
                 },
             )
         });
-        let mut groups = BTreeMap::new();
-        for g in ships.iter().flat_map(|s| s.modules.iter()).filter_map(|m| m.group.as_deref()) {
-            if !groups.contains_key(g) {
-                if let Some(o) = group_options(g) {
-                    groups.insert(g.to_string(), o);
-                }
+        let c = data::catalog();
+        let groups = c.groups.keys().filter_map(|g| Some((g.clone(), group_options(g)?))).collect();
+        let module_groups = c
+            .modules
+            .iter()
+            .filter(|(_, m)| c.groups.contains_key(&m.group))
+            .map(|(item, m)| (item.clone(), m.group.clone()))
+            .collect();
+        let mut stored_modules: Vec<Stored> = vec![];
+        let mut copies: HashMap<String, u32> = HashMap::new();
+        for (m, _) in &self.stored_modules {
+            let mut s = stored_module(m);
+            let n = copies.entry(s.key.clone()).or_default();
+            if s.storage_slot.is_none() || *n > 0 {
+                s.key = format!("{}|{n}", s.key);
             }
+            *n += 1;
+            stored_modules.push(s);
         }
-        let stored_modules = self.stored_modules.iter().map(|(m, _)| stored_module(m)).collect();
-        Fleet { source: source.into(), ships, stored_modules, groups }
+        Fleet { source: source.into(), ships, stored_modules, groups, module_groups }
     }
 
     fn ship(&self, id: i64) -> Ship {
@@ -482,7 +524,7 @@ impl FleetBuilder {
         let ship_type =
             seen.map(|s| s.ship_type.clone()).or_else(|| stored.map(|s| s.ship_type.clone())).unwrap_or_default();
         let mut modules: Vec<Fitted> = seen.map(|s| s.modules.iter().filter_map(fitted).collect()).unwrap_or_default();
-        modules.sort_by_key(|m| slot_order(&m.slot));
+        sort_modules(&mut modules);
         Ship {
             id,
             type_name: data::ship_name(&ship_type),
@@ -499,6 +541,9 @@ impl FleetBuilder {
             rebuy: seen.and_then(|s| s.rebuy),
             modules,
             loadout: seen.map(|s| s.modules.clone()).unwrap_or_default(),
+            slots: seen
+                .map(|s| s.slots.iter().map(|(slot, class)| KnownSlot { slot: slot.clone(), class: *class }).collect())
+                .unwrap_or_default(),
             links: seen
                 .filter(|s| !s.crafted)
                 .and_then(|s| s.raw.as_ref())
@@ -530,14 +575,30 @@ fn stored_module(m: &StoredModule) -> Stored {
     let name =
         data::module(&m.item).map(|i| i.display()).or_else(|| m.localised.clone()).unwrap_or_else(|| m.item.clone());
     let bp = m.blueprint.as_deref();
+    let blueprint = bp.map(data::canonical_blueprint);
+    let grade = bp.and(m.level);
+    // The engineering is part of the name, so a slot reused for another copy is not taken for it.
+    let what = format!(
+        "{}|{}|{}",
+        m.item,
+        blueprint.as_deref().unwrap_or_default(),
+        grade.map(|g| g.to_string()).unwrap_or_default()
+    );
+    let key = match m.storage_slot {
+        Some(n) => format!("slot:{n}|{what}"),
+        None => format!("{what}|{}", m.system.as_deref().unwrap_or_default()),
+    };
     Stored {
+        key,
+        storage_slot: m.storage_slot,
         item: m.item.clone(),
         name,
         system: m.system.clone(),
         value: m.value,
+        blueprint,
         blueprint_name: bp
             .map(|b| data::blueprint(b).map(|(_, d)| d.name.clone()).unwrap_or_else(|| b.replace('_', " "))),
-        grade: bp.and(m.level),
+        grade,
     }
 }
 
@@ -547,6 +608,12 @@ fn fitted(m: &ModuleSnap) -> Option<Fitted> {
     if info.is_none() && m.engineering.is_none() {
         return None;
     }
+    Some(fitted_module(m))
+}
+
+/// `m` as the ship lists it, also when the outfitting catalogue doesn't have it.
+pub(crate) fn fitted_module(m: &ModuleSnap) -> Fitted {
+    let info = data::module(&m.item);
     let group = info.map(|i| i.group.clone()).filter(|g| data::group(g).is_some());
     let engineering = m.engineering.as_ref().map(|e| {
         let bp = data::blueprint(&e.blueprint);
@@ -565,13 +632,59 @@ fn fitted(m: &ModuleSnap) -> Option<Fitted> {
             engineer: e.engineer.clone(),
         }
     });
-    Some(Fitted {
+    Fitted {
         slot: m.slot.clone(),
         slot_name: slot_name(&m.slot),
         item: m.item.clone(),
         name: info.map(|i| i.display()).unwrap_or_else(|| m.item.clone()),
         group,
         engineering,
+    }
+}
+
+/// In outfitting's order: core, hardpoints largest first, utility, optional.
+pub(crate) fn sort_modules(modules: &mut [Fitted]) {
+    modules.sort_by_key(|m| slot_order(&m.slot));
+}
+
+/// What a slot takes.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum Bay {
+    Armour,
+    /// The one module group a core slot takes.
+    Core(&'static str),
+    /// A weapon hardpoint, by its size.
+    Weapon(u8),
+    Utility,
+    /// An optional or military slot, by its size when the name has it.
+    Internal(Option<u8>),
+}
+
+/// What the journal's `slot` takes; `None` for cosmetics and the slots outfitting can't change.
+pub(crate) fn bay(slot: &str) -> Option<Bay> {
+    let s = slot.to_ascii_lowercase();
+    let (stem, number) = trailing_number(&s);
+    Some(match s.as_str() {
+        "armour" => Bay::Armour,
+        "powerplant" => Bay::Core("pp"),
+        "mainengines" => Bay::Core("t"),
+        "frameshiftdrive" => Bay::Core("fsd"),
+        "lifesupport" => Bay::Core("ls"),
+        "powerdistributor" => Bay::Core("pd"),
+        "radar" => Bay::Core("s"),
+        "fueltank" => Bay::Core("ft"),
+        _ => match (stem, number) {
+            ("tinyhardpoint", Some(_)) => Bay::Utility,
+            ("smallhardpoint", Some(_)) => Bay::Weapon(1),
+            ("mediumhardpoint", Some(_)) => Bay::Weapon(2),
+            ("largehardpoint", Some(_)) => Bay::Weapon(3),
+            ("hugehardpoint", Some(_)) => Bay::Weapon(4),
+            ("military" | "cargo" | "limpetcontroller" | "fighterbay", Some(_)) => Bay::Internal(None),
+            (stem, Some(n)) if stem.starts_with("slot") && stem.ends_with("_size") => {
+                Bay::Internal(u8::try_from(n).ok())
+            }
+            _ => return None,
+        },
     })
 }
 

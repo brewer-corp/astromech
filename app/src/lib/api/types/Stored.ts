@@ -3,12 +3,22 @@
 /**
  * A module in storage.
  */
-export type Stored = { item: string, name: string, 
+export type Stored = { 
+/**
+ * Names this copy, telling identical ones apart. It holds while the journal gives the copy
+ * the same `storage_slot`; without one, copies are numbered in the order they were stored.
+ */
+key: string, 
+/**
+ * Its place in the last `StoredModules`; `None` for one stored since.
+ */
+storage_slot: number | null, item: string, name: string, 
 /**
  * `None` while in transit.
  */
 system: string | null, value: number | null, 
 /**
- * Blueprint name and grade when engineered.
+ * Blueprint id, name and grade when engineered. The journal gives neither the roll nor the
+ * experimental of a stored module.
  */
-blueprint_name: string | null, grade: number | null, };
+blueprint: string | null, blueprint_name: string | null, grade: number | null, };
