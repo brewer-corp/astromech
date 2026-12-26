@@ -454,6 +454,11 @@ the drawer under revision 5's header. The frame, on the same page, with the draw
 [875 x 971](docs/design/revision-6/frame-875x971-after.png); the ship selector,
 [frame-fleet-1920x1080-after.png](docs/design/revision-6/frame-fleet-1920x1080-after.png); and the
 route drawer, [route-drawer-1920x1080-after.png](docs/design/revision-6/route-drawer-1920x1080-after.png).
+Settings, set in its rows: [1920 x 1080](docs/design/revision-6/settings-1920x1080-after.png),
+[875 x 971](docs/design/revision-6/settings-875x971-after.png), with the
+[callouts' columns](docs/design/revision-6/callouts-1920x1080-after.png), a
+[button being bound](docs/design/revision-6/settings-press-to-bind-1920x1080-after.png) and
+[Data sharing](docs/design/revision-6/datasharing-1920x1080-after.png).
 
 The approved mockups of earlier revisions, at 2560 x 1440 unless named. They show the direction; where a capture
 and a rule here differ, the rule wins, and the differences are said where the capture is cited.
