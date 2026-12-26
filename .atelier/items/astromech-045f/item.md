@@ -27,18 +27,18 @@ backwards compatible with legacy `Plan` JSON and existing TypeScript callers.
 
 ## Ready for review
 
-- [ ] `crates/astromech-engineering/src/fleet.rs` extends `Stored` with `storage_slot:
+- [x] `crates/astromech-engineering/src/fleet.rs` extends `Stored` with `storage_slot:
   Option<i64>`, `blueprint: Option<String>` (canonical blueprint id), and a deterministic
   `key: String` distinguishing identical stored copies; populates `Fleet.groups` for **all**
   supported engineering module groups (not only fitted fleet groups); and exposes canonical
   item-to-group resolution so swapping into a group absent from the fleet (e.g. Pulse Laser ->
   Beam Laser) still provides full blueprints and experimentals.
-- [ ] `crates/astromech-engineering/src/plan.rs` defines `StoredRef` and `ModuleSwap` (`slot`,
+- [x] `crates/astromech-engineering/src/plan.rs` defines `StoredRef` and `ModuleSwap` (`slot`,
   `item: Option<String>`, `stored: Option<StoredRef>`) and adds
   `#[serde(default)] #[ts(optional)] pub swaps: Vec<ModuleSwap>` to `Plan`. Legacy `Plan` JSON
   without `swaps` deserializes unchanged, and existing TS callers/fixtures without `swaps`
   continue to typecheck.
-- [ ] Swap application and reconciliation (`planned_modules`, `cost_target`, `evaluate`,
+- [x] Swap application and reconciliation (`planned_modules`, `cost_target`, `evaluate`,
   `trip::plan_trip`, and `crates/astromech-api/src/lookups.rs:461`):
   - Resolves `swap.stored` server-side against `fleet.stored_modules` (treating stored roll
     quality as full `1.0` for stats, charging `grade + 1..=target.grade`, charging requested
@@ -51,13 +51,13 @@ backwards compatible with legacy `Plan` JSON and existing TypeScript callers.
     oversized items are handled deterministically without panicking.
   - `engineering_trip` (`lookups.rs:461` -> `trip.rs:83,128`) uses the effective swapped module
     name and new engineering group for stop jobs and eligible engineers.
-- [ ] `astromech_ship::compare` (and `engineering_stats` in `crates/astromech-api/src/commands.rs`)
+- [x] `astromech_ship::compare` (and `engineering_stats` in `crates/astromech-api/src/commands.rs`)
   evaluates `planned` stats with reconciled `plan.swaps` applied.
-- [ ] `astromech_engineering::evaluate_many` + `engineering_plans` command sums recipe material
+- [x] `astromech_engineering::evaluate_many` + `engineering_plans` command sums recipe material
   needs across multiple active ship plans first, reserves inventory **once**, and runs
   `trade_surplus` + `farm_route` on the combined remainder so two active ships never
   double-spend inventory or surplus.
-- [ ] Unit tests in `astromech-engineering` and `astromech-ship` prove:
+- [x] Unit tests in `astromech-engineering` and `astromech-ship` prove:
   1. Legacy `Plan` JSON without `swaps` deserializes and evaluates identically.
   2. Reference-loadout equivalence: `compare` on a ship with slot S swapped to Y equals
      `stats` on a journal loadout with Y actually fitted in S (using `coriolis.rs` fixtures),
@@ -72,12 +72,12 @@ backwards compatible with legacy `Plan` JSON and existing TypeScript callers.
      crafted progress.
   6. Combined `evaluate_many` across two ships sharing a material and a trade donor reserves
      inventory once without double-spending.
-- [ ] `ts-rs` bindings under `app/src/lib/api/types/` are regenerated (`Plan.ts`,
+- [x] `ts-rs` bindings under `app/src/lib/api/types/` are regenerated (`Plan.ts`,
   `ModuleSwap.ts`, `StoredRef.ts`, `Stored.ts`, `CombinedPlanResult.ts`),
   `crates/astromech-app/tests/every_window_command.rs` covers `engineering_plans` and a plan
   with `swaps`, and `app/src/preview/shell.ts` updates `samePlan` to compare `swaps` and handles
   `engineering_plans` without throwing.
-- [ ] `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
+- [x] `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
   `cargo test --workspace`, `python3 scripts/check-deps.py`, `cargo deny check`, and
   `pnpm --dir app check` pass.
 
@@ -91,3 +91,56 @@ generated `app/src/lib/api/types/*`, and `app/src/preview/shell.ts` (`samePlan` 
 
 Out: regenerating empty unequipped hull bay templates in `data/catalog/ships.json` from an
 external `EDCD/coriolis-data` clone, and Fleet UI changes (`astromech-ez6p`).
+
+## Report
+
+A build plan can now swap modules (new, or a copy in storage) and empty slots, and costs, stats and
+the engineer trip are all worked out on the ship with that done. `engineering_plans` costs several
+ships' plans against one inventory. No page uses either yet (`astromech-ez6p`, `astromech-12xl`).
+
+**For the lead**
+
+- `savedPlan` in `app/src/lib/engineering.ts` still drops `swaps` when it reads a saved plan.
+  Nothing on `main` saves any yet; `astromech-ez6p` has to carry them when it rewrites that store.
+- The journal leaves an emptied slot out of `Loadout`, so its row disappears from `Ship.modules`.
+  The core remembers the slot and accepts a swap into it, but does not send the list to the window.
+  If `astromech-ez6p` should show such a slot, expose `Ship.slots`.
+
+**How it works**
+
+- `refit` in `plan.rs` is the one place swaps are applied and reconciled. `evaluate`,
+  `evaluate_many` and `astromech_ship::compare` use it. `plan_trip` no longer takes the ship: the
+  module name and group come from `TargetCost`, so it cannot read the old module.
+- `PlanResult.swaps` says where each swap stands (`buy`, `stored`, `strip`, `done`, `ignored`) with
+  a note, so the quests can list only what is still to do.
+- `CombinedPlanResult` has the shared materials, trades and farming, each ship's own costs, swaps
+  and `shopping` list (in the form `shopping_set` takes), and `not_in_fleet` for plans of ships
+  that are gone. A stored module two plans name goes to the first.
+- `Fleet.module_groups` maps each module symbol that can be engineered to its group.
+
+**Choices to check**
+
+- When the same module model is already fitted, a copy found by its `StorageSlot` counts as still to
+  fit. One that only looks the same (slot gone, or stored since the last `StoredModules`) counts as
+  done if the fitted module has at least its engineering, so crafted grades are never wiped.
+- Core and military slots don't name their size. Their limit is the largest class the ship's
+  journal has shown there, so an upsize is refused if the journal only ever saw a smaller module.
+- A module that is the wrong kind for the slot, or another hull's armour, is ignored with a note,
+  like an oversized one.
+
+**Different from the item's text**
+
+- ts-rs refuses `#[ts(optional)]` on a `Vec`. `skip_serializing_if` gives the same
+  `swaps?: Array<ModuleSwap>`.
+- `samePlan` is in `app/src/lib/engineering.ts`, not `preview/shell.ts`, so it changed there.
+- Also touched outside Scope: `data.rs` (module class and blueprint id lookups);
+  `modules/engineering/palette.ts` with a line in `palette.test.ts` (with every group in the fleet,
+  Find would have offered blueprints for modules no ship has); `preview_fixtures.rs` and the three
+  fixtures holding a fleet, regenerated from the core (about 8,900 generated lines).
+
+**Checks**, all on this machine: `cargo fmt --all -- --check`; `cargo clippy --workspace
+--all-targets --locked -- -D warnings`; `cargo test --workspace --locked` (1500 passed, 0 failed, 3
+ignored); `check-deps.py`; `cargo deny check`; `check-guide.py`; `pnpm --dir app check` (0 errors),
+`lint` and `test` (930 passed). The new tests are `crates/astromech-engineering/tests/swaps.rs` and
+the last three in `crates/astromech-ship/tests/coriolis.rs`. Not run: the Windows-only features and
+the journeys, which the item doesn't list.
