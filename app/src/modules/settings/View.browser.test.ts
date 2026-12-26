@@ -62,6 +62,31 @@ describe("Settings → Elite", () => {
     expect((await previewAnswer("find_elite")).found).toMatchObject({ bindings_dir: "D:\\Elite\\Bindings", journal_dir: "D:\\Elite\\Journals" });
   });
 
+  it("keeps the saved folder in its box until the core has looked there, and names the usual one for an emptied box", async () => {
+    on("ready");
+    render(View);
+    const box = (await screen.findByLabelText("Bindings folder")) as HTMLInputElement;
+    await waitFor(() => expect(box.value).not.toBe(""));
+    const usual = box.value;
+    let release = () => {};
+    const looking = new Promise<void>((r) => (release = r));
+    const looked = vi.fn(async () => {
+      await looking;
+      return previewAnswer("find_elite");
+    });
+    answer("find_elite", looked);
+    await fireEvent.input(box, { target: { value: "D:\\Elite\\Bindings" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Save bindings folder" }));
+    await waitFor(() => expect(looked).toHaveBeenCalled());
+    expect(box.value).toBe("D:\\Elite\\Bindings");
+    release();
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Save bindings folder" })).toBeNull());
+    expect(box.value).toBe("D:\\Elite\\Bindings");
+    await fireEvent.input(box, { target: { value: "" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Save bindings folder" }));
+    await waitFor(() => expect(box.value).toBe(usual));
+  });
+
   it("fixes a voice action with no keyboard key", async () => {
     on("ready");
     render(View);

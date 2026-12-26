@@ -59,9 +59,10 @@ on:
       - scripts/onboarding_smoke.py
       - scripts/app_cost.py
       - scripts/upgrade_smoke.py
-      # What the onboarding smoke test drives: Settings, the voice tester and the window's half
-      # of its one command, `call`, which every page it opens calls through (the mock game,
-      # crates/astromech-mockgame, is under crates/**)
+      # What the onboarding smoke test drives: the status bar's setup cue, Settings, the voice
+      # tester and the window's half of its one command, `call`, which every page it opens calls
+      # through (the mock game, crates/astromech-mockgame, is under crates/**)
+      - app/src/lib/ui/StatusBar.svelte
       - app/src/modules/settings/**
       - app/src/modules/voicetester/**
       - app/src/App.svelte

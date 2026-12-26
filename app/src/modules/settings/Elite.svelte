@@ -27,7 +27,9 @@
 
   const edited = (f: Folder) => found !== null && typed[f].trim() !== (found[f] ?? "");
 
-  async function find() {
+  /** Ask the core where the folders are. `saved` is the one just saved and what was sent for it: its
+   * box takes the core's answer (for an emptied box, Elite's usual folder). */
+  async function find(saved?: { folder: Folder; text: string }) {
     const r = await coreCall("find_elite");
     if (!r.ok) {
       errors.say("install", String(r.error));
@@ -35,7 +37,8 @@
     }
     errors.clear("install");
     // A box being edited keeps what is typed in it.
-    const keep = { bindings_dir: edited("bindings_dir"), journal_dir: edited("journal_dir") };
+    const kept = (f: Folder) => edited(f) && !(f === saved?.folder && typed[f].trim() === saved.text);
+    const keep = { bindings_dir: kept("bindings_dir"), journal_dir: kept("journal_dir") };
     found = r.found;
     for (const f of ["bindings_dir", "journal_dir"] as const) if (!keep[f]) typed[f] = r.found[f] ?? "";
   }
@@ -46,26 +49,25 @@
   });
 
   /** Look again for the folders, and read the presets in them again. */
-  async function again() {
+  async function again(saved?: { folder: Folder; text: string }) {
     busy = true;
     await api.reset().catch(() => undefined);
-    await Promise.all([find(), binds.load()]);
+    await Promise.all([find(saved), binds.load()]);
     busy = false;
   }
 
   async function save(f: Folder) {
     busy = true;
     errors.clear(f);
-    const r = await coreCall("set_folders", { [f]: typed[f].trim() });
+    const text = typed[f].trim();
+    const r = await coreCall("set_folders", { [f]: text });
     busy = false;
     if (!r.ok) {
       errors.say(f, String(r.error));
       return;
     }
     notify(`${NAMES[f]} saved.`);
-    // An emptied box goes back to Elite's usual folder, which the core names.
-    if (found) typed[f] = found[f] ?? "";
-    await again();
+    await again({ folder: f, text });
   }
 
   const bad = $derived(binds.rows.filter((r) => r.issues.some((i) => i.level === "error")));
@@ -104,7 +106,7 @@
   <dt class="type-name">Game install</dt>
   <dd class="value">
     <span class="type-label">{found ? (found.install ? `${found.install}${found.install_source ? ` · ${found.install_source}` : ""}` : "Not found") : "—"}</span>
-    <Button disabled={busy} onclick={again}>Check again</Button>
+    <Button disabled={busy} onclick={() => again()}>Check again</Button>
   </dd>
   {#if found && !found.install}
     <dd class="hint type-label"><span>Only Elite's built-in presets need it. Your own work without it.</span></dd>
