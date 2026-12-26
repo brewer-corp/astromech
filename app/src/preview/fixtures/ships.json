@@ -4072,6 +4072,138 @@
         "name": "Synthetic_Krait",
         "rebuy": null,
         "ship_type": "krait_mkii",
+        "slots": [
+          {
+            "class": 1,
+            "slot": "Armour",
+            "slot_name": "Armour"
+          },
+          {
+            "class": 7,
+            "slot": "PowerPlant",
+            "slot_name": "Power plant"
+          },
+          {
+            "class": 6,
+            "slot": "MainEngines",
+            "slot_name": "Thrusters"
+          },
+          {
+            "class": 5,
+            "slot": "FrameShiftDrive",
+            "slot_name": "Frame shift drive"
+          },
+          {
+            "class": 4,
+            "slot": "LifeSupport",
+            "slot_name": "Life support"
+          },
+          {
+            "class": 7,
+            "slot": "PowerDistributor",
+            "slot_name": "Power distributor"
+          },
+          {
+            "class": 6,
+            "slot": "Radar",
+            "slot_name": "Sensors"
+          },
+          {
+            "class": 5,
+            "slot": "FuelTank",
+            "slot_name": "Fuel tank"
+          },
+          {
+            "class": 3,
+            "slot": "LargeHardpoint1",
+            "slot_name": "Large hardpoint 1"
+          },
+          {
+            "class": 3,
+            "slot": "LargeHardpoint2",
+            "slot_name": "Large hardpoint 2"
+          },
+          {
+            "class": 3,
+            "slot": "LargeHardpoint3",
+            "slot_name": "Large hardpoint 3"
+          },
+          {
+            "class": 2,
+            "slot": "MediumHardpoint1",
+            "slot_name": "Medium hardpoint 1"
+          },
+          {
+            "class": 2,
+            "slot": "MediumHardpoint2",
+            "slot_name": "Medium hardpoint 2"
+          },
+          {
+            "class": 0,
+            "slot": "TinyHardpoint1",
+            "slot_name": "Utility 1"
+          },
+          {
+            "class": 0,
+            "slot": "TinyHardpoint2",
+            "slot_name": "Utility 2"
+          },
+          {
+            "class": 0,
+            "slot": "TinyHardpoint3",
+            "slot_name": "Utility 3"
+          },
+          {
+            "class": 0,
+            "slot": "TinyHardpoint4",
+            "slot_name": "Utility 4"
+          },
+          {
+            "class": 6,
+            "slot": "Slot01_Size6",
+            "slot_name": "Optional 1 (size 6)"
+          },
+          {
+            "class": 5,
+            "slot": "Slot02_Size6",
+            "slot_name": "Optional 2 (size 6)"
+          },
+          {
+            "class": 5,
+            "slot": "Slot03_Size5",
+            "slot_name": "Optional 3 (size 5)"
+          },
+          {
+            "class": 5,
+            "slot": "Slot04_Size5",
+            "slot_name": "Optional 4 (size 5)"
+          },
+          {
+            "class": 4,
+            "slot": "Slot05_Size4",
+            "slot_name": "Optional 5 (size 4)"
+          },
+          {
+            "class": 3,
+            "slot": "Slot06_Size3",
+            "slot_name": "Optional 6 (size 3)"
+          },
+          {
+            "class": 3,
+            "slot": "Slot07_Size3",
+            "slot_name": "Optional 7 (size 3)"
+          },
+          {
+            "class": 2,
+            "slot": "Slot08_Size2",
+            "slot_name": "Optional 8 (size 2)"
+          },
+          {
+            "class": 1,
+            "slot": "Slot09_Size1",
+            "slot_name": "Optional 9 (size 1)"
+          }
+        ],
         "system": null,
         "type_name": "Krait MkII",
         "value": null

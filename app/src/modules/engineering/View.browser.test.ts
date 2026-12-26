@@ -1,4 +1,4 @@
-// Ships > Ships: the selected ship's head and hero values, its Loadout, and the fleet strip.
+// Fleet > a ship: its head and headline figures, and its modules as fitted.
 // Stats come from preview/fixtures/ships.json (the real core's, in the world worlds/preview/krait).
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
@@ -29,7 +29,7 @@ function emptyStats(): Compared {
 
 /** The hero value under a label, as shown with its unit. */
 async function hero(label: string): Promise<string> {
-  const l = await screen.findByText(label, { selector: ".hero > span" });
+  const l = await screen.findByText(label, { selector: ".gauge > span" });
   return l.parentElement!.textContent!.replace(label, "").replace(/\s+/g, " ").trim();
 }
 
@@ -45,7 +45,7 @@ afterEach(cleanup);
 
 it("shows jump range, shields, top speed and power used in the head", async () => {
   render(View);
-  expect(await screen.findByRole("button", { name: "Loadout", pressed: true })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Fitted", pressed: true })).toBeTruthy();
   await screen.findByText("1428");
   expect(await hero("Jump range")).toBe("24.9ly");
   expect(await hero("Shields")).toBe("1428MJ");
@@ -53,38 +53,20 @@ it("shows jump range, shields, top speed and power used in the head", async () =
   expect(await hero("Power used")).toBe("28.2of 44.1 MW");
 });
 
-it("lists the fitted modules in the game's outfitting groups, leaving out the fixed ones", async () => {
+it("lists the fitted modules in the game's outfitting groups, leaving out the fixed ones, with nothing to press", async () => {
   render(View);
   const groups = await screen.findAllByRole("heading", { level: 3 });
   expect(groups.map((h) => h.textContent)).toEqual(["Hardpoints", "Utility", "Core", "Optional"]);
   const core = screen.getByRole("region", { name: "Core" });
-  expect(within(core).getByRole("button", { name: "Frame shift drive: 5A Frame Shift Drive" })).toBeTruthy();
-  expect(screen.queryByRole("button", { name: /Planetary/ })).toBeNull();
+  expect(within(core).getByRole("listitem", { name: "Frame shift drive: 5A Frame Shift Drive" }).textContent).toContain("90%");
+  for (const h of groups) expect(within(h.closest("section")!).queryAllByRole("button")).toEqual([]);
+  expect(screen.queryByRole("listitem", { name: /Planetary/ })).toBeNull();
 });
 
-it("shows the plan on Plan, with the hull's handling in the stats", async () => {
-  location.hash = "#/engineering/1/plan";
+it("shows a slot that lost its module as an empty one", async () => {
+  fleet.ships[0]!.modules = fleet.ships[0]!.modules.filter((m) => m.slot !== "Slot09_Size1");
   render(View);
-  const ship = await screen.findByRole("rowgroup", { name: "Handling (°/s)" });
-  const row = (name: string) => within(ship).getByRole("rowheader", { name }).parentElement!.querySelector("td")!.textContent;
-  expect([row("Pitch"), row("Roll"), row("Yaw")]).toEqual(["36", "90", "16"]);
-  expect(screen.queryByRole("region", { name: "Core" })).toBeNull();
-});
-
-it("switches from Loadout to Plan", async () => {
-  render(View);
-  expect(await screen.findByRole("region", { name: "Core" })).toBeTruthy();
-  await fireEvent.click(screen.getByRole("button", { name: "Plan", pressed: false }));
-  expect(await screen.findByRole("region", { name: "Ship stats" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Plan", pressed: true })).toBeTruthy();
-  expect(location.hash).toBe("#/engineering/1/plan");
-});
-
-it("opens the Loadout for the selected ship", async () => {
-  location.hash = "#/engineering/1/plan";
-  render(View);
-  await fireEvent.click(await screen.findByRole("button", { name: "Loadout", pressed: false }));
-  expect(location.hash).toBe("#/engineering/1");
+  expect(await screen.findByRole("listitem", { name: "Optional 9 (size 1): Empty" })).toBeTruthy();
 });
 
 it("says when the hull is not in the ship data", async () => {
@@ -94,16 +76,12 @@ it("says when the hull is not in the ship data", async () => {
   expect(document.getElementById(warn.getAttribute("aria-describedby")!)?.textContent).toBe("Hull: mediumtransport01");
 });
 
-it("marks a ship incomplete when the calculations leave something out or don't know the hull", async () => {
+it("names what the calculations leave out", async () => {
   const c = emptyStats();
-  if ("current" in c) {
-    c.current.unresolved = ["Hull: krait_mkii"];
-    c.planned.unresolved = ["Hull: krait_mkii"];
-  }
+  if ("current" in c) c.current.unresolved = ["MainEngines: int_engine_size9_class9"];
   compared = c;
   render(View);
-  const warn = await screen.findByText(/Incomplete/);
-  expect(document.getElementById(warn.getAttribute("aria-describedby")!)?.textContent).toBe("Hull: krait_mkii");
+  expect((await screen.findByText(/^Incomplete|Incomplete, left out/)).textContent).toContain("Thrusters: int_engine_size9_class9");
 });
 
 it("shows a stored ship's system as a chip that copies its name", async () => {
@@ -153,4 +131,42 @@ it("keeps an empty fleet and says when a later read of it fails", async () => {
   await vi.advanceTimersByTimeAsync(1000);
   expect(await screen.findByText(/^Could not refresh: .*journal folder not found/)).toBeTruthy();
   expect(screen.getByText("No ships in the journal yet.")).toBeTruthy();
+});
+
+it("opens the loadout in Coriolis and EDSY, and the system on Spansh and Inara", async () => {
+  const opened = vi.spyOn(window, "open").mockImplementation(() => null);
+  Object.assign(fleet.ships[0]!, { current: false, system: "Shinrarta Dezhra" });
+  const links = fleet.ships[0]!.links!;
+  render(View);
+  await fireEvent.click(await screen.findByRole("button", { name: "Coriolis" }));
+  await fireEvent.click(screen.getByRole("button", { name: "EDSY" }));
+  await fireEvent.click(screen.getByRole("button", { name: "Spansh" }));
+  await fireEvent.click(screen.getByRole("button", { name: "Inara" }));
+  expect(opened.mock.calls.map((c) => c[0])).toEqual([
+    links.coriolis,
+    links.edsy,
+    "https://spansh.co.uk/search/Shinrarta%20Dezhra",
+    "https://inara.cz/elite/starsystem/?search=Shinrarta%20Dezhra",
+  ]);
+  expect(links.coriolis).toMatch(/^https:\/\/coriolis\.io\//);
+  opened.mockRestore();
+});
+
+it("links a stored ship's station on Spansh by its market id", async () => {
+  const opened = vi.spyOn(window, "open").mockImplementation(() => null);
+  Object.assign(fleet.ships[0]!, { current: false, system: "Sol", market_id: 128016640 });
+  render(View);
+  await fireEvent.click(await screen.findByRole("button", { description: "Open the station in Sol on Spansh" }));
+  expect(opened.mock.calls.map((c) => c[0])).toEqual(["https://spansh.co.uk/station/128016640"]);
+  // Its name is unknown, so there is no Inara station search; the system links stay.
+  expect(screen.queryByRole("button", { description: "Open the station in Sol on Inara" })).toBeNull();
+  expect(screen.getByRole("button", { description: "Open Sol on Inara" })).toBeTruthy();
+  opened.mockRestore();
+});
+
+it("says to refresh the loadout when the saved one is stale", async () => {
+  delete fleet.ships[0]!.links;
+  render(View);
+  expect(await screen.findByText("Re-dock or relog to refresh the Coriolis / EDSY link")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Coriolis" })).toBeNull();
 });

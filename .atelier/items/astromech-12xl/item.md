@@ -28,8 +28,23 @@ Traders`, `Faction States`, `Outfitting`, `Stored Modules`, `Engineers`, and Rou
 
 ## Ready for review
 
-*(Lead to refine checklist once `astromech-ez6p` lands; must deliver the following toward the
-mission Outcome:)*
+*(Refined by the lead after `astromech-ez6p` landed at `192cd66c`; reasons in the mission's
+`notes.md`.)*
+
+- [ ] What `astromech-ez6p` left for this item:
+  - What remains of `Build.svelte` is the `Materials and trip` tab inside a loadout on the
+    Fleet ship view (its stats and rolls already moved up the page). That tab goes only once
+    each thing it shows has its place in the list below; the editable rolls per grade stay on
+    the loadout header.
+  - `shopping_set` is synced per ship by the Fleet view (`modules/engineering/plan.svelte.ts`)
+    with a request-ordering guard and a browser test that fails without it. The shared context
+    takes that over for the whole app; the guard and its test move with it, and the Fleet view
+    stops syncing by itself so there is one owner.
+  - The window reads what the core decided about a swap (done, refused, bought, which stored
+    copy) from the core's reply, and `plannedEngineering` follows the core's rule, pinned by
+    the 12 cases in `crates/astromech-engineering/tests/planned-modules.json`. Quests and the
+    quest-aware views read the same replies and do not work a swap's state out again.
+  - Anything added that opens and closes with Escape joins `app/src/lib/ui/layers.ts`.
 
 - [ ] Shared `ActiveQuestContext` (`app/src/lib/activeQuests.svelte.ts`) provided once at
   `App.svelte` level uses `engineering_plans` (`astromech-045f`) so multiple active ships never
@@ -58,7 +73,8 @@ mission Outcome:)*
   - **`Galaxy > Outfitting`**: 1-click pending swapped-module buy chips.
   - **`Fleet > Stored Modules`**: tags only the specific earmarked stored module copy (by
     `StoredRef`) with a steel-blue `For <Ship>` badge.
-- [ ] Matching `docs/guide/` pages and before/after captures are included; `pnpm --dir app
+- [ ] Matching `docs/guide/` pages and before/after captures (`Now`, `Materials`, `Material
+  Traders` and `Engineers` at `875x971`, `1100x700`, `1920x1080` and `3840x2160`) are included; `pnpm --dir app
   lint`, `pnpm --dir app check`, `pnpm --dir app build`, `python3 scripts/check-guide.py`,
   `pnpm --dir app test` (covering combined multi-ship inventory, swap retirement, `shopping_set`
   lifecycle, quest handoff, and quest-aware views), and journeys pass.
