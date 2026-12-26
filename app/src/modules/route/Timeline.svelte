@@ -189,7 +189,7 @@
             <Failure text={copyErr.text} onaction={() => void copy(row.i, s.system)} />
           {/if}
         </div>
-        <div class="acts">
+        <div class="acts" class:short={trip !== null}>
           {#if !cur && !fromGame}<Button onclick={() => void act(() => makeNext(row.i, s.system))}>Make next</Button>{/if}
         </div>
       </li>
@@ -265,6 +265,8 @@
   .you { color: var(--text-hi); font-weight: 600; }
   .acts { position: absolute; top: 0; bottom: 0; right: 0; display: flex; align-items: center; padding-left: var(--sp-2); background: var(--surface-hi); opacity: 0; pointer-events: none; }
   .acts:empty { display: none; }
+  /* Beside the name only: the jobs under it stay readable. */
+  .acts.short { bottom: auto; height: var(--sp-12); }
   .stop:hover > .acts, .stop:focus-within > .acts { opacity: 1; pointer-events: auto; }
 
   .stop > .main { min-height: var(--sp-12); }

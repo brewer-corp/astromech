@@ -6,7 +6,7 @@
   import { useQuests } from "../../lib/activeQuests.svelte";
   import { jumps } from "../../lib/galaxy";
   import { questOf, type Quest } from "../../lib/quests";
-  import { failedNote, followedNote, routeLeft, type FollowNote } from "../../lib/route";
+  import { failedNote, followedNote, routeLeft, type FollowNote, type Waypoint } from "../../lib/route";
   import Button from "../../lib/ui/Button.svelte";
   import FollowNoteLine from "../../lib/ui/FollowNote.svelte";
   import Glyph from "../../lib/ui/Glyph.svelte";
@@ -24,6 +24,7 @@
   const route = $derived(follow.view?.route ?? null);
   const going = $derived(route && route.next < route.waypoints.length ? route : null);
   const next = $derived(going?.waypoints[going.next] ?? null);
+  const following = (id: number) => going?.name === quests.tripName(id);
   const ships = $derived(
     quests.active.map(({ shipId, build }) => {
       const needs = quests.needs(shipId);
@@ -31,6 +32,9 @@
       return { id: shipId, build, trip, quest: needs && quests.combined ? questOf(quests.combined, needs, trip, build.id) : null };
     }),
   );
+
+  /** An engineer trip being followed is its loadout's own line, not a quest of its own. */
+  const ownLine = $derived(ships.some((s) => following(s.id) && s.quest?.steps.some((x) => x.id === "craft")));
 
   /** The line under the trip just followed. */
   let note = $state<{ ship: number; note: FollowNote | null } | null>(null);
@@ -44,7 +48,6 @@
       note = { ship: id, note: failedNote("Could not follow it", e, () => void followTrip(id)) };
     }
   }
-  const following = (id: number) => going?.name === quests.tripName(id);
   const count = (q: Quest) => `${q.done} of ${q.total} changes to this loadout are made`;
 </script>
 
@@ -53,7 +56,7 @@
     <h3 class="section">Active quests</h3>
     <Stale error={quests.stale} />
     <div class="quests">
-      {#if going && next}
+      {#if going && next && !ownLine}
         <article class="framed quest" aria-label={going.name}>
           <div class="head">
             <span class="icon"><Glyph name="route" size={24} /></span>
@@ -63,7 +66,7 @@
           <Meter thin value={going.next / going.waypoints.length} />
           <ul>
             <li>
-              <span class="what"><span>Jump to {next.system}</span>{#if follow.view}<span class="type-label">{routeLeft(follow.view)}</span>{/if}</span>
+              {@render jump(next)}
               <Button onclick={() => (follow.open = true)}>Open route</Button>
             </li>
           </ul>
@@ -83,9 +86,13 @@
             <ul>
               {#each quest.steps as s (s.id)}
                 <li>
+                  {#if s.id === "craft" && next && following(id)}
+                    {@render jump(next)}
+                  {:else}
                   <span class="what">
                     <span>{#if s.id === "refused"}<b class="mark">!</b>&nbsp;{/if}{s.text}</span>{#if s.detail}<span class="type-label detail" {@attach tip(s.detail)}>{s.detail}</span>{/if}
                   </span>
+                  {/if}
                   {#if s.go}
                     <a class="type-label link" href={s.go.href}>{s.go.label}</a>
                   {:else if following(id)}
@@ -107,6 +114,10 @@
     </div>
   </section>
 {/if}
+
+{#snippet jump(to: Waypoint)}
+  <span class="what"><span>Jump to {to.system}</span><span class="type-label detail">{[to.label, follow.view && routeLeft(follow.view)].filter(Boolean).join(" · ")}</span></span>
+{/snippet}
 
 <style>
   p, h3, h4, ul { margin: 0; }

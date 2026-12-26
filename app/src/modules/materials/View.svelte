@@ -270,7 +270,7 @@
                 <span class="gone"></span>
               {:else}
                 <button class="cell" class:sel={selId === c.id} class:empty={c.count === 0} class:short={w} style:--track={track(c)} aria-label={said(c)} onclick={() => pick(c.id)}>
-                  <span><span class="type-value-xl q">{c.count}</span>{#if w}<span class="type-value-l planned until">/ {w.until}</span>{/if}</span>
+                  <span><span class="type-value-xl q">{c.count}</span>{#if w}<span class="type-value-l planned until">/ {w.until}</span>{:else if wanted.has(c.id)}<span class="type-label until">/ {wanted.get(c.id)!.until}</span>{/if}</span>
                   <span class="type-label n">{c.name}</span>
                   {#if w && overCap(w)}
                     <span class="type-meta mark over" {@attach tip(w.line?.over_cap ? "The loadouts need more than you can store at once: engineer in batches" : `More than the ${c.capacity} cap with what you hold: collect and trade in batches`)}><b>!</b> over cap</span>
@@ -350,12 +350,14 @@
     {#each w.later as t, i (i)}
       {#if t.give_id !== c.id}<p>Collect {t.give} <a class="link" href="#/materials/{encodeURIComponent(t.give_id)}">{t.give_name}</a>, then trade for {t.get}.</p>{/if}
     {/each}
-    {#if w.farm}
+    {#if w.farm && (w.farm.then?.length || w.farm.collect !== w.until - c.count)}
       <p>Collect <span class="planned">{w.farm.collect}</span>{w.farm.then?.length ? ", then trade:" : " more."}</p>
       {#each w.farm.then ?? [] as t, i (i)}
         <p class="planned">{t.give} → {t.get} {t.get_name}</p>
       {/each}
-      {#if w.farm.over_cap}<p><b class="warn">!</b> That is more than the {w.farm.capacity} cap with what you hold: do it in batches.</p>{/if}
+    {/if}
+    {#if w.farm?.over_cap}
+      <p><b class="warn">!</b> That is more than the {w.farm.capacity} cap with what you hold: do it in batches.</p>
     {/if}
     {#each usedBy(quests.combined, c.id) as u (u.ship)}
       <p class="type-label"><a class="link" href="#/engineering/{u.ship}?build={encodeURIComponent(quests.active.find((a) => a.shipId === u.ship)?.build.id ?? "")}">{quests.shipName(u.ship)}</a>: {u.jobs.join(", ")}</p>

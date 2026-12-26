@@ -67,7 +67,7 @@
           <ul>
             {#each swaps.later as { step, trades } (step.id)}
               {#each trades as t, i (i)}
-                <li>{#if i === 0}<a class="link" href="#/materials/{encodeURIComponent(step.id)}">Collect {step.collect} {step.name}</a>, then {/if}<span class="planned">{t.give} → {t.get} {t.get_name}</span>{#if i === 0 && step.over_cap}<span class="type-label for" {@attach tip(`More than the ${step.capacity} cap with what you hold`)}><b class="mark">!</b> in batches</span>{/if}{#if whose(t.get_id)}<span class="type-label for">{whose(t.get_id)}</span>{/if}</li>
+                <li>{#if i === 0}<a class="link" href="#/materials/{encodeURIComponent(step.id)}">Collect {step.collect} {step.name}</a>, then&nbsp;{/if}<span class="planned">{t.give} → {t.get} {t.get_name}</span>{#if i === 0 && step.over_cap}<span class="type-label for" {@attach tip(`More than the ${step.capacity} cap with what you hold`)}><b class="mark">!</b> in batches</span>{/if}{#if whose(t.get_id)}<span class="type-label for">{whose(t.get_id)}</span>{/if}</li>
               {/each}
             {/each}
           </ul>
