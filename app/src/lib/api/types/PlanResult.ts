@@ -2,6 +2,7 @@
 import type { FarmStep } from "./FarmStep";
 import type { MatLine } from "./MatLine";
 import type { Rolls } from "./Rolls";
+import type { SwapStatus } from "./SwapStatus";
 import type { TargetCost } from "./TargetCost";
 import type { Trade } from "./Trade";
 
@@ -13,4 +14,8 @@ materials: Array<MatLine>, trades: Array<Trade>,
 /**
  * What to collect for whatever is still short after the trades, rarest first.
  */
-farm: Array<FarmStep>, snapshot_ts: string | null, };
+farm: Array<FarmStep>, 
+/**
+ * Where each of the plan's module swaps stands.
+ */
+swaps?: Array<SwapStatus>, snapshot_ts: string | null, };

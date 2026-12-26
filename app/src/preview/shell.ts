@@ -9,7 +9,7 @@ import type { CargoItem } from "../lib/api/types/CargoItem";
 import type { Header } from "../lib/api/types/Header";
 import type { Candidates, Interest } from "../lib/colonies";
 import type { BuySearch, ListPlan, Project, Stockist } from "../lib/colonisation";
-import { samePlan, type Engineers, type Fleet, type Headline, type Plan, type PlanResult, type StatsComparison, type Trip } from "../lib/engineering";
+import { samePlan, type CombinedPlanResult, type Engineers, type Fleet, type Headline, type Plan, type PlanResult, type StatsComparison, type Trip } from "../lib/engineering";
 import type { SystemView, Unsold } from "../lib/exploration";
 import type { Nearby } from "../lib/galaxy";
 import { LIMIT, oreNamed, type Hotspots, type Reserve } from "../lib/hotspots";
@@ -56,7 +56,7 @@ import { labelled, recorded, type Handler, type Handlers } from "./recorded";
 // ---- The samples, each as the reply type it holds.
 const coloniesSample = recorded<Record<Interest, Candidates>>(coloniesFixture);
 const projectsSample = recorded<Project[]>(projectsFixture);
-const engineeringSample = recorded<{ engineers: Engineers; fleet: Fleet; plan: PlanResult; plan_input: Plan; trip: Trip }>(engineeringFixture);
+const engineeringSample = recorded<{ engineers: Engineers; fleet: Fleet; plan: PlanResult; plan_input: Plan; plans: CombinedPlanResult; trip: Trip }>(engineeringFixture);
 const explorationSample = recorded<{ system: SystemView; unsold: Unsold }>(explorationFixture);
 const hotspotsSample = recorded<Hotspots>(hotspotsFixture);
 const logbookSample = recorded<Logbook>(logbookFixture);
@@ -326,6 +326,14 @@ async function forPlan<T>(cmd: WindowCommand, sample: T | undefined, none: strin
   return sample;
 }
 
+const NO_PLANS: CombinedPlanResult = { ships: [], not_in_fleet: [], materials: [], trades: [], farm: [], snapshot_ts: null };
+
+/** The sample's combined answer when its ship is among `plans`. The preview has no planner, so any
+ * other ship's plan is left out. */
+function combinedPlans(plans: Plan[]): CombinedPlanResult {
+  return plans.some((p) => p.ship_id === engineeringSample.plan.ship_id) ? engineeringSample.plans : NO_PLANS;
+}
+
 // ---- Search filters: kept in the browser; the pretend ship has a medium pad.
 const filtersKey = (lookup: string) => `astromech.search.${lookup}`;
 
@@ -441,8 +449,9 @@ export function shellCommands(publish: (topic: string, payload: unknown) => void
       })),
     // Only the sample picks have a shopping list.
     odyssey_shopping: ({ picks }) => forPlan("odyssey_shopping", samePicks(picks, odysseySample.picks) ? odysseySample.shopping : undefined, NO_SHOPPING, NO_SHOPPING),
-    engineering_fleet: () => previewData("engineering_fleet", sampleFleet, () => ({ source: "No journal yet", ships: [], stored_modules: [], groups: {} })),
+    engineering_fleet: () => previewData("engineering_fleet", sampleFleet, () => ({ source: "No journal yet", ships: [], stored_modules: [], groups: {}, module_groups: {} })),
     engineering_plan: ({ plan }) => forPlan("engineering_plan", plan.ship_id === engineeringSample.plan.ship_id ? engineeringSample.plan : undefined, NO_PLANNER),
+    engineering_plans: ({ plans }) => previewData("engineering_plans", () => combinedPlans(plans), () => ({ ...NO_PLANS, not_in_fleet: plans.map((p) => p.ship_id) })),
     engineering_stats: ({ plan }) => forPlan("engineering_stats", shipsSample.cases.find((c) => samePlan(c.plan, plan))?.stats, NO_STATS),
     engineering_headlines: () => previewData("engineering_headlines", () => shipsSample.headlines, () => ({})),
     engineering_engineers: () => previewData("engineering_engineers", () => engineeringSample.engineers, () => ({ engineers: [], here: null })),

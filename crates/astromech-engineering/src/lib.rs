@@ -16,10 +16,13 @@ pub mod unlocks;
 
 pub use engineers::EngineerView;
 pub use fleet::{
-    from_journal_dir, from_journal_dir_at, Applied, Fitted, Fleet, FleetBuilder, Settled, Ship, ShipLinks, Stored,
-    FLEET_EVENTS,
+    from_journal_dir, from_journal_dir_at, Applied, Fitted, Fleet, FleetBuilder, KnownSlot, Settled, Ship, ShipLinks,
+    Stored, FLEET_EVENTS,
 };
-pub use plan::{evaluate, planned_modules, FarmStep, MatLine, Plan, PlanResult, Rolls, Target, TargetCost, Trade};
+pub use plan::{
+    evaluate, evaluate_many, planned_modules, refit, CollectUntil, CombinedPlanResult, FarmStep, MatLine, ModuleSwap,
+    Plan, PlanResult, Refit, Rolls, ShipNeeds, StoredRef, SwapState, SwapStatus, Target, TargetCost, Trade,
+};
 pub use trip::{plan_trip, Hop, Trip};
 
 /// Fleet read from the crate's fake journal fixtures (app window sample).
@@ -34,7 +37,7 @@ pub fn sample_plan() -> PlanResult {
     let fleet = from_journal_dir(&fixture_dir());
     let ledger = astromech_materials::replay_journal_dir(&fixture_dir());
     let ship = fleet.ships.iter().find(|s| s.id == 7).expect("fixture ship");
-    evaluate(ship, &sample_plan_input(), &ledger)
+    evaluate(ship, &sample_plan_input(), &fleet.stored_modules, &ledger)
 }
 
 pub fn sample_plan_input() -> Plan {
@@ -55,6 +58,7 @@ pub fn sample_plan_input() -> Plan {
             },
         ],
         rolls: Rolls::default(),
+        swaps: vec![],
     }
 }
 
@@ -232,8 +236,6 @@ mod tests {
 
     #[test]
     fn trip_in_person_stops_and_remote_note() {
-        let fleet = from_journal_dir(&fixture_dir());
-        let ship = fleet.ships.iter().find(|s| s.id == 7).unwrap();
         let r = sample_plan();
         let engs = engineers_with(&[
             ("Felicity Farseer", "Unlocked", Some(5)),
@@ -242,7 +244,7 @@ mod tests {
         ]);
         assert!(engineers::info("Felicity Farseer").is_some());
         let hop = straight(20.0);
-        let trip = plan_trip(ship, &r.targets, &engs, Some(("Sol", [0.0; 3])), 20.0, &hop);
+        let trip = plan_trip(&r.targets, &engs, Some(("Sol", [0.0; 3])), 20.0, &hop);
         // FSD G4–G5 needs Felicity (Palin stops at G3); Palin does Dirty drives and, as he
         // works on FSDs too, can take Mass Manager: two stops
         let names: Vec<&str> = trip.stops.iter().map(|s| s.engineer.as_str()).collect();
@@ -259,7 +261,7 @@ mod tests {
 
         // nobody unlocked → everything blocked, with who to unlock
         let none = engineers_with(&[]);
-        let trip = plan_trip(ship, &r.targets, &none, None, 20.0, &hop);
+        let trip = plan_trip(&r.targets, &none, None, 20.0, &hop);
         assert!(trip.stops.is_empty());
         assert_eq!(trip.blocked.len(), 3);
         assert!(trip.blocked[0].unlock.iter().any(|(n, _)| n == "Felicity Farseer"));
@@ -291,8 +293,9 @@ mod tests {
                 experimental: Some("special_thermal_vent".into()),
             }],
             rolls: Rolls::default(),
+            swaps: vec![],
         };
-        let r = evaluate(&ship, &plan, &astromech_materials::Ledger::default());
+        let r = evaluate(&ship, &plan, &[], &astromech_materials::Ledger::default());
         assert!(r.targets[0].note.is_none(), "{:?}", r.targets[0].note);
         let engs = engineers_with(&[
             ("The Dweller", "Unlocked", Some(5)),
@@ -300,7 +303,7 @@ mod tests {
             ("Broo Tarquin", "Known", None),
             ("Mel Brandon", "Invited", None),
         ]);
-        let trip = plan_trip(&ship, &r.targets, &engs, Some(("Sol", [0.0; 3])), 20.0, &straight(20.0));
+        let trip = plan_trip(&r.targets, &engs, Some(("Sol", [0.0; 3])), 20.0, &straight(20.0));
         let grades =
             trip.blocked.iter().find(|b| b.job.kind == "grades").expect("grades blocked, not sent to The Dweller");
         let who: Vec<&str> = grades.unlock.iter().map(|(n, _)| n.as_str()).collect();
@@ -316,8 +319,8 @@ mod tests {
 
         // Overcharged G3: The Dweller can do it
         let plan = Plan { targets: vec![Target { grade: 3, ..plan.targets[0].clone() }], ..plan };
-        let r = evaluate(&ship, &plan, &astromech_materials::Ledger::default());
-        let trip = plan_trip(&ship, &r.targets, &engs, Some(("Sol", [0.0; 3])), 20.0, &straight(20.0));
+        let r = evaluate(&ship, &plan, &[], &astromech_materials::Ledger::default());
+        let trip = plan_trip(&r.targets, &engs, Some(("Sol", [0.0; 3])), 20.0, &straight(20.0));
         assert!(trip.blocked.is_empty(), "{:?}", trip.blocked);
         assert_eq!(trip.stops.len(), 1);
         assert_eq!(trip.stops[0].engineer, "The Dweller");
@@ -356,20 +359,21 @@ mod tests {
                 Target { slot: "MainEngines".into(), blueprint: "Engine_Dirty".into(), grade: 5, experimental: None },
             ],
             rolls: Rolls::default(),
+            swaps: vec![],
         };
         let ledger = astromech_materials::Ledger::default();
-        let r = evaluate(ship, &plan, &ledger);
+        let r = evaluate(ship, &plan, &[], &ledger);
         let engs =
             engineers_with(&[("Felicity Farseer", "Unlocked", Some(5)), ("Professor Palin", "Unlocked", Some(5))]);
         let arque = engineers::info("Professor Palin").unwrap().coords;
-        let trip = plan_trip(ship, &r.targets, &engs, Some(("Arque", arque)), 20.0, &straight(20.0));
+        let trip = plan_trip(&r.targets, &engs, Some(("Arque", arque)), 20.0, &straight(20.0));
         let stop_of =
             |what: &str| trip.stops.iter().position(|s| s.jobs.iter().any(|j| j.what.contains(what))).unwrap();
         assert_eq!(trip.stops[0].engineer, "Professor Palin");
         assert!(stop_of("Mass Manager") >= stop_of("Faster boot"), "{:?}", trip.stops);
         assert_eq!(trip.stops[stop_of("Mass Manager")].engineer, "Felicity Farseer");
         // no start: first leg is not claimed exact
-        let trip = plan_trip(ship, &r.targets, &engs, None, 20.0, &straight(20.0));
+        let trip = plan_trip(&r.targets, &engs, None, 20.0, &straight(20.0));
         assert!(!trip.stops[0].hop.exact);
     }
 
@@ -678,11 +682,11 @@ mod tests {
         assert_eq!(krait.loadout_ts.as_deref(), Some("2026-10-04T10:05:00Z"));
         // the FSD target is now done, so the trip only has the thrusters
         let ledger = astromech_materials::replay_journal_dir(&fixture_dir());
-        let r = evaluate(krait, &sample_plan_input(), &ledger);
+        let r = evaluate(krait, &sample_plan_input(), &[], &ledger);
         assert_eq!(r.targets[0].note.as_deref(), Some("Already done."));
         let engs =
             engineers_with(&[("Felicity Farseer", "Unlocked", Some(5)), ("Professor Palin", "Unlocked", Some(3))]);
-        let trip = plan_trip(krait, &r.targets, &engs, Some(("Sol", [0.0; 3])), 20.0, &straight(20.0));
+        let trip = plan_trip(&r.targets, &engs, Some(("Sol", [0.0; 3])), 20.0, &straight(20.0));
         let jobs: Vec<&str> = trip.stops.iter().flat_map(|s| s.jobs.iter().map(|j| j.what.as_str())).collect();
         assert_eq!(jobs, vec!["Dirty G3 → G5"]);
     }

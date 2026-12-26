@@ -19,7 +19,7 @@
 pub mod data;
 mod module;
 
-use astromech_engineering::{planned_modules, Target};
+use astromech_engineering::{planned_modules, refit, Plan, Stored};
 use astromech_journal::ModuleSnap;
 use module::{Module, Unapplied};
 use serde::Serialize;
@@ -66,16 +66,18 @@ pub enum Compared {
     UnknownHull { unknown_hull: String },
 }
 
-/// Current stats of a fleet ship and its stats with `targets` done
+/// Current stats of a fleet ship and its stats with `plan` done: its module swaps, taking the
+/// copies they name from `stored` ([`astromech_engineering::refit`]), then its targets
 /// ([`astromech_engineering::planned_modules`]).
-pub fn compare(ship: &astromech_engineering::Ship, targets: &[Target]) -> Result<Compared, Error> {
+pub fn compare(ship: &astromech_engineering::Ship, plan: &Plan, stored: &[Stored]) -> Result<Compared, Error> {
     if ship.loadout.is_empty() {
         return Err(Error::NoLoadout);
     }
+    let refitted = refit(ship, &plan.swaps, stored).ship.loadout;
     let both = || -> Result<Comparison, Error> {
         Ok(Comparison {
             current: stats(&ship.ship_type, &ship.loadout)?.into(),
-            planned: stats(&ship.ship_type, &planned_modules(&ship.loadout, targets))?.into(),
+            planned: stats(&ship.ship_type, &planned_modules(&refitted, &plan.targets))?.into(),
         })
     };
     match both() {
@@ -825,9 +827,10 @@ mod tests {
         assert_eq!((unknown.jump, unknown.shield, unknown.dps), (None, None, None));
         assert_eq!(unknown.unresolved, ["Hull: mediumtransport01"]);
         let ship = f.ships.iter().find(|s| s.id == 1).unwrap();
-        assert_eq!(compare(ship, &[]), Ok(Compared::UnknownHull { unknown_hull: "mediumtransport01".into() }));
+        let plan = Plan { ship_id: 1, targets: vec![], rolls: Default::default(), swaps: vec![] };
+        assert_eq!(compare(ship, &plan, &[]), Ok(Compared::UnknownHull { unknown_hull: "mediumtransport01".into() }));
         assert_eq!(
-            serde_json::to_value(compare(ship, &[]).unwrap()).unwrap(),
+            serde_json::to_value(compare(ship, &plan, &[]).unwrap()).unwrap(),
             serde_json::json!({ "unknown_hull": "mediumtransport01" })
         );
     }

@@ -4,14 +4,18 @@
 //! Since 3.0 a grade must be completed before the next one opens, each roll costs one full grade
 //! recipe, and the number of rolls per grade depends on engineer rank and luck. [`Rolls`] is an
 //! estimate the user can change. A different blueprint starts again from grade 1.
+//!
+//! A plan may also swap modules or empty slots. [`refit`] works out which of those swaps are still
+//! to do, against the ship as the journal last showed it, and gives the ship with them done;
+//! costs, stats and the engineer trip are all worked out on that ship.
 
 use crate::data;
-use crate::fleet::{Applied, Ship};
+use crate::fleet::{bay, fitted_module, slot_name, sort_modules, Applied, Bay, KnownSlot, Ship, Stored};
 use astromech_journal::{ModEngineering, ModuleSnap};
 use astromech_materials::catalog::{self, Kind, Spec};
 use astromech_materials::{Ledger, SourceNote};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Estimated rolls to complete grades 1–5.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, ts_rs::TS)]
@@ -35,6 +39,44 @@ pub struct Plan {
     pub targets: Vec<Target>,
     #[serde(default)]
     pub rolls: Rolls,
+    /// Modules to change before engineering. One per slot: a later one replaces an earlier one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub swaps: Vec<ModuleSwap>,
+}
+
+/// A change to what is fitted in one slot.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ts_rs::TS)]
+pub struct ModuleSwap {
+    pub slot: String,
+    /// The new module's journal symbol, or `None` to leave the slot empty.
+    pub item: Option<String>,
+    /// The copy in storage to fit, from [`crate::Fleet::stored_modules`]; without it the module is
+    /// bought new.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub stored: Option<StoredRef>,
+}
+
+/// Which stored module a swap means: a [`Stored`]'s own fields. The core looks the copy up, so
+/// what these say of its engineering only helps to find it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ts_rs::TS)]
+pub struct StoredRef {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub storage_slot: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub key: Option<String>,
+    pub item: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub system: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub blueprint: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub grade: Option<u8>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ts_rs::TS)]
@@ -57,7 +99,75 @@ pub struct PlanResult {
     pub trades: Vec<Trade>,
     /// What to collect for whatever is still short after the trades, rarest first.
     pub farm: Vec<FarmStep>,
+    /// Where each of the plan's module swaps stands.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub swaps: Vec<SwapStatus>,
     pub snapshot_ts: Option<String>,
+}
+
+/// Where a module swap stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ts_rs::TS)]
+#[serde(rename_all = "lowercase")]
+pub enum SwapState {
+    /// Still to do, with a new module.
+    Buy,
+    /// Still to do, with a copy in storage.
+    Stored,
+    /// The slot is still to be emptied.
+    Strip,
+    /// The ship already has it.
+    Done,
+    /// It can't be done, so nothing counts it.
+    Ignored,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, ts_rs::TS)]
+pub struct SwapStatus {
+    pub slot: String,
+    pub slot_name: String,
+    /// The module to fit; `None` empties the slot.
+    pub item: Option<String>,
+    pub name: Option<String>,
+    pub state: SwapState,
+    /// [`Stored::key`] of the copy to fit, when `state` is `stored`.
+    pub stored: Option<String>,
+    /// Why it is ignored, or bought although it named a stored copy.
+    pub note: Option<String>,
+}
+
+/// Several ships' plans against one inventory: `materials`, `trades` and `farm` are for all of
+/// them together, so nothing held is counted for two ships.
+#[derive(Debug, Clone, PartialEq, Serialize, ts_rs::TS)]
+pub struct CombinedPlanResult {
+    /// In the plans' order.
+    pub ships: Vec<ShipNeeds>,
+    /// Ships with a plan that are no longer in the fleet.
+    pub not_in_fleet: Vec<i64>,
+    pub materials: Vec<MatLine>,
+    pub trades: Vec<Trade>,
+    pub farm: Vec<FarmStep>,
+    pub snapshot_ts: Option<String>,
+}
+
+/// One ship's part of a [`CombinedPlanResult`].
+#[derive(Debug, Clone, PartialEq, Serialize, ts_rs::TS)]
+pub struct ShipNeeds {
+    pub ship_id: i64,
+    pub rolls: Rolls,
+    pub targets: Vec<TargetCost>,
+    pub swaps: Vec<SwapStatus>,
+    /// Each material this ship's plan uses and how many.
+    pub materials: Vec<(String, i64)>,
+    /// The part of the combined `farm` this ship is waiting for, each material with the count to
+    /// hold when done (what `shopping_set` takes). A material two ships need is in both lists with
+    /// the count that covers both.
+    pub shopping: Vec<CollectUntil>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, ts_rs::TS)]
+pub struct CollectUntil {
+    pub id: String,
+    pub until: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, ts_rs::TS)]
@@ -65,6 +175,9 @@ pub struct TargetCost {
     pub slot: String,
     pub slot_name: String,
     pub module: String,
+    /// The module's group, for the engineers who work on it.
+    #[serde(skip)]
+    pub group: Option<String>,
     pub blueprint: String,
     pub blueprint_name: String,
     pub grade: u8,
@@ -138,8 +251,9 @@ pub fn cost_target(ship: &Ship, t: &Target, rolls: &Rolls) -> TargetCost {
     let ex = t.experimental.as_deref().filter(|e| !e.is_empty()).and_then(data::experimental);
     let mut out = TargetCost {
         slot: t.slot.clone(),
-        slot_name: fitted.map(|m| m.slot_name.clone()).unwrap_or_else(|| crate::fleet::slot_name(&t.slot)),
+        slot_name: fitted.map(|m| m.slot_name.clone()).unwrap_or_else(|| slot_name(&t.slot)),
         module: fitted.map(|m| m.name.clone()).unwrap_or_default(),
+        group: fitted.and_then(|m| m.group.clone()),
         blueprint: bp.map(|(id, _)| id.to_string()).unwrap_or_else(|| t.blueprint.clone()),
         blueprint_name: bp.map(|(_, b)| b.name.clone()).unwrap_or_else(|| t.blueprint.clone()),
         grade: t.grade,
@@ -275,23 +389,289 @@ pub fn planned_modules(modules: &[ModuleSnap], targets: &[Target]) -> Vec<Module
     out
 }
 
-pub fn evaluate(ship: &Ship, plan: &Plan, ledger: &Ledger) -> PlanResult {
-    let targets: Vec<TargetCost> = plan.targets.iter().map(|t| cost_target(ship, t, &plan.rolls)).collect();
-    let mut need: BTreeMap<String, i64> = BTreeMap::new();
-    for t in &targets {
-        for (id, n) in &t.materials {
-            *need.entry(id.clone()).or_default() += n;
+/// A ship with a plan's pending swaps done, and where each swap stands.
+#[derive(Debug, Clone)]
+pub struct Refit {
+    pub ship: Ship,
+    pub swaps: Vec<SwapStatus>,
+}
+
+const ESTIMATE: &str = "Estimate: the journal doesn't give a stored module's roll or experimental, so its grade \
+                        counts as complete and any experimental as still to apply.";
+
+/// `ship` with `swaps` done, using the copies in `stored` they name. A swap the ship already has
+/// changes nothing, so the fitted module keeps its real rolls and stats. A new module arrives
+/// unengineered; a stored one with its blueprint and grade, taken as fully rolled and with no
+/// experimental, which the journal doesn't tell. A swap that can't be done (a slot the ship
+/// doesn't have, a module that doesn't fit it) is left out with a note.
+pub fn refit(ship: &Ship, swaps: &[ModuleSwap], stored: &[Stored]) -> Refit {
+    refit_with(ship, swaps, stored, &mut BTreeSet::new())
+}
+
+/// [`refit`], leaving alone the stored copies in `taken` (by [`Stored::key`]) and adding the ones
+/// it uses.
+fn refit_with(ship: &Ship, swaps: &[ModuleSwap], stored: &[Stored], taken: &mut BTreeSet<String>) -> Refit {
+    let mut ship = ship.clone();
+    let mut out = vec![];
+    for (i, swap) in swaps.iter().enumerate() {
+        if swaps[i + 1..].iter().any(|later| later.slot.eq_ignore_ascii_case(&swap.slot)) {
+            continue;
+        }
+        let known = ship.slots.iter().find(|k| k.slot.eq_ignore_ascii_case(&swap.slot)).cloned();
+        let mut status = SwapStatus {
+            slot: known.as_ref().map_or(&swap.slot, |k| &k.slot).clone(),
+            slot_name: slot_name(known.as_ref().map_or(&swap.slot, |k| &k.slot)),
+            item: swap.item.clone(),
+            name: swap.item.as_deref().map(module_name),
+            state: SwapState::Ignored,
+            stored: None,
+            note: None,
+        };
+        let Some(known) = known else {
+            status.note = Some("This ship has no such slot.".into());
+            out.push(status);
+            continue;
+        };
+        let at = ship.loadout.iter().position(|m| m.slot.eq_ignore_ascii_case(&known.slot));
+        let Some(item) = swap.item.as_deref() else {
+            status.state = if at.is_some() { SwapState::Strip } else { SwapState::Done };
+            ship.loadout.retain(|m| !m.slot.eq_ignore_ascii_case(&known.slot));
+            ship.modules.retain(|m| !m.slot.eq_ignore_ascii_case(&known.slot));
+            out.push(status);
+            continue;
+        };
+        let copy = swap.stored.as_ref().and_then(|r| find_stored(r, item, stored, taken));
+        let fitted = at.map(|i| &ship.loadout[i]);
+        if fitted.is_some_and(|m| is_done(m, item, copy)) {
+            status.state = SwapState::Done;
+        } else if let Some(why) = misfit(&ship, &known, item) {
+            status.note = Some(why);
+        } else {
+            status.state = if copy.is_some() { SwapState::Stored } else { SwapState::Buy };
+            if copy.is_none() && swap.stored.is_some() {
+                status.note = Some("That stored module is gone or already used; counted as a new one.".into());
+            }
+            let copy = copy.map(|(c, _)| c);
+            taken.extend(copy.map(|c| c.key.clone()));
+            status.stored = copy.map(|c| c.key.clone());
+            let new = ModuleSnap {
+                slot: known.slot.clone(),
+                item: item.to_string(),
+                on: true,
+                priority: fitted.map_or(0, |m| m.priority),
+                engineering: copy.and_then(|c| {
+                    Some(ModEngineering {
+                        blueprint: c.blueprint.clone()?,
+                        level: c.grade.unwrap_or(0),
+                        quality: 1.0,
+                        experimental: None,
+                        experimental_localised: None,
+                        engineer: None,
+                        modifiers: vec![],
+                    })
+                }),
+            };
+            ship.modules.retain(|m| !m.slot.eq_ignore_ascii_case(&known.slot));
+            ship.modules.push(fitted_module(&new));
+            sort_modules(&mut ship.modules);
+            match at {
+                Some(i) => ship.loadout[i] = new,
+                None => ship.loadout.push(new),
+            }
+        }
+        out.push(status);
+    }
+    Refit { ship, swaps: out }
+}
+
+/// The copy `r` names that isn't `taken`, and whether it is surely that one: the journal's
+/// `StorageSlot` says so. Otherwise it is a copy just like it, since the slot numbers and the
+/// system change as modules are stored and moved.
+fn find_stored<'a>(
+    r: &StoredRef,
+    item: &str,
+    stored: &'a [Stored],
+    taken: &BTreeSet<String>,
+) -> Option<(&'a Stored, bool)> {
+    let blueprint = r.blueprint.as_deref().map(data::canonical_blueprint);
+    let free: Vec<&Stored> = stored
+        .iter()
+        .filter(|s| s.item.eq_ignore_ascii_case(item) && s.item.eq_ignore_ascii_case(&r.item))
+        .filter(|s| blueprint.is_none() || s.blueprint == blueprint)
+        .filter(|s| r.grade.is_none() || s.grade == r.grade)
+        .filter(|s| !taken.contains(&s.key))
+        .collect();
+    let same_key = |s: &Stored| r.key.as_deref() == Some(s.key.as_str());
+    let same_slot = |s: &Stored| {
+        s.storage_slot.is_some()
+            && match r.storage_slot {
+                // A key that says otherwise means the slot has another copy now.
+                Some(_) => s.storage_slot == r.storage_slot && (r.key.is_none() || same_key(s)),
+                None => same_key(s),
+            }
+    };
+    if let Some(s) = free.iter().find(|s| same_slot(s)) {
+        return Some((s, true));
+    }
+    let alike = |s: &Stored| s.blueprint == blueprint && s.grade == r.grade;
+    free.iter()
+        .find(|s| same_key(s))
+        .or_else(|| free.iter().find(|s| alike(s) && s.system == r.system))
+        .or_else(|| free.iter().find(|s| alike(s)))
+        .map(|s| (*s, false))
+}
+
+/// Whether fitted module `m` is already what a swap to `item` asks for, given the stored copy it
+/// named if one is still there ([`find_stored`]). A copy surely still in storage isn't fitted yet.
+/// One only just like it is the other of a pair when `m` has at least its engineering: `m` is
+/// then the one the swap meant, and must keep the rolls made on it since.
+fn is_done(m: &ModuleSnap, item: &str, copy: Option<(&Stored, bool)>) -> bool {
+    m.item.eq_ignore_ascii_case(item)
+        && match copy {
+            None => true,
+            Some((_, true)) => false,
+            Some((c, false)) => c.blueprint.as_deref().is_none_or(|b| {
+                m.engineering.as_ref().is_some_and(|e| e.blueprint.eq_ignore_ascii_case(b) && Some(e.level) >= c.grade)
+            }),
+        }
+}
+
+fn module_name(item: &str) -> String {
+    data::module(item).map(|i| i.display()).unwrap_or_else(|| item.to_string())
+}
+
+/// Why `item` can't go in `slot`, if it can't. A module the catalogue doesn't have is let
+/// through, and the ship's stats then list it as unresolved.
+///
+/// The size of a core or military bay is not checked, except for life support and sensors: the
+/// journal doesn't give it, `ships.json` has no bays (generating them is a deferred catalogue
+/// item), and these take smaller modules, so the fitted one says only what the bay takes at least.
+/// An oversize module there gives stats the ship can't reach; refusing it would block a real one.
+fn misfit(ship: &Ship, slot: &KnownSlot, item: &str) -> Option<String> {
+    let bay = bay(&slot.slot)?;
+    if let Some(info) = data::module(item) {
+        let symbol = item.to_ascii_lowercase();
+        let class = info.class.unwrap_or(0);
+        let core = matches!(info.group.as_str(), "pp" | "t" | "fsd" | "ls" | "pd" | "s");
+        let goes = match bay {
+            Bay::Armour => symbol.starts_with(&format!("{}_armour_", ship.ship_type)),
+            Bay::Core(group) => info.group == group,
+            Bay::Weapon(_) => symbol.starts_with("hpt_") && class > 0,
+            Bay::Utility => symbol.starts_with("hpt_") && class == 0,
+            Bay::Internal(_) => symbol.starts_with("int_") && !core,
+        };
+        if !goes {
+            return Some(format!("{} doesn't go in {}.", info.display(), slot_name(&slot.slot)));
         }
     }
-    let mut materials: Vec<MatLine> = need.iter().map(|(id, n)| mat_line(id, *n, ledger)).collect();
-    materials.sort_by(|a, b| b.grade.cmp(&a.grade).then_with(|| a.name.cmp(&b.name)));
+    let most = match bay {
+        Bay::Armour => None,
+        Bay::Utility => Some(0),
+        Bay::Weapon(size) | Bay::Internal(Some(size)) => Some(size),
+        // The game fits these two only at the bay's own size.
+        Bay::Core("ls" | "s") => slot.class,
+        Bay::Core(_) | Bay::Internal(None) => None,
+    };
+    let (most, class) = most.zip(data::module_class(item))?;
+    (class > most)
+        .then(|| format!("{} is too big for {}: it takes class {most}.", module_name(item), slot_name(&slot.slot)))
+}
+
+/// The cost of each target on the refitted ship, saying where a swap bears on it.
+fn cost_targets(refit: &Refit, plan: &Plan) -> Vec<TargetCost> {
+    let mut targets: Vec<TargetCost> = plan.targets.iter().map(|t| cost_target(&refit.ship, t, &plan.rolls)).collect();
+    for t in &mut targets {
+        let Some(swap) = refit.swaps.iter().find(|s| s.slot.eq_ignore_ascii_case(&t.slot)) else { continue };
+        let more = match swap.state {
+            SwapState::Strip | SwapState::Done if swap.item.is_none() => {
+                t.note = Some("The plan leaves this slot empty.".into());
+                continue;
+            }
+            SwapState::Stored if t.from.as_ref().is_some_and(|e| e.blueprint == t.blueprint) => ESTIMATE,
+            _ => match &swap.note {
+                Some(n) => n,
+                None => continue,
+            },
+        };
+        t.note = Some(t.note.take().map_or_else(|| more.to_string(), |n| format!("{n} {more}")));
+    }
+    targets
+}
+
+fn needs(targets: &[TargetCost]) -> BTreeMap<String, i64> {
+    let mut need = BTreeMap::new();
+    for (id, n) in targets.iter().flat_map(|t| &t.materials) {
+        *need.entry(id.clone()).or_default() += n;
+    }
+    need
+}
+
+fn mat_lines(need: &BTreeMap<String, i64>, ledger: &Ledger) -> Vec<MatLine> {
+    let mut lines: Vec<MatLine> = need.iter().map(|(id, n)| mat_line(id, *n, ledger)).collect();
+    lines.sort_by(|a, b| b.grade.cmp(&a.grade).then_with(|| a.name.cmp(&b.name)));
+    lines
+}
+
+/// What `plan` costs on `ship`, with the modules in `stored` for its swaps.
+pub fn evaluate(ship: &Ship, plan: &Plan, stored: &[Stored], ledger: &Ledger) -> PlanResult {
+    let refit = refit(ship, &plan.swaps, stored);
+    let targets = cost_targets(&refit, plan);
+    let need = needs(&targets);
     let (trades, left, spare) = suggest_trades(&need, ledger);
-    let farm = farm_route(&left, &spare, ledger);
     PlanResult {
         ship_id: plan.ship_id,
         rolls: plan.rolls,
         targets,
-        materials,
+        materials: mat_lines(&need, ledger),
+        trades,
+        farm: farm_route(&left, &spare, ledger),
+        swaps: refit.swaps,
+        snapshot_ts: ledger.snapshot_ts.clone(),
+    }
+}
+
+/// What several ships' plans cost together: their needs are summed before the inventory, the
+/// trades and the farming are worked out, so no two of them spend the same materials. A stored
+/// module two plans name goes to the first.
+pub fn evaluate_many(ships: &[Ship], plans: &[Plan], stored: &[Stored], ledger: &Ledger) -> CombinedPlanResult {
+    let mut out = vec![];
+    let mut not_in_fleet = vec![];
+    let mut total: BTreeMap<String, i64> = BTreeMap::new();
+    let mut taken = BTreeSet::new();
+    for plan in plans {
+        let Some(ship) = ships.iter().find(|s| s.id == plan.ship_id) else {
+            not_in_fleet.push(plan.ship_id);
+            continue;
+        };
+        let refit = refit_with(ship, &plan.swaps, stored, &mut taken);
+        let targets = cost_targets(&refit, plan);
+        let need = needs(&targets);
+        for (id, n) in &need {
+            *total.entry(id.clone()).or_default() += n;
+        }
+        out.push(ShipNeeds {
+            ship_id: plan.ship_id,
+            rolls: plan.rolls,
+            targets,
+            swaps: refit.swaps,
+            materials: need.into_iter().collect(),
+            shopping: vec![],
+        });
+    }
+    let (trades, left, spare) = suggest_trades(&total, ledger);
+    let farm = farm_route(&left, &spare, ledger);
+    for ship in &mut out {
+        let waits_for = |id: &str| left.contains_key(id) && ship.materials.iter().any(|(m, _)| m == id);
+        ship.shopping = farm
+            .iter()
+            .filter(|f| waits_for(&f.id) || f.then.iter().any(|t| waits_for(&t.get_id)))
+            .map(|f| CollectUntil { id: f.id.clone(), until: f.have + f.collect })
+            .collect();
+    }
+    CombinedPlanResult {
+        ships: out,
+        not_in_fleet,
+        materials: mat_lines(&total, ledger),
         trades,
         farm,
         snapshot_ts: ledger.snapshot_ts.clone(),

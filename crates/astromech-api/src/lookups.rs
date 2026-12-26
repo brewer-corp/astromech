@@ -461,7 +461,7 @@ pub fn register(state: &Arc<State>, reg: &mut Registry) {
     reg.add_typed("engineering_trip", Window, move |x: crate::commands::PlanArg, _| {
         let st = s.engineering()?;
         let ship = st.fleet.ships.iter().find(|s| s.id == x.plan.ship_id).ok_or("ship not in the fleet")?;
-        let result = astromech_engineering::evaluate(ship, &x.plan, &st.ledger);
+        let result = astromech_engineering::evaluate(ship, &x.plan, &st.fleet.stored_modules, &st.ledger);
         let range = range_of(Some(ship));
         let g = s.galaxy().ok();
         if let (Some(g), Some(h)) = (&g, &st.here) {
@@ -479,7 +479,7 @@ pub fn register(state: &Arc<State>, reg: &mut Registry) {
             astromech_engineering::Hop { ly: h.ly, jumps: h.jumps, exact: h.exact }
         };
         let start = st.here.as_ref().map(|h| (h.system.as_str(), h.pos));
-        Ok(astromech_engineering::plan_trip(ship, &result.targets, &st.engineers, start, range, &hop))
+        Ok(astromech_engineering::plan_trip(&result.targets, &st.engineers, start, range, &hop))
     });
 
     // Where a module was seen, from every `Outfitting.json` the core kept (`outfitting.sqlite`,
