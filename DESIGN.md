@@ -344,8 +344,8 @@ right edge in place of the side panel. The primitives, tokens and drawer landed 
 followed with astromech-brjl: one row of domains in clusters, a sidebar with the open domain's
 pages, the route as a chip that opens a drawer, and the live state in the status bar, in place of
 two tab rows, the route strip and the docked route sidebar. With astromech-a652 the setup wizard went:
-Settings sets everything in its own rows. The mission's later items bring
-steel-blue to Materials, Ships and Stored modules. Captures up to
+Settings sets everything in its own rows. Steel-blue came to Fleet with astromech-ez6p, and to Materials
+and Stored Modules with astromech-12xl. Captures up to
 revision 5 are in the old colours. -->
 
 ## Overview
@@ -1222,7 +1222,8 @@ the field is the thing being used.
 
 ### Dropdown
 
-A cell like the input, the value in the Cell role, a Label Grey chevron at the right. The open
+A cell like the input, the value in the Cell role, cut with an ellipsis where the cell is too narrow
+for it, a Label Grey chevron at the right. The open
 list is Overlay, opaque, with a Seam Lit edge, at most 24 rem high: rows as high as the cell in
 Options Grey, the current option in Orange Lit, the highlighted row (pointer or keyboard) a Cell
 Hover. It is a native `<select>`, so the keyboard and screen readers work as everywhere. Every

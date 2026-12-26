@@ -1,6 +1,6 @@
 # Mining
 
-**Now, Mining** shows the current mining run: how much has been refined, by ore, and the rate.
+**Now, Mining Run** shows the current mining run: how much has been refined, by ore, and the rate.
 It follows your journal live while you mine.
 
 **What it needs:** Elite running, or the journal from your last run. No network.

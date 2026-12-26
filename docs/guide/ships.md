@@ -5,7 +5,7 @@ your journal, so it knows every ship you own and the modules last saved for each
 
 **What it needs:** the journal, with the ship flown at least once since your oldest journal
 file (a ship that has never been flown has no modules to show). No network for the page itself.
-The nearby searches inside the planner use Spansh and EDSM (see
+The nearby searches use Spansh and EDSM (see
 [Using the app](using-the-app.md#what-needs-the-network)).
 
 **Data sources:** your journal (ships, modules, materials, engineer progress); ship, blueprint and
