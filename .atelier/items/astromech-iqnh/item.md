@@ -27,8 +27,26 @@ fresh-agent goal-only usability walkthrough with every blocking issue fixed and 
 
 ## Ready for review
 
-*(Lead to refine checklist once `astromech-a652` and `astromech-12xl` land; must deliver the
-following toward the mission Outcome:)*
+*(Refined by the lead after `astromech-12xl` landed at `0a75affc`; reasons in the mission's
+`notes.md`.)*
+
+- [ ] What the lead carried here from the earlier items, each checked in the running app and
+  either fixed or answered in the Report with what was seen:
+  - At `875x971` the Fleet module cards stopped about 200 px short of the window's right edge
+    (`docs/design/revision-6/ship-swap-875x971-after.png`); a page uses the width it has.
+  - `Engineering > Materials` still shows a raw UTC stamp ("journal snapshot
+    2026-10-14T13:30:03Z"); find every raw ISO time left on a page and show it the way the
+    rest of the app now does.
+  - The shared quest context (`app/src/lib/activeQuests.svelte.ts`) asks the core for
+    `engineering_plans`, the fleet and the engineers once a second on every page while a
+    loadout is active. Measure it on the real headless core with two active loadouts and the
+    window left on `Now`: requests per second, and the core's CPU over a minute against the
+    same minute with no active loadout. If the core spends more than a few percent of one CPU
+    on it, stop asking when nothing changed (one cheap change signal, then the three reads)
+    and measure again. `python3 scripts/app_cost.py --checks-only` still passes.
+  - With an inspector drawer open at `875x971` and `1100x700`, the drawer covers part of the
+    grid by design. Confirm the covered item can still be reached (scroll or close) and that
+    nothing is clipped without a way to it.
 
 - [ ] `python3 scripts/check-guide.py` passes with zero broken links and `docs/guide/` +
   `docs/V1-DESIGN.md` + `DESIGN.md` are fully consistent with the shipped UI.
@@ -45,10 +63,15 @@ following toward the mission Outcome:)*
   `1100x700`, `1920x1080`, `3840x2160`, and `875x971` (at both `100%` and `130%` text size)
   confirm zero clipping, zero sideways scroll, zero crushed grids, readable text, and rendered
   ship icons/silhouettes.
+- [ ] `scripts/onboarding_smoke.py` passes live on Windows on the assembled `main`: the lead
+  dispatches `gh workflow run release.yml --ref main` and records the run in the mission's
+  Result (the run on `astromech-a652`'s branch predates the Fleet and quest items).
 - [ ] A fresh agent given only player goals (without the mission brief or source code) walks
   through the rendered app and reports what each screen is for and where it got stuck; every
   blocking confusion or dead end is fixed and rechecked by a fresh reader before this item
-  submits.
+  submits. The lead starts that agent and passes its findings to this item's implementer,
+  who gives the lead the command that serves the app on the real headless core with a
+  sample world first.
 
 ## Scope
 

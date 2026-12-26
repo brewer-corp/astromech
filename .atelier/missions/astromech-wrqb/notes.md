@@ -66,3 +66,27 @@ cards keep reading names from the window's catalogue until it lands.
 Added what astromech-ez6p left: where the rest of `Build.svelte` now lives, that `shopping_set`
 syncing has one owner after this item, that quest views read the core's replies about a swap,
 and the capture sizes.
+
+## 2026-12-26: astromech-12xl, draft loadouts show a one-line cost
+
+The implementer asked: `Materials and trip` showed full detail for any loadout, drafts
+included, and the quest-aware pages cover active loadouts only. Ruled that a draft shows a
+one-line cost from the core's own evaluation, and full detail once set active. Drafts are new
+in this mission: before it a ship had one plan, which becomes the active loadout and keeps all
+its detail, so no capability a commander had before the mission is lost. Named to Sumeet at the
+close as the one narrowing.
+
+## 2026-12-26: astromech-12xl, weapon mounts (review 1-3clw.1)
+
+The reviewer said the core's names already carried a mount and the Outfitting chip doubled it.
+The lead checked: `ModuleInfo::display()` matched "F"/"G"/"T" while the catalogue stores
+"Fixed"/"Gimballed"/"Turreted", so no name ever carried one. Ruled to fix that cause in the
+core and remove the window's own mount suffixes; the finding was answered as rebutted and a
+fresh round 2 approved it. astromech-ipz0 is narrowed to the 22 wrong module names.
+
+## 2026-12-26: astromech-iqnh checklist refined
+
+Added what the lead carried from earlier items (Fleet card width at 875 px, a raw UTC stamp on
+Materials, the once-a-second quest refresh to be measured, drawer overlap in narrow windows),
+the Windows smoke run on assembled `main`, and who starts the fresh walkthrough agent. Settled
+the six deferred findings that were in fact fixed before their items merged.

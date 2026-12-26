@@ -42,6 +42,7 @@ In `app/src/modules/engineering/plan.svelte.ts` (`arriving` and `baysOf`, lines 
 ## Finding 2: Useful: Loadout card hides a fitted experimental when a same-blueprint target clears `experimental`
 
 Recommendation: defer
+Dropped by mcp:launch:f902cb12a58b42d3864f56de813602c498df36df45062f180b12b169a77825c8: fixed in 3fbf023a before merge: plannedEngineering follows the core and is pinned by planned-modules.json
 
 In `app/src/modules/engineering/Loadout.svelte` (line 86), `work()` computes `const x = t ? t.experimental : (e?.experimental ?? null)`. When a module already has an experimental and a target on the same blueprint has `experimental: null` (for instance, after clicking the fitted experimental chip off, or from a legacy saved plan without an experimental field), the card drops the experimental from its second line.
 
