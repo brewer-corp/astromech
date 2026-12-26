@@ -28,9 +28,8 @@ left with Find or plot and Import a route.
 | **Settings** | General, Data sharing, Diagnostics, Voice tester: [Settings](settings.md), [Data sharing](data-sharing.md), [Voice tester](voice-tester.md) |
 
 The header holds the **Find or plot** box too (below). In a window too narrow for everything on
-one line (about 1600 pixels wide at 100 percent Text size, wider with Finish setup), the area tabs move to a row of
-their own under the name. At a large Text size they need more than one such row in a narrow
-window, and wrap onto the next.
+one line (about 1,760 pixels wide at 100 percent Text size, wider with Finish setup), the area tabs move to a row of
+their own under the name, and wrap onto a second one in a narrow window.
 
 It opens on [Now](now.md): what you are doing at the moment. **Finish setup** appears in the header while voice is missing
 something; it opens the health check.
@@ -45,9 +44,13 @@ the ship stays. On the right, a short line says what astromech is doing: "Waitin
 
 Each page has a small **Help** link that opens its page in this guide in your browser.
 
-Point at an icon, a value or a button that has more to say and its explanation appears at once
-beside it: what a button does, the conditions behind a figure ("Full tank and full cargo"), the
-detail of a warning. It moves to the next thing you point at and goes when you move away, scroll
+Click a row or a tile that has details and they open in a **drawer** over the right edge of the
+page. The page stays in use under it: click another row and the drawer shows that one. Close it with
+the **×** or **Esc**.
+
+Rest the pointer on an icon, a value or a button that has more to say and its explanation appears
+beside it after half a second: what a button does, the conditions behind a figure ("Full tank and full cargo"), the
+detail of a warning. It goes when you move away, click, scroll
 or press **Esc**. Moving to one with **Tab** shows it too, and screen readers read the same words.
 Pages keep their explanations there rather than in notes under the content: a column heading says
 what its figures mean, a tag such as **Ethos** says what it marks. Where the data comes from and

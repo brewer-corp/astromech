@@ -40,7 +40,7 @@ drawings are CMDR Qohen Leth's cartoon vectors, credited in NOTICE.md.
 **Ships, Stored modules** lists every module in storage, grouped by the system it is stored in,
 each heading with how many are there; modules on their way to a station are under **In transit**.
 Each row is the module's name, its blueprint with its grade as engineer hexagons if engineered,
-and its value. Click a row to see it in the side panel: its full value, where it is (with a copy
+and its value. Click a row to see it in the drawer: its full value, where it is (with a copy
 button for the system's name) and its blueprint and grade.
 
 ## Suits
@@ -59,8 +59,8 @@ says which loadout it is, its suit, and how many of its items are engineered or 
 that line for where the grades and mods come from.
 
 - **Loadout**: one row per slot (Suit, Primary, Primary, Secondary): the item, its grade as
-  engineer hexagons (white as fitted, then orange up to a planned grade), its fitted modifications, and your plan for it in
-  orange ("Grade 3 · Night Vision"). A plan belongs to one item: of two grade-1 Maverick suits,
+  engineer hexagons (orange as fitted, then steel-blue up to a planned grade), its fitted modifications,
+  and your plan for it in steel-blue ("Grade 3 · Night Vision"). A plan belongs to one item: of two grade-1 Maverick suits,
   only the one you planned for shows it. An item worn in several loadouts shows its plan in each.
 - **Shopping list**: everything your plans need, with what you have. A short line's have is
   marked "!". Its credits and how many lines are short are beside the heading. Plans saved before
@@ -70,14 +70,14 @@ that line for where the grades and mods come from.
 - **Loadouts**: your other loadouts. Click one to show it; the link keeps your choice. Suits and
   weapons in no loadout are listed under them ("Also owned"); click one to plan for it.
 
-Click a slot to open the item in the side panel: its plan, the cost of its planned upgrade, and,
+Click a slot to open the item in the drawer: its plan, the cost of its planned upgrade, and,
 for each thing planned, what it needs against what you have, where it is done (upgrades at
 Pioneer Supplies, modifications by the engineers listed, with copy and set destination for their
 system) and **Remove**. **Add to plan** adds the next grade (or a higher one, which raises the
 item's upgrade) or a modification the item can still take. Adding a plan you saved before plans
 belonged to one item ties that one to the item instead of adding a second.
 
-**Plan other gear**, beside the title, opens the blueprint picker in the side panel: plan for an
+**Plan other gear**, beside the title, opens the blueprint picker in the drawer: plan for an
 owned item in no loadout, or for any suit or weapon (a grade upgrade or a modification, with the
 weapon maker for weapon mods), which is tied to no item. Gear and mods you already have are not
 offered again.
@@ -96,9 +96,9 @@ The **Loadout** lists every fitted module under **Hardpoints**, **Utility**, **C
 **Optional**, as the game's outfitting does (military slots are with Optional). Fixed and cosmetic
 slots, such as the planetary approach suite, are left out. Each row gives the module's class and
 rating ("5A"), its name, its grade as engineer hexagons, and its blueprint and experimental. Fitted
-grades are white; the grades your plan adds follow in orange.
+grades are orange; the grades your plan adds follow in steel-blue.
 
-Click a module to see it in the side panel:
+Click a module to see it in the drawer:
 
 - what it has now, and the plan's target for it if there is one: the planned grade, the rolls
   still to do at each grade, each material it needs against what you hold (a "!" marks one the
@@ -126,7 +126,7 @@ From the plan it works out:
 - **Shopping list.** Each material, with what you **need**, **have**, are **short**, and a
   trade that would cover it (**Trade**). A warning mark means the plan needs more than you can
   store at once: do it in batches. Click a material for where it comes from and a
-  **nearby search** for it in the side panel; click it again to close the panel.
+  **nearby search** for it in the drawer; click it again to close the drawer.
 - **Trade at a material trader.** Swaps from your surplus. Trader rates: 6 for 1 up a grade, 1 for
   3 down a grade, and across categories 6 times worse. Trades only spend what the plan does not need.
 - **Still to collect.** What to farm, with the amount, where from, and what to trade it into.

@@ -481,9 +481,9 @@ the left panel (to request docking). The real version would use the three-quarte
 which copied the game's Options → Controls screen: neutral near-black, one orange accent,
 filled value cells instead of boxes, an "about this setting" panel, two thin orange rules and
 almost nothing else. DESIGN.md (revised 25 Oct, revision 3 on 4 Nov after decision astromech-5p9c) goes further into the game's own language:
-the station screens' orange as the base palette, with rank and state shown by its brightness
-and a solid fill for selection, brown cells only for what can be changed, white for titles,
-one semantic red for hard errors only, one face (variable Saira with tabular
+the station screens' orange for what ranks, acts or is installed, over flat charcoal, white and
+grey for data, steel-blue for what is planned, filled cells only for what can be changed,
+red for hard errors and for facts that rule a result out, one face (variable Saira with tabular
 figures), an icon set for repeated actions, at most two tab rows, one style per control, the
 states, lookup result rows and the route strip. It lists every deliberate deviation from the
 game with its reason. Where this document and DESIGN.md disagree on how the window looks,

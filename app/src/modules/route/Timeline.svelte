@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The route as a timeline (astromech-ok29's Design), in the route sidebar's 320 px as the nav
+  // The route as a timeline (astromech-ok29's Design), in the route sidebar's column as the nav
   // spike drew it: each stop a node drawn as its star's type icon, which carries the star type
   // with a Tip, and between stops the leg to the next. Names truncate with a Tip, except the next
   // stop's, which wraps: it is typed in the galaxy map. The next stop is the one raised row: a larger name,

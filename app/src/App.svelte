@@ -266,7 +266,7 @@
   .frame > :global(*) { flex: none; }
   .frame > .body { flex: 1 1 0; display: flex; min-height: 0; }
   .body > :global(*) { flex: none; }
-  /* DESIGN.md Route sidebar: 320 px of Hull from the header's rule to the status bar, with a Seam
+  /* DESIGN.md Route sidebar: a 22rem column of Hull from the header's rule to the status bar, with a Seam
      rule on its right, the page's edge. */
   .dock { width: var(--sidebar); min-height: 0; border-right: 1px solid var(--line); }
   .col { container: win / inline-size; position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }

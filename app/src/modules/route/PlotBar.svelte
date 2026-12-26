@@ -299,7 +299,7 @@
 <style>
   /* DESIGN.md's header box is 320 px; it gives way first when the header is short of room. */
   .find { position: relative; flex: 0 1 20rem; min-width: 11.25rem; font-size: var(--fs); }
-  .hint { color: var(--accent); white-space: nowrap; }
+  .hint { color: var(--label-grey); white-space: nowrap; }
   /* DESIGN.md's popover (the open dropdown list): opaque, with a grey edge. */
   .pop { position: absolute; z-index: 20; top: 100%; right: 0; margin: var(--gap) 0 0; width: max(100%, 26.25rem); background: var(--surface-solid); border: 1px solid var(--line-hi); }
   ul { margin: 0; padding: 0; list-style: none; }

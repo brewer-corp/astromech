@@ -12,9 +12,9 @@ window it is a **sidebar** on the left, headed **ROUTE**. In a narrower one, or 
 sidebar with the **<** at its top, it is the **route strip**, one line across the top of the page.
 The window keeps the sidebar folded until you open it again.
 
-The window is wide enough for the sidebar from about 1,760 px at 100 percent Text size (about
-2,550 px at 145 percent). That is the narrowest window where a finder such as Sell keeps its
-details panel beside its results with the sidebar open. A larger Text size needs a wider window.
+The window is wide enough for the sidebar from about 1,880 px at 100 percent Text size (about
+2,440 px at 130 percent). That is the narrowest window where every finder keeps its whole rows
+clear of its details with the sidebar open. A larger Text size needs a wider window.
 Below that, the **>** at the left end of the strip opens the same sidebar over the page, with the
 page dimmed behind it. Escape, the **<** or a click on the page closes it.
 

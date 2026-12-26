@@ -13,7 +13,7 @@
 
   /* Surfaces: opaque, so a popover or a drawer never lets the page show through its words. The
      contrast figures below are against --bg. */
-  --bg: #131418; /* DESIGN.md "ground": the window */
+  --bg: #131418; /* DESIGN.md "void": the window */
   --surface: #18191e; /* the frame (route sidebar, route strip, status bar) */
   --surface-solid: #1b1c22; /* what opens over the page: drawers, popovers, dropdown lists, tips, toasts */
   --surface-hi: #24262d; /* a selected row or tile, the page's one leading block */

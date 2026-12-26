@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The route sidebar's title is the plotter (astromech-ok29's Design, at 320 px as the nav spike
+  // The route sidebar's title is the plotter (astromech-ok29's Design, in its column as the nav spike
   // drew it): "Khepri to [destination]", the destination editable in place (Spansh suggests
   // systems as you type); the plot setup's Plotter and Worked out dropdowns without their labels
   // (PlotSetup, shared with the header's plot panel; Tips name them), the galaxy-map help behind
