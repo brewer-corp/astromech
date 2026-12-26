@@ -2,7 +2,7 @@
 schema: atelier.item
 schema_version: 3
 id: astromech-7ck3
-title: Measure the WebView2 cost with Elite running
+title: Measure the app window's and corner popups' cost with Elite running
 status: ready
 mission: astromech-610m
 labels:
