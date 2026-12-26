@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-2t6u
 title: Make the Nav type class match DESIGN.md
-status: building
+status: in_review
 mission: astromech-wrqb
 labels: []
 priority: medium
