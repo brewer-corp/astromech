@@ -3,14 +3,15 @@ schema: atelier.item
 schema_version: 3
 id: astromech-12xl
 title: Add slim Now Active Quests tracker and make Materials, Traders, Faction States, Outfitting, and Stored Modules quest-aware
-status: open
+status: building
 mission: astromech-wrqb
 labels: []
 priority: high
 blocked_by:
 - astromech-brjl
 - astromech-ez6p
-implementers: []
+implementers:
+- thread:delegated-task:command%3Amcp%3A2aed509e-f003-4f7a-a617-8f101ffe90a9%3Adelegate-task%3A63c44cce-a4ee-410e-822b-45619cde02fd
 ready: null
 trivial: null
 caused_by: null
