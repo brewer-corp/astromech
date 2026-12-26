@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-brjl
 title: "Rebuild app frame: clustered top nav, contextual sidebar, route drawer, status bar, and station polish"
-status: in_review
+status: approved
 mission: astromech-wrqb
 labels: []
 priority: high
