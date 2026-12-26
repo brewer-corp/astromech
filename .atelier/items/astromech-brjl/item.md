@@ -27,8 +27,8 @@ frame sections, matching guide pages, and frame/route journeys.
 
 ## Ready for review
 
-*(Lead to refine checklist once `astromech-r7l5` lands; must deliver the following toward the
-mission Outcome:)*
+*(Refined by the lead after `astromech-r7l5` landed at `fda4f816`; reasons in the mission's
+`notes.md`.)*
 
 - [ ] Single-row clustered top bar (`Now` | `Fleet · Engineering` | `Trade · Exploration ·
   Galaxy`, plus `Controls` and `Settings`) and contextual `NavSidebar` (`app/src/lib/nav.ts`,
@@ -36,10 +36,22 @@ mission Outcome:)*
   the sidebar.
 - [ ] Narrow-window and high-scale responsiveness (`design.md` §2): top bar compacts gracefully
   and `NavSidebar` collapses cleanly at narrow widths (`875x971` at 100% and `1100x700` at 130%)
-  with zero clipped controls and zero sideways scroll, verified with captures attached to the
-  Report.
+  with zero clipped controls and zero sideways scroll, verified with before/after captures of
+  the frame at `875x971`, `1100x700`, `1920x1080` and `3840x2160` attached to the Report. Every
+  page and finder reachable on `main` stays reachable, and the hash routes `main` uses keep
+  opening their page.
 - [ ] Persistent `Route finished` banner and always-docked route sidebar are replaced by a
   compact top-bar route chip opening a dismissible slide-over Route Drawer (`Escape`/close).
+  The Route Drawer joins `app/src/lib/ui/layers.ts` at height `frame` (`DESIGN.md` Escape); no
+  component adds its own `window` Escape listener.
+- [ ] On a `3840x2160` window at 100% an open inspector drawer (`Split.svelte`) sits beside the
+  content it describes, not across an empty screen: `astromech-r7l5`'s capture
+  (`docs/design/revision-6/materials-drawer-3840x2160-after.png`) shows it about 1,500 px from
+  the Materials grid. Settle where the page area and its drawer sit in a very wide window as
+  part of the frame, write the rule in `DESIGN.md`, and attach a Materials capture with the
+  drawer open at `3840x2160`. The drawer still never squeezes a grid.
+- [ ] At `1100x700` a page gets at least the 480 px of height it had before `astromech-r7l5`
+  (it has 431 px now, because the top tabs wrap onto a second row).
 - [ ] Live system, ship, and game status render in the bottom `StatusBar`; `Station` drops
   redundant `"up to large"` and raw `"links"` labels and adds faction/state/service icons;
   human-friendly timestamps replace raw UTC stamps across `logbook`, `station`, `session`,
