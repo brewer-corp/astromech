@@ -89,7 +89,7 @@
     </svg>
     {#each layout.placed as p (p.node.name)}
       {@const n = p.node}
-      {@const ships = wanted[engineerKey(n.name)]?.map((w) => w.ship) ?? []}
+      {@const wants = wanted[engineerKey(n.name)] ?? []}
       <button
         type="button"
         class="node {n.status}"
@@ -102,7 +102,7 @@
         aria-pressed={n.name === selected}
         onclick={() => onselect(n.name)}
         use:track={n.name}
-        {@attach tip({ title: n.name, fact: meaning(n), ...(ships.length && { note: `For ${ships.join(", ")}` }) })}
+        {@attach tip({ title: n.name, fact: meaning(n), ...(wants.length && { note: `For ${wants.map((w) => w.ship).join(", ")}` }) })}
       >
         <span class="type-name name">{n.name}</span>
         {#if n.status === "unlocked"}
@@ -113,7 +113,7 @@
         {:else}
           <span class="type-label line">Not introduced</span>
         {/if}
-        {#each ships as ship (ship)}<span class="type-meta plan-badge">For {ship}</span>{/each}
+        {#each wants as w (w.href)}<span class="type-meta plan-badge">For {w.ship}</span>{/each}
       </button>
     {/each}
   </div>

@@ -82,7 +82,7 @@ export function engineerKey(name: string): string {
 
 /** What an active loadout wants of an engineer. */
 export interface Wants {
-  /** The ship's name, and its page on that loadout. */
+  /** The ship's name, which two ships can share, and its page on that loadout, which is its own. */
   ship: string;
   href: string;
   jobs: Job[];

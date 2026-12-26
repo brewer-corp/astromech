@@ -88,7 +88,7 @@
 
 {#if wants.length}
   <h3 class="section">For your loadouts</h3>
-  {#each wants as w (w.ship)}
+  {#each wants as w (w.href)}
     <p class="type-label"><a class="link" href={w.href}>{w.ship}</a></p>
     <ul class="jobs">
       {#each w.jobs as j (`${j.slot}/${j.kind}`)}<li>{j.slot_name}: <span class="planned">{j.what}</span></li>{/each}
