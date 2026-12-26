@@ -211,3 +211,7 @@ planner" and "build plan" that are gone, called the Mining Run page "Mining" and
   follow the quests now, so it no longer takes an open Engineering page to set it off. Worth an item of its own.
 - **Docked Station says "Could not compare the market"** in alarm red when the commander has only not opened the
   market yet. It is a next step, not a failure.
+
+### Responses
+
+- 1-rnoy.1: fixed in 004a42a687add84855c2fc4676b2b13b2279100e
