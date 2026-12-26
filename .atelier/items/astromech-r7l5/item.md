@@ -25,16 +25,20 @@ checks stay strictly green.
 
 ## Ready for review
 
-- [ ] `DESIGN.md` is updated (revision 6) to match `astromech-wrqb`'s `design.md`: flat matte
-  smoked charcoal surfaces, white primary text, Elite orange installed/action accent, steel-blue
-  planned accent (`--plan`, `--plan-icon`, `--plan-soft`, `--plan-border`), expanded spacing
-  scale including `--sp-5`, 100% default text scale with `[90, 100, 110, 120, 130]` steps,
-  delayed tooltips, `<Toggle>`, opaque `<Dropdown>`, toast stack, and non-blocking right
-  Inspector Drawer.
-- [ ] `crates/astromech-core/src/config.rs` (`TEXT_SIZE_STEPS`) and `app/src/lib/scale.svelte.ts`
-  use `[90, 100, 110, 120, 130]` with `firstStep` returning `100` on every display, and clamp or
-  migrate legacy saved values (`145`, `160`, `180`, and legacy words `smaller`/`normal`/`larger`)
-  cleanly without failing config load; Rust and frontend unit/browser tests cover the migration.
+- [ ] `DESIGN.md` is updated (revision 6, token/typography/primitive/drawer/hexagon sections) to
+  match `astromech-wrqb`'s `design.md`: flat matte smoked charcoal surfaces, white primary text,
+  Elite orange installed/action accent, steel-blue planned accent (`--plan`, `--plan-icon`,
+  `--plan-soft`, `--plan-border`), expanded spacing scale including `--sp-5`, 100% default text
+  scale with `[90, 100, 110, 120, 130]` steps, delayed tooltips, `<Toggle>`, opaque
+  `<Dropdown>`, toast stack, and non-blocking right Inspector Drawer.
+- [ ] `crates/astromech-core/src/config.rs` (`TEXT_SIZE_STEPS`), `app/src/preview/fakecore.ts`,
+  and `app/src/lib/scale.svelte.ts` use `[90, 100, 110, 120, 130]`. `scale.svelte.ts` (`settle`)
+  is the single migration owner: `null` -> `100`, numeric `> 130` (`145`, `160`, `180`) -> `100`,
+  other numbers -> nearest step (`115` -> `110`; `100` and `130` stay), legacy words
+  (`smaller`/`normal`/`larger` -> `90`/`100`/`110`), saving once via `set_window` when changed.
+  `crates/astromech-app/tests/every_window_command.rs:297` is updated to write a valid new step
+  (e.g. `110`) while preserving coverage for reading legacy saved percentages (`145`, `115`),
+  and unit/browser tests verify every migration branch.
 - [ ] `app/src/design/tokens.css` defines every new surface, panel, border, plan-accent, and
   spacing token (`--sp-5`, `--surface-solid`, `--panel-bg`, `--panel-border`, `--plan*`), and
   zero raw CSS colours, font sizes, or non-token lengths are introduced outside `tokens.css`
@@ -50,17 +54,21 @@ checks stay strictly green.
   with a non-blocking right-docked Inspector Drawer (`×` button and `Escape` close via
   `onclose`), wired into `materials`, `unlocks`, `stored`, `exploration`, and `suits` so grids
   are never squeezed in half when inspecting an item.
-- [ ] `cargo test -p astromech-core`, `pnpm --dir app lint`, `pnpm --dir app check`,
-  `pnpm --dir app build`, `python3 scripts/check-dist.py`, and `pnpm --dir app test` pass.
+- [ ] `cargo test --workspace`, `cargo clippy --workspace --all-targets -- -D warnings`,
+  `pnpm --dir app lint`, `pnpm --dir app check`, `pnpm --dir app build`,
+  `python3 scripts/check-dist.py`, and `pnpm --dir app test` pass, and before/after captures
+  of a grid+drawer page (e.g., `Materials`) are attached to the Report.
 
 ## Scope
 
-In: `DESIGN.md`, `crates/astromech-core/src/config.rs` (text size steps/migration),
-`app/src/design/tokens.css`, `app/src/lib/scale.svelte.ts`, `app/src/lib/shipIcon.ts`,
-`app/src/lib/ui/*`, `app/src/lib/ui/layout/{Split,Board,ListDetail,Tiles}.svelte`,
-inspector-drawer `onclose` wiring in `materials`, `unlocks`, `stored`, `exploration`, and
-`suits`, and matching ESLint/unit/browser tests.
+In: `DESIGN.md` (tokens, typography, primitives, drawer, hexes),
+`crates/astromech-core/src/config.rs` (`TEXT_SIZE_STEPS`),
+`crates/astromech-app/tests/every_window_command.rs` (text-size write assertion around line 297),
+`app/src/design/tokens.css`, `app/src/lib/scale.svelte.ts`, `app/src/preview/fakecore.ts`
+(text-size step validator), `app/src/lib/shipIcon.ts`, `app/src/lib/ui/*`,
+`app/src/lib/ui/layout/{Split,Board,ListDetail,Tiles}.svelte`, inspector-drawer `onclose`
+wiring in `materials`, `unlocks`, `stored`, `exploration`, and `suits`, and matching tests.
 
-Out: top-level navigation and route drawer (`astromech-brjl`), Setup wizard removal and Settings
-controls (`astromech-a652`), Fleet named loadouts (`astromech-ez6p`), and Active Quests
-(`astromech-12xl`).
+Out: top-level navigation and frame sections of `DESIGN.md` (`astromech-brjl`), Setup wizard
+removal and Settings controls (`astromech-a652`), Fleet named loadouts (`astromech-ez6p`), and
+Active Quests (`astromech-12xl`).
