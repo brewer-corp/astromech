@@ -2,7 +2,7 @@
 schema: atelier.item
 schema_version: 3
 id: astromech-g80r
-title: Check callout notifications on Windows
+title: Check the in-flight corner popups on Windows
 status: ready
 mission: null
 labels:
