@@ -28,7 +28,7 @@ describe("questOf", () => {
 
   it("says a swap the core refuses can't be made, and why", () => {
     const q = questOf(c, anaconda, null, "b");
-    expect(step(q, "refused")?.detail).toMatch(/This ship has no such slot/);
+    expect(step(q, "refused")?.detail).toMatch(/doesn't go in Power plant/);
     expect(q.done).toBe(0);
   });
 

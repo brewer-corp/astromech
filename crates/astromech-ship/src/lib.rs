@@ -161,7 +161,8 @@ pub struct ShipStats {
 }
 
 /// Single-jump and total ranges, light years. "Max" is with only one jump's fuel aboard and no
-/// cargo; "unladen" and "laden" are with a full tank. All include a Guardian FSD booster.
+/// cargo, as the game's own `MaxJumpRange`; "unladen" and "laden" are with a full tank. All include
+/// a Guardian FSD booster.
 #[derive(Debug, Clone, PartialEq, Serialize, ts_rs::TS)]
 pub struct JumpRange {
     pub max: f64,
@@ -197,12 +198,43 @@ pub struct Fsd {
 }
 
 impl Fsd {
+    /// `Calc.jumpRange`: one jump of a ship of `mass` tonnes that has `fuel` tonnes to burn, ly.
+    /// Every range the app shows or plots with comes from here.
+    fn jump(&self, mass: f64, fuel: f64) -> f64 {
+        let fuel = fuel.min(self.max_fuel_per_jump);
+        (fuel / self.fuel_multiplier).powf(1.0 / self.fuel_power) * self.optimal_mass / mass + self.range_boost
+    }
+
+    /// The game's `MaxJumpRange`: only one jump's fuel aboard and no cargo. The game leaves the fuel
+    /// reservoir out of the mass here; Coriolis counts it and reads up to 0.1 ly lower.
+    fn max(&self) -> f64 {
+        self.jump(self.base_mass - self.reserve_size + self.max_fuel_per_jump, self.max_fuel_per_jump)
+    }
+
     /// One jump's range with a full tank and `cargo` tonnes aboard, ly (`JumpRange::laden`
     /// with a full hold).
     pub fn range(&self, cargo: f64) -> f64 {
-        let mass = self.base_mass + self.tank_size + cargo.max(0.0);
-        (self.max_fuel_per_jump / self.fuel_multiplier).powf(1.0 / self.fuel_power) * self.optimal_mass / mass
-            + self.range_boost
+        self.jump(self.base_mass + self.tank_size + cargo.max(0.0), self.tank_size)
+    }
+
+    /// `Calc.totalJumpRange`: jump from a full tank until it is empty, getting lighter each time.
+    fn total(&self, cargo: f64) -> f64 {
+        let (mut left, mut total) = (self.tank_size, 0.0);
+        while left > 0.0 && self.max_fuel_per_jump > 0.0 {
+            total += self.jump(self.base_mass + left + cargo, left);
+            left -= left.min(self.max_fuel_per_jump);
+        }
+        total
+    }
+
+    fn ranges(&self, cargo: f64) -> JumpRange {
+        JumpRange {
+            max: self.max(),
+            unladen: self.range(0.0),
+            laden: self.range(cargo),
+            total_unladen: self.total(0.0),
+            total_laden: self.total(cargo),
+        }
     }
 }
 
@@ -406,29 +438,6 @@ impl Ship {
             .map(|s| s.module.get("jumpboost").unwrap_or(0.0))
             .sum()
     }
-
-    /// `Calc.jumpRange`: `fuel` defaults to the most one jump can use.
-    fn jump_range(&self, mass: f64, fsd: &Module, fuel: Option<f64>) -> f64 {
-        let max_fuel = fsd.get("maxfuel").unwrap_or(0.0);
-        let fuel = fuel.unwrap_or(max_fuel).min(max_fuel);
-        let fuelmul = fsd.base("fuelmul").unwrap_or(f64::NAN);
-        let fuelpower = fsd.base("fuelpower").unwrap_or(f64::NAN);
-        let opt = fsd.get("optmass").unwrap_or(0.0);
-        (fuel / fuelmul).powf(1.0 / fuelpower) * opt / (mass + self.def.reserve_fuel) + self.jump_boost()
-    }
-
-    /// `Calc.totalJumpRange`: jump until the tank is empty, getting lighter each time.
-    fn total_jump_range(&self, mut mass: f64, fsd: &Module, fuel: f64) -> f64 {
-        let max_fuel = fsd.get("maxfuel").unwrap_or(0.0);
-        let (mut left, mut total) = (fuel, 0.0);
-        while left > 0.0 && max_fuel > 0.0 {
-            let used = left.min(max_fuel);
-            total += self.jump_range(mass, fsd, Some(used));
-            mass -= used;
-            left -= used;
-        }
-        total
-    }
 }
 
 /// `Calc.shieldStrength` / the thruster speed curve: a multiplier from where `mass` sits
@@ -559,18 +568,7 @@ pub fn stats(ship: &str, modules: &[ModuleSnap]) -> Result<ShipStats, Error> {
     let passengers = ship.mass_sum("passengers", |p| p);
     let unladen = dry + fuel;
 
-    let jump = ship.standard(Standard::Fsd).filter(|s| ship.powered(s)).map(|s| {
-        let fsd = &s.module;
-        let max_fuel = fsd.get("maxfuel").unwrap_or(0.0);
-        JumpRange {
-            max: ship.jump_range(unladen - fuel + max_fuel, fsd, Some(max_fuel)),
-            unladen: ship.jump_range(unladen, fsd, Some(fuel)),
-            laden: ship.jump_range(unladen + cargo, fsd, Some(fuel)),
-            total_unladen: ship.total_jump_range(unladen, fsd, fuel),
-            total_laden: ship.total_jump_range(unladen + cargo, fsd, fuel),
-        }
-    });
-    let fsd = jump.as_ref().and_then(|_| ship.standard(Standard::Fsd)).map(|s| Fsd {
+    let fsd = ship.standard(Standard::Fsd).filter(|s| ship.powered(s)).map(|s| Fsd {
         optimal_mass: s.module.get("optmass").unwrap_or(0.0),
         max_fuel_per_jump: s.module.get("maxfuel").unwrap_or(0.0),
         fuel_multiplier: s.module.base("fuelmul").unwrap_or(f64::NAN),
@@ -581,6 +579,7 @@ pub fn stats(ship: &str, modules: &[ModuleSnap]) -> Result<ShipStats, Error> {
         range_boost: ship.jump_boost(),
         supercharge_multiplier: supercharge_multiplier(&s.item),
     });
+    let jump = fsd.as_ref().map(|f| f.ranges(cargo));
 
     let power = Power { generation: ship.power_available, retracted: r, deployed: d };
     let shield = shield(&ship);

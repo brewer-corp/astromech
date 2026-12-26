@@ -21,6 +21,9 @@
 //! `check_plan`): the same Coriolis run on those gives the planned values, and the Ships page's
 //! component tests (`app/src/modules/engineering/Build.test.ts`) show the Krait MkII ones.
 //!
+//! The maximum jump range is the one stat that follows the game instead, whose figure Coriolis
+//! misses by the fuel reservoir's mass: see `the_games_own_maximum_range`.
+//!
 //! A value matches when it is within half a unit of Coriolis's last displayed digit: speeds,
 //! masses, shields and armour to the unit, jump ranges and power to 0.01, resistances to 0.1 %,
 //! DPS to 0.1, distributor values to 0.1 and time to drain to the second.
@@ -33,7 +36,7 @@ use astromech_ship::{compare, headlines, stats, Compared, ShipStats};
 /// Decimals Coriolis shows for each stat (`int`, `f1`, `f2`, `round`, `round1`, `pct1`).
 fn decimals(key: &str) -> i32 {
     match key {
-        "jump_max" | "jump_unladen" | "jump_laden" | "jump_total_unladen" | "jump_total_laden" => 2,
+        "jump_unladen" | "jump_laden" | "jump_total_unladen" | "jump_total_laden" => 2,
         "power_generation" | "power_retracted" | "power_deployed" => 2,
         "fuel_capacity" | "cargo_capacity" => 2,
         "dps" | "sustained_dps" | "eps" => 1,
@@ -55,7 +58,6 @@ fn value(s: &ShipStats, key: &str) -> Option<f64> {
         "fuel_capacity" => s.fuel_capacity,
         "cargo_capacity" => s.cargo_capacity,
         // Coriolis shows 0 when the drive is unpowered.
-        "jump_max" => j.map_or(0.0, |j| j.max),
         "jump_unladen" => j.map_or(0.0, |j| j.unladen),
         "jump_laden" => j.map_or(0.0, |j| j.laden),
         "jump_total_unladen" => j.map_or(0.0, |j| j.total_unladen),
@@ -169,7 +171,6 @@ fn krait_mkii_combat() {
             ("laden_mass", Some("852")),
             ("fuel_capacity", Some("32")),
             ("cargo_capacity", Some("32")),
-            ("jump_max", Some("24.87")),
             ("jump_unladen", Some("24.05")),
             ("jump_laden", Some("23.15")),
             ("jump_total_unladen", Some("163.74")),
@@ -213,7 +214,6 @@ fn fer_de_lance_combat() {
             ("laden_mass", Some("487")),
             ("fuel_capacity", Some("8")),
             ("cargo_capacity", Some("0")),
-            ("jump_max", Some("15.25")),
             ("jump_unladen", Some("15.10")),
             ("jump_laden", Some("15.10")),
             ("jump_total_unladen", Some("43.10")),
@@ -260,7 +260,6 @@ fn anaconda_explorer() {
             ("laden_mass", Some("612")),
             ("fuel_capacity", Some("64")),
             ("cargo_capacity", Some("4")),
-            ("jump_max", Some("74.44")),
             ("jump_unladen", Some("68.56")),
             ("jump_laden", Some("68.19")),
             ("jump_total_unladen", Some("571.37")),
@@ -304,7 +303,6 @@ fn krait_phantom_explorer() {
             ("laden_mass", Some("408")),
             ("fuel_capacity", Some("40")),
             ("cargo_capacity", Some("8")),
-            ("jump_max", Some("58.94")),
             ("jump_unladen", Some("54.76")),
             ("jump_laden", Some("53.89")),
             ("jump_total_unladen", Some("436.22")),
@@ -348,7 +346,6 @@ fn python_miner() {
             ("laden_mass", Some("854")),
             ("fuel_capacity", Some("32")),
             ("cargo_capacity", Some("124")),
-            ("jump_max", Some("26.24")),
             ("jump_unladen", Some("25.27")),
             ("jump_laden", Some("21.60")),
             ("jump_total_unladen", Some("172.40")),
@@ -396,7 +393,6 @@ fn plan_pd_super_conduits() {
             ("laden_mass", Some("852")),
             ("fuel_capacity", Some("32")),
             ("cargo_capacity", Some("32")),
-            ("jump_max", Some("24.87")),
             ("jump_unladen", Some("24.05")),
             ("jump_laden", Some("23.15")),
             ("jump_total_unladen", Some("163.74")),
@@ -442,7 +438,6 @@ fn plan_pd_cluster_capacitors() {
             ("laden_mass", Some("852")),
             ("fuel_capacity", Some("32")),
             ("cargo_capacity", Some("32")),
-            ("jump_max", Some("24.87")),
             ("jump_unladen", Some("24.05")),
             ("jump_laden", Some("23.15")),
             ("jump_total_unladen", Some("163.74")),
@@ -489,7 +484,6 @@ fn plan_fsd_fast_boot() {
             ("laden_mass", Some("846")),
             ("fuel_capacity", Some("32")),
             ("cargo_capacity", Some("32")),
-            ("jump_max", Some("18.71")),
             ("jump_unladen", Some("18.09")),
             ("jump_laden", Some("17.41")),
             ("jump_total_unladen", Some("123.19")),
@@ -537,7 +531,6 @@ fn plan_thermal_boosters_3() {
             ("laden_mass", Some("841")),
             ("fuel_capacity", Some("32")),
             ("cargo_capacity", Some("32")),
-            ("jump_max", Some("25.21")),
             ("jump_unladen", Some("24.36")),
             ("jump_laden", Some("23.44")),
             ("jump_total_unladen", Some("165.90")),
@@ -612,7 +605,6 @@ fn plan_thermal_boosters_4() {
             ("laden_mass", Some("831")),
             ("fuel_capacity", Some("32")),
             ("cargo_capacity", Some("32")),
-            ("jump_max", Some("25.55")),
             ("jump_unladen", Some("24.68")),
             ("jump_laden", Some("23.73")),
             ("jump_total_unladen", Some("168.12")),
@@ -657,7 +649,6 @@ fn fer_de_lance_modifiers() {
             ("laden_mass", Some("487")),
             ("fuel_capacity", Some("8")),
             ("cargo_capacity", Some("0")),
-            ("jump_max", Some("15.22")),
             ("jump_unladen", Some("15.06")),
             ("jump_laden", Some("15.06")),
             ("jump_total_unladen", Some("43.00")),
@@ -705,7 +696,6 @@ fn anaconda_legacy() {
             ("laden_mass", Some("613")),
             ("fuel_capacity", Some("64")),
             ("cargo_capacity", Some("4")),
-            ("jump_max", Some("71.16")),
             ("jump_unladen", Some("65.59")),
             ("jump_laden", Some("65.23")),
             ("jump_total_unladen", Some("546.39")),
@@ -762,7 +752,6 @@ fn plan_legacy_fsd_long_range() {
             ("laden_mass", Some("613")),
             ("fuel_capacity", Some("64")),
             ("cargo_capacity", Some("4")),
-            ("jump_max", Some("74.37")),
             ("jump_unladen", Some("68.51")),
             ("jump_laden", Some("68.13")),
             ("jump_total_unladen", Some("570.86")),
@@ -808,7 +797,34 @@ fn card_headline_for_the_krait_mkii_combat_build() {
     assert!(k.unresolved.is_empty());
     assert_eq!(format!("{:.0}", k.shield.unwrap()), "1428");
     assert_eq!(format!("{:.1}", k.dps.unwrap()), "107.2");
-    assert_eq!(format!("{:.2}", k.jump.unwrap()), "24.87");
+    assert_eq!(format!("{:.2}", k.jump.unwrap()), "24.89", "the maximum range, as the game counts it");
+}
+
+/// The masses and the maximum range against the game's own (`UnladenMass`, `MaxJumpRange`), on two
+/// `Loadout`s it wrote: a stock Asp Explorer from jixxed/ed-odyssey-materials-helper@ed10014 (MIT) and
+/// an engineered Krait Phantom with a Guardian booster from adam-drewery/EliteAssist@bb8b594 (WTFPL),
+/// without their names, values and cosmetics. Twelve more public ones agreed on 26 Dec 2026.
+#[test]
+fn the_games_own_maximum_range() {
+    for (fixture, mass, max) in [("game_asp", 417.2, 13.661296), ("game_krait_phantom", 388.83, 60.547791)] {
+        let (ship, modules) = loadout(fixture);
+        let s = stats(&ship, &modules).unwrap();
+        assert!(s.unresolved.is_empty(), "{fixture}: {:?}", s.unresolved);
+        assert!((s.unladen_mass - s.fuel_capacity - mass).abs() < 0.001, "{fixture}: {}", s.unladen_mass);
+        let got = s.jump.unwrap().max;
+        assert!((got - max).abs() < 0.0005, "{fixture}: the game {max}, astromech {got}");
+    }
+}
+
+/// A tank smaller than what one jump can burn: the plotters' range is the ship's full-tank range.
+#[test]
+fn a_small_tank_limits_the_plotters_range() {
+    let (ship, mut modules) = loadout("game_asp");
+    modules.iter_mut().find(|m| m.slot == "FuelTank").unwrap().item = "int_fueltank_size1_class3".into();
+    let s = stats(&ship, &modules).unwrap();
+    let (j, f) = (s.jump.unwrap(), s.fsd.unwrap());
+    assert!(f.tank_size < f.max_fuel_per_jump);
+    assert!((f.range(0.0) - j.unladen).abs() < 1e-9, "{} vs {}", f.range(0.0), j.unladen);
 }
 
 /// What a route plotter is given (Spansh's exact plotter, astromech-data `ExactRoute`): the

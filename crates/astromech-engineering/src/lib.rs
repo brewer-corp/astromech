@@ -394,8 +394,8 @@ mod tests {
         assert_eq!(
             ships,
             vec![
-                (3, None, Some(165_000_000), Some(12_000_000), Some(18.0)),
-                (7, Some("Shinrarta Dezhra"), Some(134_000_000), Some(6_700_000), Some(32.5)),
+                (3, None, Some(165_000_000), Some(12_000_000), Some(26.128349)),
+                (7, Some("Shinrarta Dezhra"), Some(134_000_000), Some(6_700_000), Some(27.239661)),
                 (12, Some("Sol"), Some(6_000_000), None, None),
             ]
         );

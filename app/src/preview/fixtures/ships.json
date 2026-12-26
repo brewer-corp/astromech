@@ -43,7 +43,7 @@
           "hull_mass": 320.0,
           "jump": {
             "laden": 23.149362618478083,
-            "max": 24.871416247126863,
+            "max": 24.891187846162435,
             "total_laden": 157.4860232783277,
             "total_unladen": 163.74166259828544,
             "unladen": 24.052609181573324
@@ -102,7 +102,7 @@
           "hull_mass": 320.0,
           "jump": {
             "laden": 23.149362618478083,
-            "max": 24.871416247126863,
+            "max": 24.891187846162435,
             "total_laden": 157.4860232783277,
             "total_unladen": 163.74166259828544,
             "unladen": 24.052609181573324
@@ -183,7 +183,7 @@
           "hull_mass": 320.0,
           "jump": {
             "laden": 23.149362618478083,
-            "max": 24.871416247126863,
+            "max": 24.891187846162435,
             "total_laden": 157.4860232783277,
             "total_unladen": 163.74166259828544,
             "unladen": 24.052609181573324
@@ -242,7 +242,7 @@
           "hull_mass": 320.0,
           "jump": {
             "laden": 23.149362618478083,
-            "max": 24.871416247126863,
+            "max": 24.891187846162435,
             "total_laden": 157.4860232783277,
             "total_unladen": 163.74166259828544,
             "unladen": 24.052609181573324
@@ -323,7 +323,7 @@
           "hull_mass": 320.0,
           "jump": {
             "laden": 23.149362618478083,
-            "max": 24.871416247126863,
+            "max": 24.891187846162435,
             "total_laden": 157.4860232783277,
             "total_unladen": 163.74166259828544,
             "unladen": 24.052609181573324
@@ -382,7 +382,7 @@
           "hull_mass": 320.0,
           "jump": {
             "laden": 23.149362618478083,
-            "max": 24.871416247126863,
+            "max": 24.891187846162435,
             "total_laden": 157.4860232783277,
             "total_unladen": 163.74166259828544,
             "unladen": 24.052609181573324
@@ -463,7 +463,7 @@
           "hull_mass": 320.0,
           "jump": {
             "laden": 23.149362618478083,
-            "max": 24.871416247126863,
+            "max": 24.891187846162435,
             "total_laden": 157.4860232783277,
             "total_unladen": 163.74166259828544,
             "unladen": 24.052609181573324
@@ -522,7 +522,7 @@
           "hull_mass": 320.0,
           "jump": {
             "laden": 17.409444714979852,
-            "max": 18.71438448119866,
+            "max": 18.729375024394024,
             "total_laden": 118.45170183446932,
             "total_unladen": 123.19214089524738,
             "unladen": 18.093736205134192
@@ -603,7 +603,7 @@
           "hull_mass": 320.0,
           "jump": {
             "laden": 23.149362618478083,
-            "max": 24.871416247126863,
+            "max": 24.891187846162435,
             "total_laden": 157.4860232783277,
             "total_unladen": 163.74166259828544,
             "unladen": 24.052609181573324
@@ -662,7 +662,7 @@
           "hull_mass": 320.0,
           "jump": {
             "laden": 23.438169228857966,
-            "max": 25.205098664865556,
+            "max": 25.225404562766915,
             "total_laden": 159.4852907077206,
             "total_unladen": 165.90402839438303,
             "unladen": 24.3645447526447
@@ -749,7 +749,7 @@
           "hull_mass": 320.0,
           "jump": {
             "laden": 23.149362618478083,
-            "max": 24.871416247126863,
+            "max": 24.891187846162435,
             "total_laden": 157.4860232783277,
             "total_unladen": 163.74166259828544,
             "unladen": 24.052609181573324
@@ -808,7 +808,7 @@
           "hull_mass": 320.0,
           "jump": {
             "laden": 23.734273059670244,
-            "max": 25.547856407708196,
+            "max": 25.568718558760505,
             "total_laden": 161.535979011358,
             "total_unladen": 168.1242795555937,
             "unladen": 24.684677546936953
@@ -3896,14 +3896,14 @@
             },
             "group": "ul",
             "item": "hpt_pulselaserburst_gimbal_medium",
-            "name": "2F Regenerative Burst Laser (gimballed)",
+            "name": "2F Burst Laser (gimballed)",
             "slot": "MediumHardpoint1",
             "slot_name": "Medium hardpoint 1"
           },
           {
             "group": "ul",
             "item": "hpt_pulselaserburst_gimbal_medium",
-            "name": "2F Regenerative Burst Laser (gimballed)",
+            "name": "2F Burst Laser (gimballed)",
             "slot": "MediumHardpoint2",
             "slot_name": "Medium hardpoint 2"
           },
@@ -3997,7 +3997,7 @@
           {
             "group": "cr",
             "item": "int_cargorack_size5_class1",
-            "name": "5E Extended Cargo Rack",
+            "name": "5E Cargo Rack",
             "slot": "Slot02_Size6",
             "slot_name": "Optional 2 (size 6)"
           },
@@ -4216,19 +4216,19 @@
   "headlines": {
     "1": {
       "dps": 107.15106711888536,
-      "jump": 24.871416247126863,
+      "jump": 24.891187846162435,
       "shield": 1427.7411609011328,
       "unresolved": []
     },
     "3": {
       "dps": 0.0,
-      "jump": null,
+      "jump": 26.12834883125537,
       "shield": null,
       "unresolved": []
     },
     "7": {
       "dps": 9.571428571428571,
-      "jump": 32.91275930505209,
+      "jump": 27.23966148693756,
       "shield": 420.3061813558357,
       "unresolved": []
     }
