@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-iqnh
 title: Final multi-resolution UI verification, CI check, and fresh-agent usability walkthrough
-status: building
+status: in_review
 mission: astromech-wrqb
 labels: []
 priority: medium
