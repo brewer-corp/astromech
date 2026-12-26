@@ -110,3 +110,14 @@ of the first one's eight findings fixed and left Fleet's shorter quest line and 
 figures; those went back to the implementer with a second review round, since they are new
 judgment. "This station has no market" where the journal named no services went to
 astromech-4y4n.
+
+## 2026-12-26: astromech-iqnh, the third walkthrough and the merge
+
+The third walkthrough managed every goal and confirmed the jump ranges and the quest lines
+agree. It was misled by one thing: a ship's quest card printed the fleet-wide count of a shared
+material under that ship's name (10 Datamined Wake Exceptions on both cards, 5 each in fact).
+Ruled that the Collect line names materials without amounts, as the Trade line does; the amounts
+are on Materials, counted once. That fix, the module name on the Unlock line, the loadout name
+in the quest's link and Docked Station's width went in as `f036cba5` after the round 2 approval
+with no third round, because the lead spelled each one out. astromech-ipz0 is narrowed to the
+test that keeps the 22 module names right; astromech-fui4 holds the sample Asp's range.
