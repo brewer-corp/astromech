@@ -7,6 +7,7 @@ status: ready
 mission: astromech-7q0z
 labels:
 - size-s
+- needs-human
 priority: low
 blocked_by: []
 implementers: []
