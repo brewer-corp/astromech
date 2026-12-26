@@ -37,3 +37,32 @@ commit (`c339d440`) before merging; no second review round ran on it.
 Added the three things the backend item left for the Fleet item: `savedPlan` drops `swaps`,
 emptied slots have no row (`Ship.slots` is not sent to the window), and the core has no size
 limit for most core and military slots. Scope gained `fleet.rs` for exposing known slots only.
+
+## 2026-12-26: astromech-7bo7, merged without a review round
+
+astromech-r7l5 broke the toast journey on `main` (its check list typechecked the journeys but
+did not run them, and this repository runs no checks at merge). The fix is one line restoring
+`role="status"` on the toast stack, which `main` had before; the lead merged it with a recorded
+`ATELIER_SKIP` as trivial. Every later implementer brief asks for the whole journey suite.
+
+## 2026-12-26: conditional fixes that grew past the review
+
+On astromech-r7l5, astromech-brjl and astromech-ez6p the lead asked for the cause of a finding
+to be fixed, not the cited case, and each fix found more faults of the same kind (the Escape
+layers; three more search-box faults; six more places where a card disagreed with the core).
+No second review round ran on those commits (`c339d440`, `4daabba1`, `3fbf023a`). The lead read
+the first two before merging; the third is pinned by tests that read one fixture from both the
+Rust and the window side. The final verification item reads the assembled result fresh.
+
+## 2026-12-26: astromech-ipz0 filed outside the mission
+
+astromech-ez6p's implementer found that `data/catalog/engineering.json` names 22 standard
+modules after their pre-engineered variant and that the core's module names lack a weapon's
+mount. Both predate the mission, so they are a standalone item, not mission scope. Swapped
+cards keep reading names from the window's catalogue until it lands.
+
+## 2026-12-26: astromech-12xl checklist refined
+
+Added what astromech-ez6p left: where the rest of `Build.svelte` now lives, that `shopping_set`
+syncing has one owner after this item, that quest views read the core's replies about a swap,
+and the capture sizes.
