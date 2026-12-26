@@ -37,7 +37,8 @@ drawings are CMDR Qohen Leth's cartoon vectors, credited in NOTICE.md.
 **Fleet, Stored Modules** lists every module in storage, grouped by the system it is stored in,
 each heading with how many are there; modules on their way to a station are under **In transit**.
 Each row is the module's name, its blueprint with its grade as engineer hexagons if engineered,
-and its value. Click a row to see it in the drawer: its full value, where it is (with a copy
+and its value. A steel-blue **For** and a ship's name marks the module that ship's active loadout will use:
+that one copy, not others like it. Click a row to see it in the drawer: its full value, where it is (with a copy
 button for the system's name) and its blueprint and grade.
 
 ## Suits
@@ -102,8 +103,8 @@ A loadout is a named set of changes to a ship: engineering to do and modules to 
 in one never changes Fitted or your other loadouts. **+ New loadout** makes an empty one. The **...**
 menu renames, duplicates or deletes the one on screen; after a delete, **Undo** brings it back.
 
-**Set as active** picks the loadout you are working on. Its missing materials feed the
-[arrival briefing](callouts.md#arrival-briefing) and Materials. A ship has one active loadout or none;
+**Set as active** picks the loadout you are working on, which
+[Now and the other pages follow](#what-a-loadout-costs). A ship has one active loadout or none;
 deleting the active one leaves none active. The active one has a check mark. A plan you made before
 loadouts had names is now the active loadout **Upgrade Plan**.
 
@@ -133,32 +134,43 @@ drive, power distributor and military slots are, so astromech offers every class
 done, the slot keeps what is fitted and the card says why. When a stored module you planned to use is gone, the
 card says so and counts a new one, to buy and engineer from grade 1.
 
-### Materials and trip
+### What a loadout costs
 
 **Rolls**, beside the loadout's name, is how many rolls you expect each grade to take. Each roll costs
 one full grade recipe, and how many a grade takes depends on engineer rank and luck. The estimate is
 1, 2, 3, 4 and 5 rolls for grades 1 to 5. Change them if your experience differs; **Reset to 1–5**
 returns to the default. Each loadout has its own.
 
-**Materials and trip** shows what the loadout's engineering costs:
+The line under the loadout's name sums up its engineering: how many materials you are short of, how many
+trades would cover some of them, how many engineers to visit, and how many jobs no engineer you have
+unlocked can do. It counts this loadout alone, as if no other ship needed anything.
 
-- **Shopping list.** Each material, with what you **need**, **have**, are **short**, and a
-  trade that would cover it (**Trade**). A warning mark means the loadout needs more than you can
-  store at once: do it in batches. Click a material for where it comes from and a
-  **nearby search** for it in the drawer; click it again to close the drawer.
-- **Trade at a material trader.** Swaps from your surplus. Trader rates: 6 for 1 up a grade, 1 for
-  3 down a grade, and across categories 6 times worse. Trades only spend what the loadout does not need.
-- **Still to collect.** What to farm, with the amount, where from, and what to trade it into.
-- **Engineer trip.** Which engineers to visit and in what order, with the work to do at each.
-  It finds the fewest jumps (with a small cost for each stop) over every engineer who offers a job, exact for up to 16 candidate sets and a quicker greedy route for larger plans, from your current system, at your
-  ship's range. Jobs that need an engineer you have not unlocked are listed apart, with what
-  unlocks them (see [Engineers](engineering.md)). A "~" means the jump count is a
-  straight-line estimate. Experimentals are always in person. Grades can also be rolled remotely
-  with a blueprint pinned at a rank 5 engineer, but the game does not log pins, so these only get
-  a note.
+**Set as active** to work on it. Every page then marks what the active loadouts of all your ships need, and
+counts what you hold once, so two ships never plan to spend the same materials:
 
-What the active loadout still has to collect also feeds the [arrival briefing](callouts.md#arrival-briefing):
-if a system's faction state gives a material you are short of, astromech says so on arrival.
+- [Now](now.md#active-quests) lists what is left to do.
+- [Materials](materials.md#what-your-loadouts-need) shows how many of each material to hold, and where to
+  get it.
+- [Material traders](places.md#material-traders) lists the trades to make.
+- [Faction states](places.md#faction-states) and [Outfitting](places.md#outfitting) have a button for each
+  state and module to look for.
+- [Stored Modules](#stored-modules) marks the module kept for a ship.
+- [Engineers](engineering.md#jobs-that-need-an-unlock) lists the jobs that need an unlock.
+- The [arrival briefing](callouts.md#arrival-briefing) says when a system's faction state gives a material
+  you are short of.
+
+### The engineer trip
+
+**Follow trip**, on [Now](now.md#active-quests), makes the visits to the engineers your [route](routes.md).
+The [route drawer](routes.md#the-route-drawer) says at each stop what to craft there, and checks each job off
+once the journal has it.
+
+The trip has the fewest jumps (with a small cost for each stop) over every engineer who offers a job, from
+your current system, at your ship's range. It is exact for up to 16 candidate sets, and a quicker greedy
+route for larger plans. Point at **Follow trip** for the jumps, the range and where it starts; a "~" means
+the jump count is a straight-line estimate. Experimentals are always in person. Grades can also be rolled
+remotely with a blueprint pinned at a rank 5 engineer, but the game does not log pins, so these only get a
+note.
 
 ## Ship stats
 

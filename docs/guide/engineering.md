@@ -37,6 +37,12 @@ Which engineer offers which grade is from EDCD's coriolis-data, in `data/catalog
 the words are in `data/catalog/engineer-search.json`. Where every engineer is, ship and suit, is
 in `data/catalog/engineers.json`, from EDCD/FDevIDs and Spansh's systems dump.
 
+### Jobs that need an unlock
+
+When an [active loadout](ships.md#loadouts) has a job that no engineer you have unlocked can do, **Needs an
+unlock** lists it above the tree, with each engineer who could and the step left with them. Click a name to
+see that engineer in the drawer.
+
 ### The tree
 
 - **Ship engineers** and **Suit engineers** are two trees side by side; in a narrow window the
@@ -67,7 +73,7 @@ in `data/catalog/engineers.json`, from EDCD/FDevIDs and Spansh's systems dump.
 - With no engineer progress in the journal yet, the engineers everyone knows show as known and
   the rest as not introduced.
 
-The same unlocks decide which jobs the **engineer trip** in [Ships](ships.md) can use. Source:
+The same unlocks decide which jobs the [engineer trip](ships.md#the-engineer-trip) can use. Source:
 the Elite Dangerous wiki, in `data/catalog/engineer-unlocks.json`. The wiki can be wrong or out of date.
 
 ## Limits
