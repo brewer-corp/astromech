@@ -183,7 +183,7 @@
         {#if result.snapshots === 0}
           <p class="type-label">No outfitting kept yet. The core keeps each outfitting you open, from now on.</p>
         {:else if !trimmed}
-          <p class="type-label">{result.stations.toLocaleString("en")} {result.stations === 1 ? "station" : "stations"} remembered ({result.snapshots.toLocaleString("en")} outfitting files)</p>
+          <p class="type-label">{result.stations.toLocaleString("en")} {result.stations === 1 ? "station" : "stations"} remembered ({result.snapshots.toLocaleString("en")} outfitting {result.snapshots === 1 ? "file" : "files"})</p>
         {:else if result.found.length}
           <!-- Newest seen first, as the core orders them: no column ranks the list. -->
           <div class="list found" role="table" aria-label="Stations that sold it">
@@ -219,7 +219,8 @@
 
 <style>
   p, h2, h3, dl, dd { margin: 0; }
-  .page { display: flex; flex-direction: column; gap: var(--sp-8); min-width: 0; }
+  /* As wide as what it holds, so the section rules end with it. */
+  .page { display: flex; flex-direction: column; gap: var(--sp-8); width: fit-content; max-width: 100%; }
   .lead, section { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
   .system { display: flex; align-items: center; gap: var(--sp-1); }
   .err { color: var(--alarm); }

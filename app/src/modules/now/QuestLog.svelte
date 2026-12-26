@@ -79,8 +79,7 @@
         <article class="framed quest" aria-label={quests.shipName(id)}>
           <div class="head">
             <span class="icon"><ShipIcon type={quests.ship(id)?.ship_type ?? ""} size={32} /></span>
-            <h4><a class="type-name name" href={pageHash(`engineering/${id}`, { build: build.id })}>{quests.shipName(id)}</a></h4>
-            <span class="planned">{build.name}</span>
+            <h4><a class="name" href={pageHash(`engineering/${id}`, { build: build.id })}><span class="type-name">{quests.shipName(id)}</span> <span class="planned">{build.name}</span></a></h4>
             {#if quest && left(quest)}<span class="type-label" {@attach tip(made(quest))}>{left(quest)} to do</span>{/if}
           </div>
           {#if quest}
@@ -138,6 +137,7 @@
   .detail { margin-left: var(--sp-2); }
   .mark { color: var(--accent); font-weight: 600; }
   .err { color: var(--alarm); }
+  h4 { font-weight: inherit; }
   .name { color: inherit; text-decoration: underline 1px var(--orange-mid); text-underline-offset: 3px; }
   .name:hover { color: var(--orange-lit); }
   .name:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }

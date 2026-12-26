@@ -137,7 +137,7 @@ export function stopJobs(trip: FollowedTrip, system: string, label: string | nul
 export interface Step {
   id: "refused" | "buy" | "stored" | "strip" | "collect" | "trade" | "craft" | "unlock" | "finished";
   text: string;
-  /** Which ones, after the text; cut short on a narrow page, whole in its Tip. */
+  /** Which ones, after the text. */
   detail?: string;
   /** The page that does it; null for the engineer trip, which is followed. */
   go: { href: string; label: string } | null;
@@ -153,24 +153,26 @@ export interface Quest {
 const list = (xs: string[]): string => [...new Set(xs)].join(", ");
 const plural = (n: number, one: string): string => `${n} ${one}${n === 1 ? "" : "s"}`;
 
-/** The lines for what is collected, traded for and crafted. */
+/** The lines for what is collected, traded for and crafted. They name the materials without amounts: the
+ * core's cover every ship that needs one, so they are said on Materials and not under one ship's name. */
 function supplies(collect: FarmStep[], trades: Trade[], trip: Trip | null): Step[] {
   const steps: Step[] = [];
   if (collect.length) {
     const kind = collect[0]!.kind;
-    steps.push({ id: "collect", text: `Collect ${plural(collect.length, "material")}`, detail: list(collect.map((f) => `${f.collect} ${f.name}`)), go: { href: pageHash("materials", { kind: kind === "raw" ? null : kind, needed: "1" }), label: "Materials" } });
+    steps.push({ id: "collect", text: `Collect ${plural(collect.length, "material")}`, detail: list(collect.map((f) => f.name)), go: { href: pageHash("materials", { kind: kind === "raw" ? null : kind, needed: "1" }), label: "Materials" } });
   }
   if (trades.length)
     steps.push({ id: "trade", text: `Trade for ${plural(new Set(trades.map((t) => t.get_id)).size, "material")}`, detail: list(trades.map((t) => t.get_name)), go: { href: `#/${traderRoute(traderOf(trades[0]!))}`, label: "Material traders" } });
 
   if (trip?.stops.length) steps.push({ id: "craft", text: `Visit ${trip.stops.length === 1 ? trip.stops[0]!.engineer : plural(trip.stops.length, "engineer")}`, detail: trip.stops.length === 1 ? trip.stops[0]!.system : list(trip.stops.map((s) => s.engineer)), go: null });
-  if (trip?.blocked.length) steps.push({ id: "unlock", text: `Unlock an engineer for ${trip.blocked.length === 1 ? trip.blocked[0]!.job.what : plural(trip.blocked.length, "job")}`, ...(trip.blocked.length > 1 && { detail: list(trip.blocked.map((b) => b.job.what)) }), go: { href: "#/unlocks", label: "Engineers" } });
+  const blocked = (trip?.blocked ?? []).map(({ job }) => `${job.slot_name}: ${job.what}`);
+  if (blocked.length) steps.push({ id: "unlock", text: `Unlock an engineer for ${blocked.length === 1 ? blocked[0]! : plural(blocked.length, "job")}`, ...(blocked.length > 1 && { detail: list(blocked) }), go: { href: "#/unlocks", label: "Engineers" } });
   return steps;
 }
 
 /** What one ship's active loadout has left: Now's quest, and Fleet's line on that loadout. The supplies
- * come out of the answer for all the active ones, the core's own list of what this ship waits for,
- * where each count covers every ship that needs the material. `trip` is null until the core has planned it. */
+ * come out of the answer for all the active ones, the core's own list of what this ship waits for.
+ * `trip` is null until the core has planned it. */
 export const questOf = (c: CombinedPlanResult, needs: ShipNeeds, trip: Trip | null, buildId: string): Quest =>
   left(
     needs,

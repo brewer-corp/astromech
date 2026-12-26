@@ -189,6 +189,19 @@ Rack". `scripts/gen-engineering.py` let the variant's row win; it no longer does
 `DESIGN.md`'s Inspector drawer section describes the slide and when it is worked out again. All 88 captures were
 retaken.
 
+### The third walkthrough
+
+A fresh reader went over `940dca31` at three sizes. These were fixed after the approval, as the lead spelled out:
+
+- **A ship's quest card gave amounts for every ship.** "10 Datamined Wake Exceptions" stood on both cards, for 10 in
+  all. The Collect line now names the materials only; Materials has the amounts, counted once.
+- **"Unlock an engineer for Lightweight G1 → G4" named no module.** It now reads "Sensors: Lightweight G1 → G4".
+- **The loadout's name on a quest** is in the same link as the ship's.
+- **Docked Station's section rules ran to the window's edge** at 3840x2160. The page is now as wide as its content.
+  It also said "1 outfitting files".
+
+The `now` and `station` captures were retaken.
+
 ### The upgrade smoke that failed once (release run 51910024927)
 
 The script was wrong, not the app. The core says the window is `open` from the moment it starts the shell process,
@@ -232,7 +245,7 @@ planner" and "build plan" that are gone, called the Mining Run page "Mining" and
 | `pnpm --dir app check` | 1033 files, 0 errors, 0 warnings |
 | `pnpm --dir app build` | built |
 | `python3 scripts/check-dist.py` | 101 files, no browser preview or dev bridge |
-| `pnpm --dir app test` | 113 files, 1023 passed |
+| `pnpm --dir app test` | 113 files, 1024 passed |
 | `pnpm --dir app exec tsc -p journeys` | exit 0 |
 | `node --test 'app/journeys/*.journey.ts'` | 10 tests, 10 pass, 0 fail |
 | `python3 scripts/check-guide.py` | checked 23 guide pages: 0 problem(s) |

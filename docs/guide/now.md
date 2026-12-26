@@ -58,7 +58,7 @@ left, with the page that does it:
 | "Collect 12 materials" | [Materials](materials.md#what-your-loadouts-need), showing only those |
 | "Trade for 6 materials" | [Material traders](places.md#material-traders) |
 | "Visit 2 engineers" | nothing: **Follow trip** starts the [engineer trip](ships.md#the-engineer-trip) as your route |
-| "Unlock an engineer for Long range G1 → G3" | [Engineers](engineering.md#jobs-that-need-an-unlock) |
+| "Unlock an engineer for Medium hardpoint 1: Long range G1 → G3" | [Engineers](engineering.md#jobs-that-need-an-unlock) |
 
 [Fleet](ships.md#what-a-loadout-costs) says the same of the loadout, in the same words. A line goes by itself when the journal says it is
 done: a module fitted, a material collected, a grade rolled. When the core can't make a change you planned,

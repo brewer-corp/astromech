@@ -1537,14 +1537,15 @@ Label Grey at rest, Orange Mid on hover, Orange Lit when selected. Read-only row
 What the commander set out to do and has not finished, on Now (`now/QuestLog.svelte`): the route followed,
 and every ship's active loadout, the ship flown first.
 
-- **One framed panel a quest:** the ship's drawing and name, a link to the loadout, the loadout's name in Plan, how many lines it
+- **One framed panel a quest:** the ship's drawing, its name and the loadout's in Plan as one link to the loadout, how many lines it
   lists ("5 to do"), and a 2 px meter of the changes made, whose figures are in the count's Tip. Then one line an
   objective: what and how many in Body, which ones in Label, wrapped and never cut, and one action.
   *Why:* the head used to say "0 of 4" of the changes over five lines, which read as a wrong count.
 - **The actions line up** in a column right after the longest line: a link to the page that does it, or
   FOLLOW TRIP. None is filled.
 - **A line goes when the journal says it is done.** No line is ticked by hand.
-- **No tables and no prose.** Amounts, trades and sources are on the pages the lines lead to: the Materials
+- **No tables, no amounts and no prose.** The Collect line names the materials only, because an amount covers
+  every ship that needs the material and would be read as this ship's. Amounts, trades and sources are on the pages the lines lead to: the Materials
   tiles, a framed panel over the Material traders finder, a Choice of what is needed over Faction states and
   Outfitting, a "For <ship>" badge in Plan (`.plan-badge`) on a stored module and on an engineer to visit, a framed panel over
   the engineer tree for the jobs that need an unlock.
@@ -1576,7 +1577,7 @@ one Choice over the page (`engineering/View.svelte`). The active loadout has a c
   after an orange "!". *Why:* the figures and the cost on the page are the core's, so a card that showed
   something else contradicted them.
 - **What it costs** is one line under the figures, in Plan: Now's own lines for what to collect, trade for,
-  visit and unlock, from the same answer (`suppliesOf` in `app/src/lib/quests.ts`). A loadout that isn't
+  visit and unlock, from the same answer (`left` in `app/src/lib/quests.ts`). A loadout that isn't
   active counts alone. An active one links to Materials. *Why:* counted apart, the two pages gave one loadout
   two different sums.
 - **Set as active** is a Seam Lit outline, never a filled button; its check and word are Orange Lit while
