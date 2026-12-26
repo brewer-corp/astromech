@@ -57,5 +57,6 @@ Fix:
 ## Finding 3: Useful: DESIGN.md still says unlocked engineer rank hexagons are White in one table row
 
 Recommendation: defer
+Dropped by mcp:launch:f902cb12a58b42d3864f56de813602c498df36df45062f180b12b169a77825c8: fixed in c339d440 before merge: the DESIGN.md row says orange
 
 In `DESIGN.md:322` under `Colours that carry a meaning`, the `An engineer's state` row still reads `unlocked: name Options Grey, rank hexagons White.`, contradicting the very next row (`Engineer rank and blueprint grade`: `reached (a rank held...) the full mark Orange`), `app/src/lib/ui/Hexes.svelte`, `docs/guide/engineering.md`, and `docs/design/revision-6/unlocks-1920x1080-after.png`. Updating that cell to `rank hexagons Orange` keeps `DESIGN.md` self-consistent for downstream items in `astromech-wrqb`.
