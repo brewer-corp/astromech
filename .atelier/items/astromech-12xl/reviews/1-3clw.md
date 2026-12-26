@@ -45,5 +45,6 @@ In `app/src/modules/materials/View.svelte` (lines 239-259), when `Needed by load
 ## Finding 3: Useful: ActiveQuests does not refresh fleet metadata when switching ships without material changes
 
 Recommendation: defer
+Dropped by mcp:launch:f902cb12a58b42d3864f56de813602c498df36df45062f180b12b169a77825c8: fixed in b478f216 before merge: the fleet is re-read while a loadout is active
 
 `app/src/lib/activeQuests.svelte.ts` only calls `#readFleet()` on mount, when `CombinedPlanResult` JSON changes, or when an active loadout's ship ID is missing from `this.fleet`. If a commander has active loadouts on two ships and switches which ship they are flying in-game (or renames a ship) while staying on `Now`, `CombinedPlanResult` is unchanged, so `ActiveQuests.active` keeps sorting the previous ship first and showing its old name until a material or swap changes. Refreshing `fleet` periodically or tying it to ship-change events would keep the ordering and names current.
