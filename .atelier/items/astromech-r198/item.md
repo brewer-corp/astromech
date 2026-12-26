@@ -8,7 +8,7 @@ mission: null
 labels:
 - tooling
 - size-s
-priority: medium
+priority: high
 blocked_by: []
 implementers: []
 ready: null
