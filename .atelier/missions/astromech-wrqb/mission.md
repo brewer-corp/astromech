@@ -3,7 +3,7 @@ schema: atelier.mission
 schema_version: 3
 id: astromech-wrqb
 title: "Overhaul the window UI: smoky Elite theme, domain nav, loadouts, slim quests, and direct Settings"
-status: open
+status: done
 labels: []
 lead: mcp:launch:f902cb12a58b42d3864f56de813602c498df36df45062f180b12b169a77825c8
 planners:
