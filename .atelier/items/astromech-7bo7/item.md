@@ -3,7 +3,7 @@ schema: atelier.item
 schema_version: 3
 id: astromech-7bo7
 title: Fix the toast journey that astromech-r7l5 broke on main
-status: building
+status: in_review
 mission: astromech-wrqb
 labels: []
 priority: high
