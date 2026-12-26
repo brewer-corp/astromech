@@ -2,7 +2,7 @@
 schema: atelier.item
 schema_version: 3
 id: astromech-nheq
-title: CONTRIBUTING.md tells you to run atelier land and atelier doctor, which Atelier 0.7.0 does not have
+title: CONTRIBUTING.md tells you to run atelier land and atelier doctor, which Atelier 0.13.0 does not have
 status: ready
 mission: null
 labels:
