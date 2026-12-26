@@ -24,7 +24,7 @@ describe("result row groups", () => {
     expect(groupHead(["Price", "Demand"])).toBe("Price · demand");
   });
 
-  it("keeps a fact the commander doesn't pick by in the side panel, or on the row without one", () => {
+  it("keeps a fact the commander doesn't pick by in the drawer, or on the row without one", () => {
     const res: Results = { ...sell, main: undefined, place: "system", columns: [{ key: "faction", head: "Faction", text: true, at: "row" }, { key: "pop", head: "Population" }] };
     const rows = [row, { ...row, key: 2, facts: { faction: "Ross 154 Boys", pop: "35k" } }];
     // A system's first prose fact is its second line; the trip ranks the list, so no trip group.
@@ -41,7 +41,7 @@ describe("result row groups", () => {
     expect(groups(res, rows.slice(0, 1), true)).toMatchObject({ own: [{ key: "detail" }], same: [] });
   });
 
-  it("gives the side panel every fact under its name, the report's age among them", () => {
+  it("gives the drawer every fact under its name, the report's age among them", () => {
     expect(panelFacts(sell, { ...row, facts: { volume: "3,120" } }, NOW)).toEqual([
       { head: "Demand", cell: { value: "3,120", unit: "t", text: undefined } },
       { head: "Pad", cell: { value: "L" } },

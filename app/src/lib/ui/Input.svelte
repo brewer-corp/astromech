@@ -1,6 +1,6 @@
 <script lang="ts">
-  // DESIGN.md's one input: an ember cell, 34 px, Body text in Orange, the placeholder in
-  // Placeholder (Orange at 75 %), no border or underline at rest, a 1 px orange outline on focus.
+  // DESIGN.md's one input: a cell of the row height with a hairline outline, its text in Options
+  // Grey, the placeholder in Placeholder, a 1 px orange outline on focus.
   // `rows` makes it a multi-line box. `end` sits inside the cell at its right (a clear ×, the
   // "Ctrl+K" hint, a unit); `children` is anchored under the cell, for a suggestion popover.
   // An error puts an alarm "!" and plain words directly under it. Name it with `aria-label` or
@@ -49,10 +49,10 @@
 <style>
   .field { position: relative; display: flex; flex-direction: column; min-width: 0; }
   .short { width: 4.21875rem; }
-  .cell { display: flex; align-items: center; min-height: var(--row); background: var(--cell); color: var(--accent); }
-  .cell:hover { background: var(--cell-hover); }
-  .cell:focus-within { outline: 1px solid var(--accent); outline-offset: 2px; }
-  input, textarea { all: unset; box-sizing: border-box; flex: 1; min-width: 0; width: 100%; padding: 0 var(--sp-3); font-size: var(--fs); font-weight: 500; color: var(--accent); }
+  .cell { display: flex; align-items: center; min-height: var(--row); outline: 1px solid var(--line); outline-offset: -1px; background: var(--cell); color: var(--options-grey); }
+  .cell:hover { outline-color: var(--line-hi); background: var(--cell-hover); }
+  .cell:focus-within { outline-color: var(--accent); }
+  input, textarea { all: unset; box-sizing: border-box; flex: 1; min-width: 0; width: 100%; padding: 0 var(--sp-3); font-size: var(--fs); font-weight: 500; color: var(--options-grey); }
   input { height: var(--row); }
   textarea { padding: var(--sp-2) var(--sp-3); line-height: 1.45; white-space: pre-wrap; resize: vertical; }
   .multi { align-items: stretch; }

@@ -15,7 +15,6 @@
   import SystemChip from "../../lib/ui/SystemChip.svelte";
   import Board from "../../lib/ui/layout/Board.svelte";
   import Tiles from "../../lib/ui/layout/Tiles.svelte";
-  import { tilesMin } from "../../lib/ui/layout/layout";
   import { tip } from "../../lib/ui/tip";
   import { CATEGORIES, loadOdyssey, type ItemLine, type OdysseyView } from "../../lib/odyssey";
 
@@ -135,20 +134,18 @@
     location.hash = `#/materials/${encodeURIComponent(id)}`;
   }
   const chooseKind = (k: string) => (location.hash = pageHash("materials", { kind: k === "raw" ? null : k }));
+  /** Closing the drawer stays on the kind. */
+  const close = () => chooseKind(kindId);
 
   /** Each grade's storage cap, the same for every material of that grade, so the column head
    * states it once ("Grade 1 · max 300", DESIGN.md Material tile). */
   const caps = $derived(new Map(kind?.groups.flatMap((g) => g.cells).map((c) => [c.grade, c.capacity]) ?? []));
   /** What a screen reader says for a tile: its name first, then how many of how many. */
   const said = (c: Cell) => `${c.name}, ${c.count} of ${c.capacity}`;
-
-  /** The displayed grid's minimum width beside the side panel: 4-grade Raw and auto-fill grids keep the panel beside them at 2560 x 1440. */
-  const min = $derived(onFoot || kindId === "other" ? tilesMin(3, false) : tilesMin(kind?.grades.length ?? 4, true));
 </script>
 
-<!-- DESIGN.md Board with its side panel: the grid of grades and categories, and the selected
-     material, or the kind when none is selected. -->
-<Board panel={about} selected={sel?.id ?? footSel?.id} {min}>
+<!-- DESIGN.md Board with its drawer: the grid of grades and categories, and the selected material. -->
+<Board panel={sel || footSel ? about : null} selected={sel?.id ?? footSel?.id} onclose={close}>
   <div class="find">
     <div class="query">
       <div class="bar">
@@ -225,7 +222,7 @@
         <Tiles cols={kind.grades.length} heads label={kind.title}>
           <div class="corner"></div>
           {#each kind.grades as g (g)}
-            <div class="gh type-label">Grade {g}{#if caps.has(g)} · max {caps.get(g)}{/if}</div>
+            <div class="gh type-label">Grade {g}{#if caps.has(g)}{` · max ${caps.get(g)}`}{/if}</div>
           {/each}
           {#each kind.groups as g (g.name)}
             <div class="rh type-label">{g.name}</div>
@@ -262,7 +259,7 @@
 
 {#snippet about()}
   <div class="about">
-    {#if onFoot && footSel}
+    {#if footSel}
       <h3 class="type-title">{footSel.name}</h3>
       <p class="type-label">On foot · {catLabel(footSel.category)}</p>
       <p class="qty"><span class="type-value-xl main">{heldOf(footSel)}</span><span class="type-unit">held</span></p>
@@ -273,12 +270,6 @@
         {#if footSel.barter != null}<dt class="type-label" {@attach tip(BARTER)}>Barter</dt><dd>{footSel.barter}</dd>{/if}
         {#if footSel.value != null}<dt class="type-label">A bartender pays</dt><dd>{footSel.value.toLocaleString()} CR</dd>{:else if footSel.category !== "consumables"}<dt class="type-label">A bartender pays</dt><dd>?</dd>{/if}
       </dl>
-    {:else if onFoot}
-      <h3 class="type-title">On foot</h3>
-      {#if foot}
-        <p class="qty"><span class="type-value-xl main">{footHeld.toLocaleString()}</span><span class="type-unit">held</span></p>
-        <p class="type-label">A bartender pays {footWorth.toLocaleString()} CR for them. Mission items go back when the mission ends and don't count towards blueprints.</p>
-      {/if}
     {:else if sel}
       <h3 class="type-title">{sel.name}</h3>
       <p class="type-label">{sel.kind === "raw" ? "Raw" : sel.kind === "encoded" ? "Encoded" : "Manufactured"} · grade {sel.grade} · {sel.group} · {sel.rarity}</p>
@@ -292,14 +283,6 @@
       <p class="type-label">{sel.trader ? "Shown on the matching material trader." : "Not traded at material traders."}</p>
       {@const lookup = sel.sources?.find((s) => s.query)?.query}
       {#if lookup}<p><a class="link" href="#/{factionRoute(lookup)}">Find the nearest systems</a></p>{/if}
-    {:else}
-      <h3 class="type-title">{kind?.title ?? "Materials"}</h3>
-      {#if kindId === "other"}
-        <p class="type-label">Guardian, Thargoid and anything the journal named that is not on a trader.</p>
-      {:else if kind}
-        <p class="qty"><span class="type-value-xl main">{kind.held.toLocaleString()}</span><span class="type-unit">of {kind.capacity.toLocaleString()} held</span></p>
-        {#if kind.trader}<p class="type-label">{kind.trader}</p>{/if}
-      {/if}
     {/if}
   </div>
 {/snippet}
@@ -324,7 +307,7 @@
   /* DESIGN.md Material tile: a 76 px tile in a 1 px Seam outline on Void, the count in Value XL
      (Options Grey) top left, the name below in Label size and Prose Grey, at most one Meta corner
      mark top right, and the 2 px track along the bottom edge. None held is all Grey Dim; the
-     selected one, which the side panel explains, is Hull Raised with its count and name White. */
+     selected one, which the drawer explains, is Hull Raised with its count and name White. */
   .cell { position: relative; display: grid; grid-template-rows: auto 1fr; height: var(--tile); padding: var(--sp-2) var(--sp-3); text-align: left; background: linear-gradient(90deg, var(--track)) bottom / 100% 2px no-repeat, var(--bg); outline: 1px solid var(--line); outline-offset: -1px; }
   .n { align-self: end; color: var(--prose); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mark { position: absolute; top: 0.625rem; right: var(--sp-3); }
@@ -334,7 +317,7 @@
   .cell:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
   .cell.sel, .cell.sel:hover { background-color: var(--surface-hi); }
   .cell.sel :is(.n, .q) { color: var(--text-hi); }
-  /* DESIGN.md Side panel: the title in white, the key value in Value XL, Orange Lit. */
+  /* DESIGN.md Inspector drawer: the title in white, the key value in Value XL, Orange Lit. */
   .about h3 { margin: 0 0 var(--sp-1); }
   .about p { margin: 0 0 var(--sp-2); }
   .about .qty { margin: var(--sp-4) 0; }

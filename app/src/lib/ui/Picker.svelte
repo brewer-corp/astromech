@@ -5,15 +5,16 @@
 <script lang="ts" generics="T extends string">
   // DESIGN.md's dropdown where the open list needs more than a native <select> holds: each option
   // a name with a Label line under it, and `extra` under the options (the neutron star file's
-  // status and download, under Worked out). The cell is an ember cell: `label` in Label, the
-  // current option in Orange, the chevron. The open list is the popover: Hull Raised, Seam
-  // border, the current option filled. Arrows move between options, Enter or a click picks,
+  // status and download, under Worked out). The cell is the Dropdown's: `label` in Label, the
+  // current option in Options Grey, the chevron. The open list is DESIGN.md's popover, the
+  // current option in Orange Lit. Arrows move between options, Enter or a click picks,
   // Escape or a click outside closes it. `inline` opens the list in the flow under the cell
   // instead of over the page, for a container that scrolls and would clip it (the header's plot
   // panel). `bare` leaves the label off the cell, for a narrow column (the route sidebar): the
   // cell's Tip and accessible name still give it.
   import type { Snippet } from "svelte";
   import Glyph from "./Glyph.svelte";
+  import { layer } from "./layers";
   import { tip } from "./tip";
 
   let {
@@ -62,11 +63,16 @@
    * options (the Efficiency field) keeps its own. */
   const onList = (t: EventTarget | null) => t === cell || (t instanceof Element && t.getAttribute("role") === "option");
 
-  function key(e: KeyboardEvent) {
-    if (e.key === "Escape" && open) {
+  $effect(() => {
+    if (!open) return;
+    return layer("popover", () => {
       open = false;
       cell?.focus();
-    } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && open && onList(e.target)) {
+    });
+  });
+
+  function key(e: KeyboardEvent) {
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && open && onList(e.target)) {
       const all = items();
       const i = all.indexOf(document.activeElement as HTMLButtonElement);
       const n = all.length;
@@ -116,20 +122,17 @@
 
 <style>
   .picker { position: relative; display: inline-flex; }
-  .cell { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: var(--sp-3); height: var(--row); padding: 0 var(--sp-3); background: var(--cell); color: var(--accent); white-space: nowrap; }
-  .cell:hover { background: var(--cell-hover); }
+  .cell { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: var(--sp-3); height: var(--row); padding: 0 var(--sp-3); outline: 1px solid var(--line); outline-offset: -1px; background: var(--cell); color: var(--options-grey); white-space: nowrap; }
+  .cell:hover { outline-color: var(--line-hi); background: var(--cell-hover); }
   .cell:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
-  .cell :global(.glyph) { color: var(--accent); }
-  /* Label Grey is 4.4:1 on a cell, so a label inside one steps up to Prose Grey. */
-  .cell .type-label, .opt:hover .hint { color: var(--prose); }
+  .cell :global(.glyph) { color: var(--label-grey); }
   .val { font-weight: 500; }
-  .pop { position: absolute; z-index: 20; left: 0; top: 100%; margin-top: var(--gap); min-width: 100%; width: max-content; max-width: min(26.25rem, calc(100vw - 2rem)); background: var(--surface-hi); border: 1px solid var(--line); }
-  .opt { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; justify-content: center; width: 100%; min-height: var(--row); padding: var(--sp-2) var(--sp-3); color: var(--accent); font-weight: 500; }
-  .opt:hover { background: var(--cell); }
+  .pop { position: absolute; z-index: 20; left: 0; top: 100%; margin-top: var(--gap); min-width: 100%; width: max-content; max-width: min(26.25rem, calc(100vw - 2rem)); background: var(--surface-solid); border: 1px solid var(--line-hi); }
+  .opt { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; justify-content: center; width: 100%; min-height: var(--row); padding: var(--sp-2) var(--sp-3); color: var(--options-grey); font-weight: 500; }
+  .opt:hover { background: var(--cell-hover); }
   .opt:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
   .opt.on { color: var(--orange-lit); }
-  .opt[aria-disabled="true"] { cursor: default; color: var(--orange-dim); }
-  .opt[aria-disabled="true"] .hint { color: var(--orange-dim); }
+  .opt[aria-disabled="true"], .opt[aria-disabled="true"] .hint { cursor: default; color: var(--grey-dim); }
   .hint { margin-top: var(--gap); }
   .inline { display: flex; flex-direction: column; align-items: flex-start; }
   .inline .pop { position: static; width: auto; max-width: none; align-self: stretch; }

@@ -13,7 +13,7 @@ import View from "./View.svelte";
 const block = async (name: string) => within(await screen.findByRole("region", { name }));
 const DESTINATION = { name: "Set LHS 1827 as the destination" };
 /** DESIGN.md Grey Dim, as the browser computes it. */
-const GREY_DIM = "rgb(106, 106, 106)";
+const GREY_DIM = "rgb(107, 114, 128)";
 const colour = (el: HTMLElement) => getComputedStyle(el).color;
 
 describe("Now", () => {

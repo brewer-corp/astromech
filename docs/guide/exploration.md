@@ -31,8 +31,8 @@ hangs from the star until the planet is scanned. Each row shows:
   landable body nobody had discovered in an unpopulated system; the journal cannot say who walked
   there first) and **Landed** with the count of your landings.
 
-Click a body, or move through the tree with the arrow keys, to see it in the panel beside the tree
-(below it in a narrow window): its value mapped, its value now and whether it is mapped, its class,
+Click a body, or move through the tree with the arrow keys, to see it in the drawer:
+its value mapped, its value now and whether it is mapped, its class,
 distance, gravity, signals, surface, whether anyone discovered or mapped it before you, and your
 landings there. A body with biological signals has **Open in Biology**, which opens
 [Biology](#biology).

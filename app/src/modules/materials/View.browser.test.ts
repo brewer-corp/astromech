@@ -36,6 +36,12 @@ it("shows what is held on foot by the game's categories, and one item's lines in
   const lines = [...panel.querySelectorAll("dt")].map((dt) => `${dt.textContent} ${dt.nextElementSibling?.textContent}`);
   expect(lines).toEqual(["Ship locker 7", "Backpack 2", "Mission 0", "Barter 23", "A bartender pays 1,300 CR"]);
   expect(within(panel).getByText("On foot · Assets")).toBeTruthy();
+
+  // Closed, the drawer goes and the page stays on its kind.
+  await fireEvent.click(screen.getByRole("button", { name: "Close details" }));
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+  expect(location.hash).toBe("#/materials?kind=onfoot");
+  expect(tile("Graphene")).toBeTruthy();
 });
 
 it("shows held items only until All items is chosen", async () => {

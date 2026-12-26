@@ -6,7 +6,7 @@
   // it (demand with its bars, measured against `measure`); then the place with its pad and
   // arrival over its system and copy icon; the lookup's own group; the trip (jumps over light
   // years, or a stale report's age); the actions. Facts the commander doesn't pick a row by go
-  // to the side panel inside a ListDetail, and stay on the row without one. A one-line summary of
+  // to the drawer inside a ListDetail, and stay on the row without one. A one-line summary of
   // the constraints sits above the heads, as the filters' resting state (SearchFilters: CHANGE
   // opens the controls, the origin box among them, so the page opens on its results), and the list shows DESIGN.md's states: stale reports stepped down,
   // loading, empty with one way to widen, and a failure with TRY AGAIN.
@@ -14,7 +14,7 @@
   // (docs/PLOTTING.md): Add stop makes it the next stop of the route followed, and Set
   // destination follows it on its own, parking the route it replaces for Resume. Either way its
   // system goes on the clipboard for the galaxy map. Inside a ListDetail (a Places finder) a
-  // row can be selected, and the side panel shows all of its facts with the same two actions.
+  // row can be selected, and the drawer shows all of its facts with the same two actions.
   import { ago } from "../galaxy";
   import { scale } from "../scale.svelte";
   import { at100 } from "./layout/layout";
@@ -145,7 +145,7 @@
   let busy = $state(false);
   /** What Add stop or Set destination did, or why it failed. */
   let goNote = $state<FollowNote | null>(null);
-  /** Where the action that wrote the note was: its row's list, or the side panel, so the note sits beside its button. */
+  /** Where the action that wrote the note was: its row's list, or the drawer, so the note sits beside its button. */
   let noteAt = $state<"list" | "panel">("list");
   let asked = 0;
   let changed = 0; // filter changes made, so a slow earlier one can't overwrite a later one
@@ -263,7 +263,7 @@
    * counts only what came back past it; the summary names the limit either way. */
   const rows = $derived(res ? (limit == null ? res.rows : res.rows.filter((r) => !isStale(r, limit, asOf))) : []);
   const hidden = $derived(res ? res.rows.length - rows.length : 0);
-  /** The ListDetail this list fills, if any: its rows can be selected, and the side panel takes the facts not chosen by. */
+  /** The ListDetail this list fills, if any: its rows can be selected, and the drawer takes the facts not chosen by. */
   const detail = useDetail();
   const g = $derived(res ? groups(res, rows, !!detail) : null);
 
@@ -293,7 +293,7 @@
   const room = $derived(detail ? detail.room : at100(hostWidth, scale.step));
   /** The row's own group holds prose (wider) or only figures. */
   const ownText = $derived(!!g?.own.some((c) => c.text));
-  /** Without a side panel the trip's second line also holds the report's age ("18.8 ly · 12 d old"). */
+  /** Without a drawer the trip's second line also holds the report's age ("18.8 ly · 12 d old"). */
   const ageOnRow = $derived(!detail && !res?.undated);
   /** The groups' widths in px at 100 percent Text size (DESIGN.md Lookup result row): ranked value, place, own, trip, actions. */
   /** Where the trip line holds the age too ("1,426.2 ly · 2,070 d old"), its track is 168 px, else 136 or 96.
@@ -302,19 +302,19 @@
     [ageOnRow && !g?.trip ? 168 : 136, 280, g?.own.length ? (ownText ? 160 : 112) : 0, g?.trip ? (ageOnRow ? 168 : 96) : 0, detail ? 72 : 64].filter(Boolean),
   );
   /** The narrowest the full row fits in, in px at 100 percent Text size (its groups, their gaps and its padding); below this, only the first lines stay. */
-  const fits = $derived(widths.reduce((n, w) => n + w, 0) + 24 * (widths.length - 1) + 24);
+  const fits = $derived(widths.reduce((n, w) => n + w, 0) + 28.8 * (widths.length - 1) + 27.2);
   /**
-   * Too narrow for the groups (a side panel): the first lines of the ranked value and the place,
+   * Too narrow for the groups (a drawer): the first lines of the ranked value and the place,
    * and the actions, by The Aligned Columns Rule (a fact that would wrap goes).
    */
   const compact = $derived(room > 0 && room < fits);
   /**
-   * Compact in a list with a side panel: one line, the panel holds the rest. Without a panel
+   * Compact in a list with a drawer: one line, the panel holds the rest. Without a panel
    * (Powerplay's column, Nearby) the first two groups keep their second lines, so the system's
    * fact and the trip or what qualifies the value stay reachable.
    */
   const oneLine = $derived(compact && !!detail);
-  /** Compact with no side panel: the own group and the trip fold into a third line, since nothing else would show them. */
+  /** Compact with no drawer: the own group and the trip fold into a third line, since nothing else would show them. */
   const folded = $derived(compact && !detail && !!(g?.own.length || g?.trip));
   const template = $derived(
     compact
@@ -352,12 +352,12 @@
   const chosen = $derived(detail && picked != null ? rows.find((r) => r.key === picked) : undefined);
   $effect(() => {
     if (!detail) return;
-    detail.min = fits;
+    detail.close = () => (picked = null);
     detail.selected = chosen?.key ?? null;
     detail.panel = chosen ? about : null;
   });
   $effect(() => () => {
-    if (detail) Object.assign(detail, { panel: null, selected: null, min: null });
+    if (detail) Object.assign(detail, { panel: null, selected: null, close: null });
   });
 
   /** TRY AGAIN after a filter change couldn't be saved. */
@@ -420,7 +420,7 @@
   {/if}
 {/snippet}
 
-<!-- DESIGN.md Side panel: the selected result's name in white, where it is, its ranked value and
+<!-- DESIGN.md Inspector drawer: the selected result's name in white, where it is, its ranked value and
      what qualifies it, every fact under its name (the row leaves some out), and its two actions as words. -->
 {#snippet about()}
   {#if chosen && res}
@@ -540,7 +540,7 @@
                 {#if detail}<span class="go" aria-hidden="true"><Glyph name="chevron" size={12} /></span>{/if}
               </span>
               {#if folded && g}
-                <!-- Compact with no side panel: the groups that don't fit fold into a third line under the place. -->
+                <!-- Compact with no drawer: the groups that don't fit fold into a third line under the place. -->
                 <!-- Only the own group's prose gives way on a narrow line; the trip keeps its width. -->
                 <span class="folded" role="cell">
                   {#if g.own.length}<span class="fown">{#each g.own as c, i (c.key)}{#if i}&nbsp;·&nbsp;{/if}{@render fact(c, r)}{/each}</span>{/if}
@@ -621,7 +621,7 @@
   .result:has(.pick) { cursor: pointer; }
   .ls { flex: none; font-size: var(--fs-s); color: var(--prose); }
   /* The system under the place, indented to the name past the station's type icon. */
-  .in { padding-left: var(--sp-6); gap: 0; }
+  .in { padding-left: calc(var(--sp-4) + var(--sp-2)); gap: 0; }
   .place .l1:not(:has(.slot)) + .in { padding-left: 0; }
   .slot { display: inline-flex; flex: none; width: var(--sp-4); }
   .sys { color: var(--label-grey); font-size: var(--fs-s); overflow: hidden; text-overflow: ellipsis; flex: 0 1000 auto; }
@@ -640,7 +640,7 @@
   .tonnes:is(.plenty, .plain) { color: var(--prose); }
   .acts { display: flex; justify-content: flex-end; align-items: center; gap: var(--sp-1); }
   .acts.with-go { gap: var(--gap); }
-  /* Quiet cue that clicking the row opens the side panel (DESIGN.md Side panel). */
+  /* Quiet cue that clicking the row opens the drawer (DESIGN.md Inspector drawer). */
   .go { display: inline-flex; align-items: center; justify-content: center; color: var(--label-grey); transform: rotate(-90deg); }
   .result:hover .go { color: var(--orange-mid); }
   .result.sel .go { color: var(--orange-lit); }
@@ -650,7 +650,7 @@
   .stale .main .v { color: var(--orange-mid); }
   .age.old, .age .old { color: var(--accent); }
   .age.old { font-weight: 400; }
-  /* Selected, while the side panel shows it (DESIGN.md States): Hull Raised, the ranked value
+  /* Selected, while the drawer shows it (DESIGN.md States): Hull Raised, the ranked value
      Orange Lit, the name White, other text one step brighter, icon buttons Orange Mid. */
   .result.sel, .result.sel:hover { background: var(--surface-hi); }
   .result.sel .main .v { color: var(--orange-lit); }
@@ -660,7 +660,7 @@
   .result.sel :global(.ibtn) { color: var(--orange-mid); }
   .result.sel :global(.ibtn:hover) { color: var(--orange-lit); }
 
-  /* The side panel. */
+  /* The drawer. */
   .ptitle { margin: 0; color: var(--text-hi); font-size: var(--fs-xl); font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
   .psub { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); margin: var(--sp-1) 0 0; font-size: var(--fs-s); color: var(--prose); }
   .pmain { margin: var(--sp-6) 0 0; }

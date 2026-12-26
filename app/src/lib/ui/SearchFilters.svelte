@@ -11,6 +11,7 @@
   import Button from "./Button.svelte";
   import Choice from "./Choice.svelte";
   import Dropdown from "./Dropdown.svelte";
+  import { layer } from "./layers";
   import type { Snippet } from "svelte";
 
   let {
@@ -41,20 +42,18 @@
   const id = $props.id();
   let toggle = $state<HTMLButtonElement | null>(null);
 
-  /** DONE or Escape: close, and keep the keyboard on CHANGE so it can reopen. */
+  /** DONE or Escape: close, and keep the keyboard on CHANGE so it can reopen, unless it is
+   * somewhere else on the page. */
   function close() {
+    const at = document.activeElement;
     open = false;
-    toggle?.focus();
+    if (!at || at === document.body || root?.contains(at)) toggle?.focus();
   }
+  $effect(() => {
+    if (open) return layer("page", close);
+  });
 
   let root = $state<HTMLElement | null>(null);
-
-  /** Escape from CHANGE or any control closes the controls; Escape elsewhere is someone else's. */
-  function keydown(e: KeyboardEvent) {
-    if (e.key !== "Escape" || !open || e.defaultPrevented || !(e.target instanceof Node) || !root?.contains(e.target)) return;
-    e.preventDefault();
-    close();
-  }
 
   const shipSize = $derived<Pad>((shipPad === undefined ? filters.pad : shipPad) ?? "S");
   const padValue = $derived(!filters.pad_set ? shipSize : (filters.pad ?? "S"));
@@ -79,8 +78,6 @@
   /** A saved value equal to the default is the default's option. */
   const selected = (saved: number | null, dflt: number | undefined) => (saved == null || saved === dflt ? "" : saved);
 </script>
-
-<svelte:window onkeydown={keydown} />
 
 <div class="search-filters" bind:this={root}>
   <p class="summary">
@@ -172,7 +169,7 @@
   .filters { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); align-items: center; font-size: var(--fs-s); }
   label, .field { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
   /* The origin box is as wide as the finder's main input (tokens.css .finder-main), and narrower
-     where its host is (Powerplay's Where to work column, a side panel). */
+     where its host is (Powerplay's Where to work column, a drawer). */
   .filters :global(.origin) { min-width: 0; max-width: 100%; }
   .filters :global(.origin .box) { flex: 0 1 auto; width: 20rem; min-width: 0; }
   label > span, .field > span { color: var(--label-grey); font-size: var(--fs-s); min-width: 5.5em; }

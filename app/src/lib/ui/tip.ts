@@ -1,10 +1,11 @@
 // DESIGN.md's Tip: the window's one tooltip, in place of the native title (which takes about a
 // second to appear and is small). Attach it to what it explains: `<IconButton … />` has it
 // built in; anything else takes `{@attach tip("Full tank and full cargo")}`, on an element or on
-// a component that spreads its props onto one (Button does). It shows at once on hover and on
-// keyboard focus, swaps its content in place when the pointer moves to the next target, and goes
-// when the pointer leaves, on scroll and on Escape. Screen readers get the same text through
-// aria-describedby, except when it only repeats the target's aria-label.
+// a component that spreads its props onto one (Button does). It shows once the pointer has rested
+// on its target, or keyboard focus stayed there, for DELAY_MS, so sweeping across the page flashes
+// nothing. It goes when the pointer leaves, on a press, on scroll and on Escape; each target waits
+// afresh. A content change while it is up is shown at once. Screen readers get the same text
+// through aria-describedby, except when it only repeats the target's aria-label.
 //
 // Plain is one line; rich is a title, a fact line and a note. A target that can't take focus is
 // given a tab stop so the keyboard reaches it; `stop: false` leaves one out, for a mark repeated
@@ -17,10 +18,17 @@ export type TipArg = string | { title: string; fact?: string; note?: string; sto
 
 const GAP = 0.5; // rem, between the target and the pointer's tip
 const EDGE = 0.5; // rem, the closest the tip comes to the window's edge
+/** How long the pointer or focus stays on a target before its tip shows. */
+export const DELAY_MS = 550;
 
 let box: HTMLDivElement | null = null;
 let texts: HTMLDivElement | null = null;
 let shown: Element | null = null;
+/** The target whose tip is on its way, and its timer. */
+let waiting: { target: Element; timer: ReturnType<typeof setTimeout> } | null = null;
+/** A target the pointer or focus is still on whose tip a press or a change of words took down: its
+ * next words are the answer ("Copied"), so they show without the wait. */
+let kept: Element | null = null;
 let serial = 0;
 
 function host(): HTMLDivElement {
@@ -98,12 +106,34 @@ function show(target: Element, content: TipContent) {
   document.addEventListener("keydown", escape, true);
 }
 
+/** Show it once the pointer or focus has stayed. */
+function wait(target: Element, content: TipContent) {
+  hide();
+  waiting = {
+    target,
+    timer: setTimeout(() => {
+      waiting = null;
+      show(target, content);
+    }, DELAY_MS),
+  };
+}
+
 function hide() {
+  if (waiting) clearTimeout(waiting.timer);
+  waiting = null;
+  kept = null;
   if (!shown) return;
   shown = null;
   if (box) box.hidden = true;
   window.removeEventListener("scroll", hide, { capture: true });
   document.removeEventListener("keydown", escape, true);
+}
+
+/** Take it down, but answer at once if the target's words change (see `kept`). */
+function fold() {
+  const target = shown ?? kept;
+  hide();
+  kept = target;
 }
 
 function escape(e: KeyboardEvent) {
@@ -131,27 +161,36 @@ export function tip(arg: TipArg): Attachment<HTMLElement> {
     const added = stop && !node.matches(FOCUSABLE);
     if (added) node.tabIndex = 0;
 
-    const enter = () => show(node, content);
+    const enter = () => wait(node, content);
     const focus = () => {
-      if (node.matches(":focus-visible")) show(node, content);
+      if (node.matches(":focus-visible")) wait(node, content);
     };
     const leave = () => {
-      if (shown === node) hide();
+      if (shown === node || waiting?.target === node || kept === node) hide();
+    };
+    const mine = () => shown === node || waiting?.target === node;
+    const press = () => {
+      if (mine()) fold();
     };
     node.addEventListener("pointerenter", enter);
     node.addEventListener("pointerleave", leave);
+    node.addEventListener("pointerdown", press);
     node.addEventListener("focus", focus);
     node.addEventListener("blur", leave);
     // The content changed under the pointer or keyboard focus (a cell whose action changed when
     // clicked, a copy button that now says "Copied").
-    if (node.matches(":hover, :focus-visible")) enter();
+    if (node.matches(":hover, :focus-visible")) {
+      if (kept === node) show(node, content);
+      else enter();
+    }
 
     return () => {
       node.removeEventListener("pointerenter", enter);
       node.removeEventListener("pointerleave", leave);
+      node.removeEventListener("pointerdown", press);
       node.removeEventListener("focus", focus);
       node.removeEventListener("blur", leave);
-      leave();
+      press();
       if (added) node.removeAttribute("tabindex");
       for (const id of own) document.getElementById(id)?.remove();
       const rest = (node.getAttribute("aria-describedby") ?? "").split(" ").filter((id) => id && !own.includes(id));

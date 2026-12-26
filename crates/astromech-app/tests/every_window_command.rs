@@ -239,7 +239,7 @@ fn cases(f: &Folders) -> Vec<Case> {
             .has(json!({"ptt": null, "kill_switch": null, "mic": "", "onboarded": false}))
             .has(json!({"voice_paused": false, "autostart": false}))
             .reads("voice_settings", None, json!({"speaker": "bf_emma", "speed": 1.0, "colour": "cockpit"}))
-            .reads("window_settings", None, json!({"text_size": null}))
+            .reads("window_settings", None, json!({"text_size": 145}))
             .reads("window_state", None, json!({"entries": {}}))
             .reads("edsm_status", None, json!({"commander": "Test"})),
         // No crash in the world: its effect, clearing a pending crash, can't be read back.
@@ -303,9 +303,9 @@ fn cases(f: &Folders) -> Vec<Case> {
         fails("edsm_flight_log", None, "Commander name/API Key not found")
             .sees(http("https://www.edsm.net/api-logs-v1/get-logs?commanderName=<redacted>&apiKey=<redacted>")),
         ok("voice_settings", None).has(json!({"voices": [{"name": "bf_emma"}]})),
-        ok("set_window", Some(json!({"text_size": 145})))
-            .reads("window_settings", None, json!({"text_size": 145})),
-        ok("window_settings", None).has(json!({"text_size": 145})),
+        ok("set_window", Some(json!({"text_size": 110})))
+            .reads("window_settings", None, json!({"text_size": 110})),
+        ok("window_settings", None).has(json!({"text_size": 110})),
         ok("set_window_state", Some(json!({"key": "astromech.activity", "value": "mining"})))
             .reads("window_state", None, json!({"entries": {"astromech.activity": "mining"}})),
         ok("window_state", None).has(json!({"entries": {"astromech.activity": "mining"}})),

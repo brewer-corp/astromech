@@ -1,6 +1,6 @@
 <script lang="ts">
   // DESIGN.md's Board: blocks or tiles across the width, each with its own main value; where a
-  // tile can be selected, the side panel describes it. Tiles go in a Tiles grid. Spare width
+  // tile can be selected, the inspector drawer describes it. Tiles go in a Tiles grid. Spare width
   // stays empty; it never stretches a tile.
   import type { Snippet } from "svelte";
   import Split from "./Split.svelte";
@@ -9,15 +9,15 @@
     children,
     panel = null,
     selected = null,
-    min = 640,
+    onclose,
   }: {
     children: Snippet;
-    /** What the selected tile is; none, no panel. */
+    /** What the selected tile is; none, no drawer. */
     panel?: Snippet | null;
     selected?: unknown;
-    /** The narrowest the board works at beside the panel: tilesMin() of its widest grid. */
-    min?: number;
+    /** Clear the selection. */
+    onclose?: () => void;
   } = $props();
 </script>
 
-<Split {panel} {selected} {min}>{@render children()}</Split>
+<Split {panel} {selected} {onclose}>{@render children()}</Split>

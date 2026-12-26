@@ -268,8 +268,8 @@ describe("Demand against the hold", () => {
     expect(tonnes()).toEqual(expect.arrayContaining([["short", "193"], ["tight", "220"], ["plenty", "1070"]]));
     const short = screen.getByRole("img", { name: "Demand 15 t, short of the 200 t of Painite aboard" });
     expect(short.querySelectorAll("rect.on")).toHaveLength(1);
-    await fireEvent.pointerEnter(short);
-    expect(document.querySelector(".tip")?.textContent).toMatch(/^15 t demand, less than the 200 t of Painite aboard\./);
+    // Its Tip's words, as a screen reader gets them.
+    expect(document.getElementById(short.getAttribute("aria-describedby")!)?.textContent).toMatch(/^15 t demand, less than the 200 t of Painite aboard\./);
     expect(screen.getByRole("img", { name: "Demand 220 t, tight for the 200 t of Painite aboard" }).querySelectorAll("rect.on")).toHaveLength(2);
   });
 

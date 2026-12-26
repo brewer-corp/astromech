@@ -19,11 +19,11 @@ Type a module in the box at the top, in your own words: "laser", "fsd", "shield"
 - The block at the top is the best grade you can get today: of the engineers you have unlocked,
   the one whose rank gives the highest grade, nearest first, with **Set destination** and Add stop.
   If none who work on it is unlocked yet, it names the one nearest to unlocking and the step left.
-- Below it, every engineer who works on that module. First what they reach: white hexagons for
+- Below it, every engineer who works on that module. First what they reach: orange hexagons for
   the grade you can get from them now, and grey outlines without a centre for grades that need more
   rank or an unlock,
   and the grade per module type ("Pulse 4 · burst 3 · beam 3"). Then the engineer with your rank
-  as white hexagons, the rank a higher grade needs, or the step to unlock them. Then where they
+  as orange hexagons, the rank a higher grade needs, or the step to unlock them. Then where they
   are, with a copy button, and how far from your current system.
 - Suit engineers have no grades, so search them by the modification you want: "range",
   "magazine", "night vision". Those you have unlocked come first, then those closest to
@@ -39,28 +39,27 @@ in `data/catalog/engineers.json`, from EDCD/FDevIDs and Spansh's systems dump.
 
 ### The tree
 
-- **Ship engineers** and **Suit engineers** are two trees side by side; in a narrow window, or
-  with an engineer selected when the two no longer fit beside the details, the suit engineers
-  go below the ship engineers. The line beside the search box counts how many of each you have
+- **Ship engineers** and **Suit engineers** are two trees side by side; in a narrow window the
+  suit engineers go below the ship engineers. The line beside the search box counts how many of each you have
   unlocked, and how many you can work on now.
 - Each column is a step further down the chain: the first holds the engineers everyone knows,
   and a line joins each engineer to the one who introduces them. A ship engineer introduces the
   next ones once your rank with them passes grade 3; a suit engineer refers the next after a
   task of their own. Colonia's engineers sit where their introducers put them.
 - Each engineer shows their name and one line, by where you stand with them:
-  - **Unlocked**: a light grey name, your rank as white hexagons (five of five at rank 5; a
+  - **Unlocked**: a light grey name, your rank as orange hexagons (five of five at rank 5; a
     suit engineer, who has no ranks, shows one) and their system.
   - **You can work on them now** (known, invited, or every introducer unlocked): an orange name
     and the step to take.
   - **Barred**: the name and reason in red.
   - **Not introduced**: dim, saying "Not introduced".
   Point at an engineer for what their state means.
-- **Select an engineer** to see their details beside the trees (below them in a narrow window).
+- **Select an engineer** to see their details in the drawer.
   The engineers who introduce them, and the lines to them, light up. The details show where
   they are, with a copy button for the galaxy map, and how far from your current system; how
   far is left out until the journal says where you are. Then where you stand, every step left to
   unlock them in order (the first, what to do now, is the brightest), and **Works on**: each
-  module type a ship engineer offers with the best grade as hexagons (white for the grade your
+  module type a ship engineer offers with the best grade as hexagons (orange for the grade your
   rank gets you today, grey outlines for grades that need more rank), or each mod a suit engineer fits, where a "(?)" means the wiki
   disagrees with itself on whether they fit it. Last, who they introduce, a suit engineer's
   referral task, and **Set destination** and **Add stop**. Select the engineer again to close

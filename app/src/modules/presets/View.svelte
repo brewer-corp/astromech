@@ -108,7 +108,7 @@
   .name { height: var(--row); display: flex; align-items: center; color: var(--options-grey); }
   /* Raised, without moving the name: the raise reaches past its left edge. */
   .row.sel .name { color: var(--text-hi); background: var(--surface-hi); box-shadow: calc(-1 * var(--sp-2)) 0 0 var(--surface-hi); }
-  .cell { height: var(--row); display: flex; align-items: center; padding: 0 var(--sp-3); background: var(--cell-empty); color: var(--accent); font-weight: 500; }
+  .cell { height: var(--row); display: flex; align-items: center; padding: 0 var(--sp-3); background: var(--cell-empty); color: var(--options-grey); font-weight: 500; }
   .cell.on { background: var(--cell); }
   .cell:hover { background: var(--cell-hover); }
   .mark { color: var(--accent); font-size: var(--fs-s); font-weight: 600; padding-left: 0.625rem; }

@@ -53,8 +53,10 @@ describe("Exploration system view", () => {
     expect(panel.getByText("First discovery, never mapped")).toBeTruthy();
     expect(panel.getByText("2 times")).toBeTruthy();
     expect(panel.getByRole("link", { name: "Open in Biology" }).getAttribute("href")).toBe("#/exobiology");
-    // The row is the tree's one tab stop; the next stop is the panel's first tag, whose Tip says
-    // what it means.
+    // The row is the tree's one tab stop; the next stops are the drawer's × and its first tag,
+    // whose Tip says what it means.
+    await userEvent.tab();
+    expect(document.activeElement).toBe(panel.getByRole("button", { name: "Close details" }));
     await userEvent.tab();
     expect(document.activeElement?.textContent).toBe("Landable");
     expect(document.activeElement?.closest("[aria-label=Tags]")).toBeTruthy();

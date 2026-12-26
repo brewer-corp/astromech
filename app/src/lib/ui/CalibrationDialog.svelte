@@ -1,10 +1,12 @@
 <script lang="ts">
   // The microphone's calibration over the page, as Settings' RUN AGAIN opens it: a 600 px dialog
-  // between two orange rules, with Calibration and a Close.
+  // between two orange rules, with Calibration and a Close. Escape closes it too.
   import Button from "./Button.svelte";
   import Calibration from "./Calibration.svelte";
+  import { layer } from "./layers";
 
   let { device, ondone, onclose }: { device: string; ondone: () => void; onclose: () => void } = $props();
+  $effect(() => layer("dialog", () => onclose()));
 </script>
 
 <div class="shade" role="presentation">

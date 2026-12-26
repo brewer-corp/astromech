@@ -1,4 +1,4 @@
-// A ship's plan: made in the Loadout's side panel, read on the Plan view. The stats come from the
+// A ship's plan: made in the Loadout's drawer, read on the Plan view. The stats come from the
 // fixture the real core dumps in the world worlds/preview/krait (preview/fixtures/ships.json): the
 // synthetic Krait MkII combat build and its stats for each build plan. The expected numbers are
 // what Coriolis shows for those builds, the same values crates/astromech-ship/tests/coriolis.rs
@@ -195,7 +195,7 @@ describe("ship link-outs", () => {
   });
 });
 
-describe("a module in the side panel", () => {
+describe("a module in the drawer", () => {
   it("shows the plan's target for it, its materials against what is held, and its engineers", async () => {
     location.hash = "#/engineering/7";
     render(View);
@@ -266,7 +266,7 @@ describe("the Plan view", () => {
     const panel = await screen.findByRole("complementary", { name: "Details" });
     expect(within(panel).getByRole("heading", { level: 3, name })).toBeTruthy();
     expect(within(panel).getByText(/^Used by:/)).toBeTruthy();
-    // A SearchKit rendered inside the side panel (Nearby) must not pick up the page's ListDetail
+    // A SearchKit rendered inside the drawer (Nearby) must not pick up the page's ListDetail
     // context, so its rows stay non-selectable with no detail chevron.
     const results = await within(panel).findByRole("table", { name: "Results" });
     expect(results.querySelectorAll("button.pick, .go").length).toBe(0);

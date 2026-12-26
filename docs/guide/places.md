@@ -58,7 +58,7 @@ market's three bars, measured against your hold, which the page names beside the
 - With none of the commodity aboard ("No Painite aboard"), a full hold, or Elite not running
   ("Cargo not known"), the bars are grey with no warning.
 
-The report's age is in the side panel.
+The report's age is in the drawer.
 Filters: minimum demand or stock, pad, data age, arrival distance, fleet carriers, Odyssey
 settlements, and (Near) the search distance. Sell and Buy, Near and Anywhere each remember their
 own filters, and voice questions use the same ones ([Voice lookups](lookups.md#trade)). When a
@@ -86,8 +86,8 @@ Repair, Rearm, Black market, Search and rescue.
 
 Filters: pad size, carriers, Odyssey settlements, data age, arrival distance. The list is ranked
 by jumps. Each row shows the station (with its type mark), pad and arrival distance over its
-system; the allegiance, controlling faction and state and how old the report is are in the side
-panel.
+system; the allegiance, controlling faction and state and how old the report is are in the
+drawer.
 It opens on Interstellar Factors.
 
 ## Outfitting
@@ -129,7 +129,7 @@ Pick a kind of **site** and the nearest bodies with it are listed:
 
 Each row is a body, nearest in jumps first: the jumps over the distance, the body and how far
 it is from the arrival star over its system, and what is there. How old the data is is in the
-side panel. Filters: data age and arrival distance, remembered for
+drawer. Filters: data age and arrival distance, remembered for
 each kind. It opens on crystalline shards. By voice: "nearest crystalline shards" and the like
 ([lookups](lookups.md#raw-material-sites)).
 
@@ -146,7 +146,7 @@ scanning. A line under the filters says what the pick is for.
 
 The High Grade Emissions searches are ranked by a **score** of population then distance (the first
 figure), over the population; Famine is ranked by jumps. Each row shows the system over the
-faction and its states; how old Spansh's report is is in the side panel. A system you visited recently uses the states from your own visit
+faction and its states; how old Spansh's report is is in the drawer. A system you visited recently uses the states from your own visit
 ("seen on your visit"). The only filter is data age, remembered for each pick. It opens on Boom. By
 voice: "nearest boom system" and the like ([lookups](lookups.md#faction-states-famine-boom-war-and-more)).
 
@@ -167,7 +167,7 @@ Serendibite, Osmium, Palladium, Bromellite or Tritium. The rings with a hotspot 
 Each row shows the ring's hotspots of the mineral, the ring and its distance from the star over
 its system, the ring type over the reserve level, and the trip. When every ring has the same
 type, the line above the list names it once instead ("metal rich rings"). The ring's hotspots of
-other minerals ("Platinum 1") are in the side panel. Hotspots never change, so there is no report
+other minerals ("Platinum 1") are in the drawer. Hotspots never change, so there is no report
 age. **Add
 stop** and **Set destination** put the ring's system on the route. It opens on Painite, any ring,
 any reserve; **Find or plot** opens a mineral's hotspots by name ("painite hotspots").
@@ -227,11 +227,11 @@ Colonisation, Powerplay and a ship's build plan (Engineering).
   (the [route strip](routes.md#the-route-strip) under the header), and **Set destination** makes it the whole route, pausing the old one
   ([Routes](routes.md#from-a-search-result)). The line under the list
   says which jump range was used, who the source is and how old the answer is.
-- **Details.** Click a result, or its name, to select it. A panel beside the list shows it: the
+- **Details.** Click a result, or its name, to select it. The drawer shows it: the
   station or system, what the list is ranked by, every fact under its name, among them the ones
   the row leaves out (how old the report is, the faction), and **Set destination** and **Add
-  stop**. In a small window the panel sits below the list.
-- **Lists without a panel** (Powerplay, Colonisation, a build plan's material sources) keep
+  stop**.
+- **Lists without a drawer** (Powerplay, Colonisation, a build plan's material sources) keep
   those facts on the row instead, with the report's age after the light years ("10.3 ly · 12 d
   old"). Where such a list is narrow (Powerplay's "Where to work"), each row keeps its first two
   groups and the two buttons.

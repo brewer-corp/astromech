@@ -2,7 +2,7 @@
   // A ship's Plan view: what its build plan (made on the Loadout) does and costs. The stats now
   // against the plan done, the rolls per grade the costs assume, the shopping list against the
   // inventory, the trades, what is still to collect and the engineer trip. A selected material
-  // fills the side panel with where it comes from.
+  // fills the drawer with where it comes from.
   import { tip } from "../../lib/ui/tip";
   import { untrack } from "svelte";
   import { DEFAULT_ROLLS, loadEngineers, planTrip, shipStats, type Engineers, type Fleet, type MatLine, type Plan, type Ship, type StatsComparison, type Trip } from "../../lib/engineering";
@@ -150,7 +150,7 @@
   const pick = (id: string) => (selMat = selMat === id ? null : id);
 </script>
 
-<ListDetail panel={selFarm || sel ? about : null} selected={selMat} min={588}>
+<ListDetail panel={selFarm || sel ? about : null} selected={selMat} onclose={() => (selMat = null)}>
   <div class="plan">
     <section aria-label="Ship stats">
       <h3 class="section">Now and with the plan</h3>

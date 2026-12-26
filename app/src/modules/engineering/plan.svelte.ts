@@ -1,4 +1,4 @@
-// A ship's build plan, shared by the two views of a ship: the Loadout's side panel edits it and its
+// A ship's build plan, shared by the two views of a ship: the Loadout's drawer edits it and its
 // rows show the planned grades; the Plan view shows what it costs. It lives with the page, so a
 // switch between the views keeps it, and each edit is evaluated once.
 import {

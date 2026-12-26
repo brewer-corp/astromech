@@ -123,7 +123,7 @@ describe("SearchKit", () => {
     kit(vi.fn().mockResolvedValue(sell), { offers: ["distance", "pad", "age"], hints: { distance: 100, age: 30 } });
     expect(await screen.findByText("Parekh Chemical Holdings")).toBeTruthy();
     expect(heads()).toEqual(["Price · demand", "Station · pad · arrival", "Trip", ""]);
-    // With no side panel, the report's age stays in the trip group, grey while fresh.
+    // With no drawer, the report's age stays in the trip group, grey while fresh.
     expect(cells()).toEqual([["313,239cr 15t", "Parekh Chemical Holdings L 775ls Diaguandri", "7jumps 127.3ly · 10 d old", ""]]);
     expect(screen.getByText("10 d old").classList.contains("old")).toBe(false);
     // The ranked value is the row's one Value L figure, in Orange Lit.
@@ -136,12 +136,12 @@ describe("SearchKit", () => {
   it("keeps the ranked value, the place and the actions in a column too narrow for the groups, and the groups once it widens", async () => {
     loadFilters.mockResolvedValue(DEFAULT_FILTERS);
     startPreview("/?core=ready");
-    // A 320 px side panel's column; Sell's full row needs 136 + 280 + 168 + 64 px and its gaps (744 px).
+    // A 320 px drawer's column; Sell's full row needs 136 + 280 + 168 + 64 px and its gaps (744 px).
     const host = document.body.appendChild(document.createElement("div"));
     host.style.width = "297px";
     try {
       render(SearchKit, { target: host, props: { lookup: "trade.sell", offers: ["age"], run: sellPainite } });
-      // No side panel to hold the facts: the trip folds into a third line.
+      // No drawer to hold the facts: the trip folds into a third line.
       await waitFor(() => expect(heads()).toEqual(["Price · demand", "Station · pad · arrival", ""]));
       expect(cells()[0]).toEqual(["211,587cr 13,884t", "Good Landing L 22,200ls LHS 1827", "", "1jump · 18.8ly · 1 min old"]);
       // The compact rows are narrower than the full ones: the column's width, not theirs, decides.
@@ -181,7 +181,7 @@ describe("SearchKit", () => {
     expect(stale[0]!.querySelector(".age.old")?.textContent).toBe("212 d old");
   });
 
-  it("fits a far, old report's distance and age on the trip line of a list with no side panel", async () => {
+  it("fits a far, old report's distance and age on the trip line of a list with no drawer", async () => {
     loadFilters.mockResolvedValue(DEFAULT_FILTERS);
     const far = { ...results.rows[0]!, ly: 1426.2, jumps: 46, exact: false, updated_at: daysAgo(2070) };
     kit(vi.fn().mockResolvedValue({ ...results, rows: [far] }), { offers: ["age"] });

@@ -69,6 +69,8 @@
       else if (text.trim() && text.trim() !== current) pick(suggest(text, 1)[0]);
       else close();
     } else if (e.key === "Escape") {
+      // Closes the suggestions, or puts back the name typed over, and nothing else.
+      if (open || text !== current) e.preventDefault();
       close();
     }
   }

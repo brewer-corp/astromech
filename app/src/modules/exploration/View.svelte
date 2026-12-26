@@ -2,7 +2,7 @@
   // Exploration > System (DESIGN.md List with detail): the bodies of the system you are in as you
   // scan them, drawn as the system is built (stars, their planets and moons), each with its
   // mapped value, distance and type icon, the ones worth mapping standing out. Selecting a body
-  // fills the side panel with its facts. Under it, the data aboard and where to sell it.
+  // fills the drawer with its facts. Under it, the data aboard and where to sell it.
   import Badge from "../../lib/ui/Badge.svelte";
   import Glyph from "../../lib/ui/Glyph.svelte";
   import { pollFailure } from "../../lib/ui/errors";
@@ -14,8 +14,6 @@
   import { tip } from "../../lib/ui/tip";
   import SystemChip from "../../lib/ui/SystemChip.svelte";
   import ListDetail from "../../lib/ui/layout/ListDetail.svelte";
-  import { at100 } from "../../lib/ui/layout/layout";
-  import { scale } from "../../lib/scale.svelte";
 
   let view = $state<SystemView | null>(null);
   let failed = $state<string | null>(null);
@@ -122,7 +120,6 @@
       picked = rows[i]!.body.name;
       return;
     }
-    if (e.key === "Escape") return void (picked = null);
     if (to === null || to < 0 || to >= rows.length) return;
     e.preventDefault();
     picked = rows[to]!.body.name;
@@ -133,45 +130,9 @@
   const ESTIMATE = "Estimated with the community's exploration value formulae, the same ones EDSM and OD Explorer use";
   const IF_MAPPED = "The system's value once you map every body worth mapping, within the efficiency target";
   const MAPPED = "Each body's value mapped with the Detailed Surface Scanner, within the efficiency target";
-  /**
-   * The tree's own width with every row's tags on one line, in px at 100 percent Text size: the
-   * narrowest it keeps beside the panel, so the panel goes below the tree before a tag wraps
-   * (DESIGN.md The Aligned Columns Rule). The value, distance and body columns are max-content, so
-   * their tracks are their natural widths whatever the room; the tags are measured badge by badge,
-   * since their cell wraps when it must (a stacked page narrower than the tree).
-   */
-  let tree = $state<HTMLElement>();
-  let natural = $state(0);
-  function measure() {
-    if (!tree) return;
-    const cs = getComputedStyle(tree);
-    const tracks = cs.gridTemplateColumns.split(" ").map(parseFloat);
-    const gap = parseFloat(cs.columnGap) || 0;
-    const row = tree.querySelector<HTMLElement>(".row.body");
-    const rs = row ? getComputedStyle(row) : null;
-    const pad = rs ? parseFloat(rs.paddingLeft) + parseFloat(rs.paddingRight) : 0;
-    let tags = 0;
-    for (const cell of tree.querySelectorAll<HTMLElement>(".tags")) {
-      const badges = Array.from(cell.children) as HTMLElement[];
-      const between = parseFloat(getComputedStyle(cell).columnGap) || 0;
-      const w = badges.reduce((sum, b) => sum + b.getBoundingClientRect().width, 0) + between * Math.max(0, badges.length - 1);
-      tags = Math.max(tags, w);
-    }
-    const px = (tracks[0] ?? 0) + (tracks[1] ?? 0) + (tracks[2] ?? 0) + tags + (tracks[4] ?? 0) + 4 * gap + pad;
-    natural = Math.ceil(at100(px, scale.step));
-  }
-  $effect(() => {
-    void rows;
-    void scale.step;
-    if (!tree) return;
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(tree);
-    return () => ro.disconnect();
-  });
 </script>
 
-<ListDetail panel={chosen ? about : null} selected={picked} min={natural || undefined}>
+<ListDetail panel={chosen ? about : null} selected={picked} onclose={() => (picked = null)}>
   <div class="page">
     <Stale error={view ? failed : null} />
     {#if failed && !view}
@@ -197,7 +158,7 @@
     {/if}
     {#if view?.system}
       {#if rows.length}
-        <div class="tree" role="treegrid" aria-label="Bodies" bind:this={tree}>
+        <div class="tree" role="treegrid" aria-label="Bodies">
           <div class="row heads" role="row">
             <span class="r type-label" role="columnheader" {@attach tip(MAPPED)}>Mapped value</span>
             <span class="r type-label" role="columnheader">Distance</span>
@@ -242,7 +203,7 @@
   </div>
 </ListDetail>
 
-<!-- DESIGN.md Side panel: the body's short name in white, its system, its mapped value as the
+<!-- DESIGN.md Inspector drawer: the body's short name in white, its system, its mapped value as the
      panel's main value, then its facts; OPEN IN BIOLOGY where it has biology. -->
 {#snippet about()}
   {#if chosen && view}
@@ -350,7 +311,7 @@
   /* One line beside the panel (the panel stacks first); wrapped only on a stacked page narrower
      than the tree, rather than scrolling sideways. */
   .tags { display: flex; flex-wrap: wrap; gap: var(--sp-1); padding-block: var(--sp-1); }
-  /* Selected, while the side panel shows it (DESIGN.md States): Hull Raised, the name White,
+  /* Selected, while the drawer shows it (DESIGN.md States): Hull Raised, the name White,
      other text one step brighter. The tree is not ranked, so no value turns orange. */
   .body.sel, .body.sel:hover { background: var(--surface-hi); }
   .sel .name { color: var(--text-hi); }
@@ -360,7 +321,7 @@
   .body:hover .go { color: var(--orange-mid); }
   .body.sel .go { color: var(--orange-lit); }
 
-  /* The side panel. */
+  /* The drawer. */
   .ptitle { overflow-wrap: anywhere; }
   .psub { margin-top: var(--sp-1); color: var(--prose); }
   .pmain { margin-top: var(--sp-6); margin-bottom: var(--sp-2); }

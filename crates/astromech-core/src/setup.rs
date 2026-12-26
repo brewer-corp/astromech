@@ -468,7 +468,7 @@ mod tests {
             ("set_eddn", v(Eddn { enabled: true })),
             ("set_edsm", v(Edsm { enabled: Some(true), commander: Some("Jameson".into()), api_key: None })),
             ("set_callout", v(Callout { id: "scan".into(), enabled: Some(false), cooldown_s: Some(90.0) })),
-            ("set_window", v(Window { text_size: 115 })),
+            ("set_window", v(Window { text_size: 110 })),
             ("set_popups", v(Popups { corner: false })),
         ];
         for (cmd, args) in cases {
@@ -572,10 +572,10 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let p = d.path().join("astromech.toml");
         std::fs::write(&p, "[window]\ntext_size = \"normal\"\n").unwrap();
-        let edits = Edit::from_request("set_window", Some(&serde_json::json!({"text_size": 145}))).unwrap();
+        let edits = Edit::from_request("set_window", Some(&serde_json::json!({"text_size": 110}))).unwrap();
         write(&p, &edits).unwrap();
-        assert_eq!(Config::load(&p).unwrap().window.text_size, Some(TextSize::Percent(145)));
-        for bad in [r#"{"text_size":"normal"}"#, r#"{"text_size":120}"#, r#"{"text_size":1.15}"#, "{}"] {
+        assert_eq!(Config::load(&p).unwrap().window.text_size, Some(TextSize::Percent(110)));
+        for bad in [r#"{"text_size":"normal"}"#, r#"{"text_size":145}"#, r#"{"text_size":1.15}"#, "{}"] {
             let j: Value = serde_json::from_str(bad).unwrap();
             assert!(Edit::from_request("set_window", Some(&j)).is_err(), "{bad}");
         }

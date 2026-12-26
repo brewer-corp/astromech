@@ -25,6 +25,7 @@
   import FollowNoteLine from "../../lib/ui/FollowNote.svelte";
   import IconButton from "../../lib/ui/IconButton.svelte";
   import Input from "../../lib/ui/Input.svelte";
+  import { layer } from "../../lib/ui/layers";
   import Plot from "./Plot.svelte";
 
   let {
@@ -181,16 +182,21 @@
       else if (open && row && asking && !moved && !(row.kind === "entry" && row.sure)) plotTo(text);
       else if (open && row) choose(row);
       else plotTo(text);
-    } else if (e.key === "Escape") {
-      if (open) open = false;
-      else if (panel) close();
-      else {
-        input?.blur();
-        if (before instanceof HTMLElement && before.isConnected) before.focus();
-      }
+    } else if (e.key === "Escape" && !open && !panel) {
+      input?.blur();
+      if (before instanceof HTMLElement && before.isConnected) before.focus();
     } else return;
     e.preventDefault();
   }
+
+  // Escape closes the popover, then the panel, then (in `key`) leaves the box.
+  const paneled = $derived(!!panel);
+  $effect(() => {
+    if (paneled) return layer("popover", close);
+  });
+  $effect(() => {
+    if (open) return layer("popover", () => (open = false));
+  });
 
   function globalKey(e: KeyboardEvent) {
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "k") return;
@@ -299,23 +305,21 @@
 <style>
   /* DESIGN.md's header box is 320 px; it gives way first when the header is short of room. */
   .find { position: relative; flex: 0 1 20rem; min-width: 11.25rem; font-size: var(--fs); }
-  .hint { color: var(--accent); white-space: nowrap; }
-  /* DESIGN.md's popover (the open dropdown list): Hull Raised, a Seam border, 34 px rows. */
-  .pop { position: absolute; z-index: 20; top: 100%; right: 0; margin: var(--gap) 0 0; width: max(100%, 26.25rem); background: var(--surface-hi); border: 1px solid var(--line); }
+  .hint { color: var(--label-grey); white-space: nowrap; }
+  /* DESIGN.md's popover (the open dropdown list): opaque, with a grey edge. */
+  .pop { position: absolute; z-index: 20; top: 100%; right: 0; margin: var(--gap) 0 0; width: max(100%, 26.25rem); background: var(--surface-solid); border: 1px solid var(--line-hi); }
   ul { margin: 0; padding: 0; list-style: none; }
-  /* A result's name in Options Grey, its kind in Label Grey; the highlighted row is an ember cell,
-     where the kind steps up to Prose Grey (Label Grey is 4.4:1 on a cell). */
+  /* A result's name in Options Grey, its kind in Label Grey; the highlighted row is a lit cell. */
   li { display: flex; align-items: center; min-height: var(--row); color: var(--options-grey); }
-  li:is(:hover, .on) { background: var(--cell); }
+  li:is(:hover, .on) { background: var(--cell-hover); }
   .pick { all: unset; box-sizing: border-box; cursor: pointer; flex: 1; min-width: 0; display: flex; align-items: baseline; gap: var(--sp-2); padding: 0 var(--sp-3); line-height: var(--row); }
   .l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sub { flex: none; font-size: var(--fs-s); color: var(--label-grey); }
-  li:is(:hover, .on) .sub { color: var(--prose); }
   li:is(:hover, .on) .acts :global(.ibtn) { color: var(--orange-mid); }
   li .acts :global(.btn:hover) { background: none; }
   .acts { display: flex; align-items: center; flex: none; padding-right: var(--sp-1); }
   .line { margin: 0; padding: 0 var(--sp-3); line-height: var(--row); font-size: var(--fs-s); color: var(--label-grey); }
-  .panel { position: absolute; z-index: 20; top: 100%; right: 0; margin: var(--gap) 0 0; border: 1px solid var(--line); width: min(26.25rem, calc(100vw - 2rem)); padding: var(--sp-4); background: var(--surface-hi); max-height: calc(100vh - 7.5rem); overflow: auto; }
+  .panel { position: absolute; z-index: 20; top: 100%; right: 0; margin: var(--gap) 0 0; border: 1px solid var(--line-hi); width: min(26.25rem, calc(100vw - 2rem)); padding: var(--sp-4); background: var(--surface-solid); max-height: calc(100vh - 7.5rem); overflow: auto; }
   .panel > :global(.note) { margin: 0; }
   .links { margin-top: var(--sp-2); padding-top: var(--sp-2); border-top: 1px solid var(--line); }
 </style>

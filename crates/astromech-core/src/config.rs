@@ -131,7 +131,7 @@ pub struct Edsm {
 
 /// The steps of Text size (Settings → General, DESIGN.md The Text Size Rule): percent of a 16 px
 /// root font size.
-pub const TEXT_SIZE_STEPS: [u16; 6] = [100, 115, 130, 145, 160, 180];
+pub const TEXT_SIZE_STEPS: [u16; 5] = [90, 100, 110, 120, 130];
 
 /// The window's text size as saved: a step of [`TEXT_SIZE_STEPS`], or the word an install from
 /// before DESIGN.md revision 5 saved, which the window turns into the nearest step on its first
@@ -156,8 +156,9 @@ pub enum LegacyTextSize {
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Window {
-    /// None: the commander hasn't chosen one yet, and the window picks a step from the
-    /// display's height and saves it.
+    /// None: never saved, and the window saves 100. Any percentage is read, a step of an older
+    /// release (145, 115) included: the window moves it to a step of today's
+    /// (`app/src/lib/scale.svelte.ts`), the one place that migrates it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text_size: Option<TextSize>,
 }
@@ -516,7 +517,10 @@ mod tests {
         assert_eq!(Config::parse(SAMPLE).unwrap().window.text_size, None);
         assert_eq!(size(""), None);
         assert_eq!(size("[window]\n"), None);
-        assert_eq!(size("[window]\ntext_size = 160\n"), Some(T::Percent(160)));
+        // A step of an older release is still read: the window migrates it.
+        for step in [115, 145] {
+            assert_eq!(size(&format!("[window]\ntext_size = {step}\n")), Some(T::Percent(step)));
+        }
         assert_eq!(size("[window]\ntext_size = \"smaller\"\n"), Some(T::Legacy(L::Smaller)));
         assert_eq!(size("[window]\ntext_size = \"normal\"\n"), Some(T::Legacy(L::Normal)));
         assert_eq!(size("[window]\ntext_size = \"larger\"\n"), Some(T::Legacy(L::Larger)));

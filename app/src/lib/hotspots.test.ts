@@ -9,7 +9,7 @@ describe("Mining hotspots rows", () => {
   it("ranks by the ring's hotspots and lists the ring, its type and reserve, and its other hotspots, with no report age", () => {
     const r = hotspotResults({ ...any, rings: any.rings.slice(0, 2) });
     expect(r).toMatchObject({ origin: "Sol", source: "Spansh", place: "ring", main: { head: "Hotspots" }, undated: true });
-    // Type over reserve on the row; the other hotspots in the side panel.
+    // Type over reserve on the row; the other hotspots in the drawer.
     expect(r.columns?.map((c) => [c.head, c.at])).toEqual([
       ["Type", "row"],
       ["Reserve", "row"],

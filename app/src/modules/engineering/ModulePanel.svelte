@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The Loadout's side panel: the selected module, how it is engineered now, the plan's target for
+  // The Loadout's drawer: the selected module, how it is engineered now, the plan's target for
   // it with that target's materials (need against have, a short one marked "!") and the engineers
   // who apply its top grade, the plan's dropdowns for it, ADD TO PLAN and ENGINEERS.
   import { tip } from "../../lib/ui/tip";

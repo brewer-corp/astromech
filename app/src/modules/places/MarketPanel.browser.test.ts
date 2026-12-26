@@ -1,4 +1,4 @@
-// The Sell side panel in the window's frame, with the design tokens loaded so the page column,
+// The Sell drawer in the window's frame, with the design tokens loaded so the page column,
 // the route strip and the status bar have their real sizes.
 import "../../design/tokens.css";
 import { afterEach, expect, it } from "vitest";
@@ -22,13 +22,13 @@ afterEach(async () => {
   history.replaceState(null, "", "/");
 });
 
-it("fills the side panel from the selected result: every fact under its head, and its two actions in reach", async () => {
-  // A short window at a large Text size, with a route: the strip over the page, the status bar
-  // under it, and the list filling what is left. The panel sits below the list, taller than the
-  // page column, so the commander scrolls to its actions.
+it("fills the drawer from the selected result: every fact under its head, and its two actions in reach", async () => {
+  // A short window at the largest Text size, with a route: the strip over the page, the status bar
+  // under it, and the drawer between them, too short for all of its facts, so the commander
+  // scrolls it to its actions.
   await page.viewport(1100, 500);
   startPreview("/?core=ready&route=exact#/places/sell/painite");
-  expect(await setTextSize(145)).toBeNull();
+  expect(await setTextSize(130)).toBeNull();
   render(App);
   const strip = await screen.findByRole("region", { name: "Route" });
   expect(screen.queryByRole("complementary", { name: "Details" })).toBeNull();
@@ -44,12 +44,12 @@ it("fills the side panel from the selected result: every fact under its head, an
   expect(panel.getByRole("img", { name: /^Demand [\d,]+ t/ })).toBeTruthy();
   expect(panel.getAllByRole("term").map((d) => d.textContent)).toEqual(["Pad", "Arrival", "Trip", "Updated"]);
 
-  // Each action scrolls into the page column, clear of the strip above it and the status bar
-  // below: the point at its middle is the button itself. At 145 percent the rem sizes fall on
+  // The drawer is the page column's height, clear of the strip above it and the status bar below,
+  // and each action scrolls into it: the point at its middle is the button itself. At 130 percent the rem sizes fall on
   // fractions of a pixel, so the edges may meet a fraction apart.
   const column = document.querySelector("main")!;
   const bar = document.querySelector("footer")!;
-  expect(aside.getBoundingClientRect().height, "the panel is taller than the page column").toBeGreaterThan(column.clientHeight);
+  expect(aside.getBoundingClientRect().height, "the drawer is as high as the page column").toBeCloseTo(column.getBoundingClientRect().height, 0);
   for (const label of ["Set destination", "Add stop"]) {
     const button = panel.getByRole("button", { name: label });
     button.scrollIntoView({ block: "nearest" });

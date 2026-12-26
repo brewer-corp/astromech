@@ -1,5 +1,5 @@
 <script lang="ts">
-  // DESIGN.md Side panel for the selected engineer: the name as the title, where they are and
+  // DESIGN.md Inspector drawer for the selected engineer: the name as the title, where they are and
   // how far, the panel's one main value in Orange Lit (the distance to an unlocked engineer, or
   // the step to take toward one who isn't), the steps to unlock in order, what they work on with
   // the best grade, who they introduce, and Set destination with Add stop.

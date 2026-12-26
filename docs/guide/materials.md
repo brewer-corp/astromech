@@ -25,7 +25,7 @@ bright, with an orange line under it.
   total capacity.
 - **Other** lists materials not on a trader: Guardian, Thargoid and anything else the journal
   named.
-- Click a material to open its panel on the right: its grade, rarity and group, how many you
+- Click a material to open its details in the drawer: its grade, rarity and group, how many you
   hold, **where it comes from** (with a hint), and whether a material trader takes it. When
   its source is a faction state, **Find the nearest systems** opens the
   [Faction states](places.md#faction-states) finder on that state.
@@ -44,7 +44,7 @@ line at the top says "not written yet (log in on foot once)".
   say so in the corner: they go back when the mission ends and do not count for blueprints.
 - **Held only** hides what you do not have; **All items** shows the rest of the catalogue.
 - The line at the top says how much you hold and what a bartender would pay for it.
-- Click an item for its panel: how many are in the **Ship locker**, the **Backpack** and tied to a
+- Click an item for its details: how many are in the **Ship locker**, the **Backpack** and tied to a
   **Mission**, what it is worth at the **Barter** (assets only) and what **a bartender pays** for one.
 
 ## High Grade Emissions

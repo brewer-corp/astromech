@@ -4,6 +4,7 @@
   // makes a named copy in your Bindings folder. Every write makes a backup first.
   import Button from "./Button.svelte";
   import Input from "./Input.svelte";
+  import { layer } from "./layers";
   import { api, isWindowClick, type Press, type Row, type Slot } from "../binds";
   import { binds } from "../store.svelte";
   import { control, slotText } from "../format";
@@ -24,15 +25,11 @@
   $effect(() => binds.listen());
   $effect(() => {
     binds.capturing = true;
-    const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onclose();
-    };
-    window.addEventListener("keydown", esc);
     return () => {
       binds.capturing = false;
-      window.removeEventListener("keydown", esc);
     };
   });
+  $effect(() => layer("dialog", () => onclose()));
   $effect(() => {
     const p = binds.last;
     if (binds.presses === seen || !p || got) return;

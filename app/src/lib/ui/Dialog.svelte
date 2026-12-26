@@ -3,6 +3,7 @@
   // orange rules, a white title, then the content. It is a native modal <dialog>, so the
   // keyboard stays inside it and Escape closes it (`onclose`); the page behind is shaded.
   import type { Snippet } from "svelte";
+  import { layer } from "./layers";
 
   let { title, onclose, children }: { title: string; onclose: () => void; children: Snippet } = $props();
 
@@ -13,6 +14,7 @@
     if (d && !d.open) d.showModal();
     return () => d?.close();
   });
+  $effect(() => layer("dialog", () => onclose()));
 </script>
 
 <dialog
