@@ -216,7 +216,7 @@ export function fakeScenario(): Scenario | null {
 }
 
 /** The core's `TEXT_SIZE_STEPS`. */
-const STEPS = [100, 115, 130, 145, 160, 180];
+const STEPS = [90, 100, 110, 120, 130];
 
 function startTextSize(q: string | null): TextSize | null {
   if (q === "none") return null;

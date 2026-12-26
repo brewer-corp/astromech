@@ -43,11 +43,11 @@ export interface Row {
 
 /**
  * A fact a lookup adds to the shared ones (DESIGN.md Lookup result row). Where it sits on the
- * grouped row is `at`: under the ranked value, in the row's own group, or in the side panel.
+ * grouped row is `at`: under the ranked value, in the row's own group, or in the drawer.
  */
 export interface Column {
   key: string;
-  /** Its name in the group head and the side panel, in Label. */
+  /** Its name in the group head and the drawer, in Label. */
   head: string;
   /** Figures: right-aligned, with this unit after each. */
   unit?: string;
@@ -56,13 +56,13 @@ export interface Column {
   /**
    * "qual": under the ranked value, the fact that says whether it holds for this commander
    * (demand under price); only with Results.main. "row": the row's own group, a fact the
-   * commander picks a row by (the module, the faction in a state). Absent: the side panel, or
-   * the row's own group where the list has no side panel.
+   * commander picks a row by (the module, the faction in a state). Absent: the drawer, or
+   * the row's own group where the list has no drawer.
    */
   at?: "qual" | "row";
   /** The fact is a market's tonnes (Row.volume), drawn after the demand bars. */
   bars?: boolean;
-  /** In the side panel, put the head before the value ("takes all 600 t") instead of after ("13,884 t demand"). */
+  /** In the drawer, put the head before the value ("takes all 600 t") instead of after ("13,884 t demand"). */
   prefix?: boolean;
   /** How the summary line names a value every row shares ("Metallic rings"); default "<head>: <value>". */
   same?: (value: string) => string;
@@ -234,7 +234,7 @@ export interface Groups {
   under: Column | null;
   /** The row's own group: the first on its first line, the rest on its second. */
   own: Column[];
-  /** Only in the side panel. */
+  /** Only in the drawer. */
   aside: Column[];
   /** The summary line's words for each prose fact every row shares, left off the rows. */
   same: string[];
@@ -243,7 +243,7 @@ export interface Groups {
 }
 
 /**
- * The groups for `res`'s `rows`. `panel`: the list has a side panel, so a fact the commander
+ * The groups for `res`'s `rows`. `panel`: the list has a drawer, so a fact the commander
  * doesn't pick a row by goes there; without one it stays on the row.
  */
 export function groups(res: Pick<Results, "place" | "main" | "columns">, rows: Row[], panel: boolean): Groups {
@@ -275,7 +275,7 @@ export function placeHead(place: Place, under: Column | null): string {
   return groupHead(under ? [...names, under.head] : names);
 }
 
-/** Every fact of a row for its side panel, under its name: the lookup's own, then pad, arrival, trip and report age. */
+/** Every fact of a row for its drawer, under its name: the lookup's own, then pad, arrival, trip and report age. */
 export function panelFacts(res: Pick<Results, "place" | "main" | "columns" | "undated">, r: Row, now: number): { head: string; cell: Cell }[] {
   const out = (res.columns ?? []).map((c) => ({ head: c.head, cell: factCell(c, r) }));
   if (res.place === "station") out.push({ head: "Pad", cell: r.pad ? { value: r.pad } : DASH });

@@ -55,7 +55,7 @@ export function factionLine(h: Pick<StationHit, "allegiance" | "faction" | "stat
 /**
  * The search kit's rows for a station lookup's answer: ranked by jumps, with the module that
  * matched (Outfitting) over its price (Outfitting, Shipyard) as the row's own group, and the
- * faction in the side panel.
+ * faction in the drawer.
  */
 export function toResults(r: StationsNearby): Results {
   const columns: Column[] = [];

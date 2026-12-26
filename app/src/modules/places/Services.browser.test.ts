@@ -33,7 +33,7 @@ describe("Services finder", () => {
     expect(age.classList.contains("old")).toBe(true);
     expect(old.querySelector(".trip, .first .ly")).toBeNull();
 
-    // Reported the day before: its light years, and no age on a list with a side panel.
+    // Reported the day before: its light years, and no age on a list with a drawer.
     const fresh = await row("Bakshi Manufacturing Complex");
     expect(fresh.classList.contains("stale")).toBe(false);
     expect(within(fresh).queryByText(/d old$/)).toBeNull();

@@ -82,41 +82,43 @@ describe("Settings → Voice responses", () => {
 
 describe("Settings → General → Window, Text size", () => {
   const root = document.documentElement;
-  // The display, a boundary: the step a first run picks comes from its height.
-  function display(width: number, height: number) {
-    vi.spyOn(window.screen, "width", "get").mockReturnValue(width);
-    vi.spyOn(window.screen, "height", "get").mockReturnValue(height);
-  }
   afterEach(() => vi.restoreAllMocks());
 
   it("sets the root size at once and saves the step", async () => {
     on("ready", "#/settings");
     render(App);
-    await fireEvent.click(await screen.findByRole("button", { name: "160%" }));
-    expect(root.style.fontSize).toBe("160%");
-    expect((await previewAnswer("window_settings")).text_size).toBe(160);
-    expect(screen.getByRole("button", { name: "160%" }).getAttribute("aria-pressed")).toBe("true");
+    await fireEvent.click(await screen.findByRole("button", { name: "120%" }));
+    expect(root.style.fontSize).toBe("120%");
+    expect((await previewAnswer("window_settings")).text_size).toBe(120);
+    expect(screen.getByRole("button", { name: "120%" }).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("with none saved, picks a step from the display, saves it once, and a resize changes nothing", async () => {
-    display(2560, 1440);
-    startPreview("/?core=ready&textsize=none#/settings");
+  // The values themselves are scale.test.ts's; this is what reaches the core for each.
+  it.each([
+    ["none", 100],
+    ["180", 100],
+    ["115", 110],
+    ["larger", 110],
+  ])("moves a saved %s to %i on a 4K display, saves it once, and a resize changes nothing", async (was, step) => {
+    // The display, a boundary: its height no longer picks a step.
+    vi.spyOn(window.screen, "height", "get").mockReturnValue(2160);
+    startPreview(`/?core=ready&textsize=${was}#/settings`);
     const saved = watch("set_window");
     render(App);
-    await waitFor(() => expect(saved).toHaveBeenCalledWith({ text_size: 145 }));
-    expect(root.style.fontSize).toBe("145%");
+    await waitFor(() => expect(saved).toHaveBeenCalledWith({ text_size: step }));
+    expect(root.style.fontSize).toBe(`${step}%`);
     window.dispatchEvent(new Event("resize"));
     await idle();
-    expect(root.style.fontSize).toBe("145%");
+    expect(root.style.fontSize).toBe(`${step}%`);
     expect(saved).toHaveBeenCalledTimes(1);
   });
 
-  it("turns an old normal on a 1440p display into 145 and saves it", async () => {
-    display(2560, 1440);
-    startPreview("/?core=ready&textsize=normal#/settings");
-    render(App);
-    await waitFor(() => expect(root.style.fontSize).toBe("145%"));
-    expect((await previewAnswer("window_settings")).text_size).toBe(145);
+  it("saves nothing when the saved step is one of today's", async () => {
+    startPreview("/?core=ready&textsize=130");
+    const saved = watch("set_window");
+    expect(await startScale()).toBe(true);
+    expect(root.style.fontSize).toBe("130%");
+    expect(saved).not.toHaveBeenCalled();
   });
 
   it("asks again when the core wasn't up yet", async () => {
@@ -130,14 +132,13 @@ describe("Settings → General → Window, Text size", () => {
   });
 
   it("tries the first-run save again when the config couldn't be written", async () => {
-    display(2560, 1440);
     startPreview("/?core=ready&textsize=none");
     answer("set_window", () => ({ ok: false, error: "couldn't write astromech.toml" }));
     expect(await startScale()).toBe(false);
     expect((await previewAnswer("window_settings")).text_size).toBe(null);
     answer("set_window", (a) => previewAnswer("set_window", a));
     expect(await startScale()).toBe(true);
-    expect((await previewAnswer("window_settings")).text_size).toBe(145);
+    expect((await previewAnswer("window_settings")).text_size).toBe(100);
   });
 });
 

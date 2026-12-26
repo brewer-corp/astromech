@@ -210,7 +210,7 @@
   .cell { height: var(--row); display: flex; align-items: center; padding: 0 var(--sp-3); background: var(--cell); color: var(--options-grey); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .cell.wide { grid-column: span 2; }
   /* An empty slot's "Set" is what the commander clicks to bind it, so it is Orange Mid (4.7:1 on
-     Ember Empty), not Dim. An ignored binding is struck through and Dim. */
+     Cell Empty), not Dim. An ignored binding is struck through and Dim. */
   .cell.empty { background: var(--cell-empty); color: var(--orange-mid); }
   .cell.bad { text-decoration: line-through; color: var(--orange-dim); }
   .cell:hover { background: var(--cell-hover); }

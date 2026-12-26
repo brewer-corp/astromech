@@ -70,7 +70,7 @@ export function alsoLine(also: Signal[]): string {
 
 /**
  * The search kit's rows: ranked by the ring's hotspots of the mineral, with its ring type over its
- * reserve as the row's own group and its other hotspots in the side panel. Hotspots never change, so there is no report age.
+ * reserve as the row's own group and its other hotspots in the drawer. Hotspots never change, so there is no report age.
  */
 export function hotspotResults(h: Hotspots): Results {
   return {

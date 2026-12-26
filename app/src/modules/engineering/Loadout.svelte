@@ -2,9 +2,9 @@
   /**
    * The width of one group of rows, in px at 100 percent Text size: class 40, name 240, grade 76,
    * blueprint 256, detail chevron 12, four 12 px gaps and 12 px padding each side (the grid below,
-   * in rem). Beside the side panel the loadout needs at least this, or the panel goes below it.
+   * in rem).
    */
-  export const ROW_MIN = 696;
+  const ROW_MIN = 696;
   /** Two groups side by side, 48 px apart. */
   const TWO = ROW_MIN * 2 + 48;
 </script>
@@ -12,10 +12,8 @@
 <script lang="ts">
   // A ship's loadout as the game's outfitting lists it: Hardpoints, Utility, Core and Optional,
   // one row per fitted module (class and rating, name, grade as engineer hexagons, then the
-  // blueprint and experimental). A row selects the module for the side panel. Two columns of
-  // groups where two fit beside the panel; worked out as if the panel were there, so selecting a
-  // module never moves the rows.
-  import { besidePanel } from "../../lib/ui/layout/layout";
+  // blueprint and experimental). A row selects the module for the inspector drawer. Two columns of
+  // groups where two fit.
   import { useDetail } from "../../lib/ui/layout/detail.svelte";
   import Glyph from "../../lib/ui/Glyph.svelte";
   import Hexes from "../../lib/ui/Hexes.svelte";
@@ -27,14 +25,12 @@
     ship,
     sp,
     selected,
-    withPanel,
     onselect,
-  }: { fleet: Fleet; ship: Ship; sp: ShipPlan; selected: string | null; withPanel: boolean; onselect: (m: Fitted) => void } = $props();
+  }: { fleet: Fleet; ship: Ship; sp: ShipPlan; selected: string | null; onselect: (m: Fitted) => void } = $props();
 
   const detail = useDetail();
   const groups = $derived(loadoutGroups(ship.modules));
-  const room = $derived(detail ? (withPanel ? detail.room : besidePanel(detail.room)) : 0);
-  const columns = $derived(room >= TWO && groups.length > 1 ? 2 : 1);
+  const columns = $derived((detail?.room ?? 0) >= TWO && groups.length > 1 ? 2 : 1);
   /** Hardpoints and Utility in the first column, Core and Optional in the second. */
   const split = $derived(columns === 2 ? [groups.filter((g) => g.title === "Hardpoints" || g.title === "Utility"), groups.filter((g) => g.title === "Core" || g.title === "Optional")].filter((c) => c.length) : [groups]);
 
@@ -108,6 +104,4 @@
   .row.sel .go { color: var(--orange-lit); }
   .bp { color: var(--prose); }
   .x { margin-left: var(--sp-1); }
-  /* A plan for another blueprint: Orange Mid, as a planned grade not reached (DESIGN.md's list). */
-  .planned { color: var(--orange-mid); }
 </style>

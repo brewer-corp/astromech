@@ -89,11 +89,11 @@ describe("Colonisation", () => {
     expect(rows.at(-1)).toContain("fleet carrier");
   });
 
-  it("keeps each station's stock, trip and report age, in the side panel, when the row is too narrow for its groups", async () => {
-    // 1100 x 700 at 145 percent: too narrow for every group, so the rows are one line.
+  it("keeps each station's stock, trip and report age, in the drawer, when the row is too narrow for its groups", async () => {
+    // 1100 x 700 at 130 percent: too narrow for every group, so the rows are one line.
     await page.viewport(1100, 700);
     startPreview("/?core=ready");
-    expect(await setTextSize(145)).toBeNull();
+    expect(await setTextSize(130)).toBeNull();
     try {
       load.mockResolvedValue(projects);
       buy.mockImplementation(async (_n, o) => reply(o));

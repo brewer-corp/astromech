@@ -2,7 +2,7 @@
   // Ships > Stored modules (astromech-gvy0), on List with detail: the modules in storage grouped by
   // where each one is ("In transit" for one on its way), a group's count in its heading. A row is
   // the module's name over its blueprint and grade, with its value; the rows are grouped by place,
-  // not ranked, so no figure is orange. Selecting one shows its facts in the side panel.
+  // not ranked, so no figure is orange. Selecting one shows its facts in the inspector drawer.
   import { pollFailure } from "../../lib/ui/errors";
   import Stale from "../../lib/ui/Stale.svelte";
   import { loadFleet, type Fleet } from "../../lib/engineering";
@@ -14,8 +14,6 @@
 
   type Module = Fleet["stored_modules"][number];
 
-  /** The rows' full width, in px at 100 percent Text size: the panel goes below them when it can't sit beside. */
-  const MIN = 500;
   const TRANSIT = "In transit";
 
   let fleet = $state<Fleet | null>(null);
@@ -76,7 +74,7 @@
   const grade = (m: Module) => (m.grade === null ? "grade not known" : `grade ${m.grade} of 5`);
 </script>
 
-<ListDetail panel={chosen ? about : null} selected={sel} min={MIN}>
+<ListDetail panel={chosen ? about : null} selected={sel} onclose={() => (sel = null)}>
   {#if !fleet && fleetErr}
     <!-- A hard error: the page reads again on its own, so the next read is the recovery (DESIGN.md States). -->
     <p class="type-body sub err" role="alert">{fleetErr}</p>
@@ -117,7 +115,7 @@
   {/each}
 </ListDetail>
 
-<!-- DESIGN.md Side panel: the module's name in white, where it is, its value as the panel's main
+<!-- DESIGN.md Inspector drawer: the module's name in white, where it is, its value as the panel's main
      value, then its facts. -->
 {#snippet about()}
   {#if chosen}

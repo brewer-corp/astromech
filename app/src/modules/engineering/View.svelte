@@ -1,7 +1,7 @@
 <script lang="ts">
   // Ships > Ships: one ship of the fleet. Its head (name, where it is, the builder links and four
   // hero values), then its Loadout (the fitted modules in the game's outfitting groups, a selected
-  // module in the side panel) or its Plan (what the build plan costs), and the rest of the fleet as
+  // module in the drawer) or its Plan (what the build plan costs), and the rest of the fleet as
   // a strip under it. The link is #/engineering/<id>, or #/engineering/<id>/plan for the Plan.
   import { tip } from "../../lib/ui/tip";
   import Button from "../../lib/ui/Button.svelte";
@@ -16,7 +16,7 @@
   import SystemChip from "../../lib/ui/SystemChip.svelte";
   import ExtLinks from "../../lib/ui/ExtLinks.svelte";
   import Build from "./Build.svelte";
-  import Loadout, { ROW_MIN } from "./Loadout.svelte";
+  import Loadout from "./Loadout.svelte";
   import ModulePanel from "./ModulePanel.svelte";
   import { ShipPlan } from "./plan.svelte";
 
@@ -285,8 +285,8 @@
   {:else if view === "plan"}
     <Build {fleet} {ship} {sp} />
   {:else}
-    <ListDetail panel={selected ? modulePanel : null} selected={selSlot} min={ROW_MIN}>
-      <Loadout {fleet} {ship} {sp} selected={selSlot} withPanel={!!selected} onselect={select} />
+    <ListDetail panel={selected ? modulePanel : null} selected={selSlot} onclose={() => (selSlot = null)}>
+      <Loadout {fleet} {ship} {sp} selected={selSlot} onselect={select} />
     </ListDetail>
   {/if}
 

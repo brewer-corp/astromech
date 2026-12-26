@@ -298,7 +298,8 @@
   /* A link to somewhere else (DESIGN.md Buttons → Links): Orange text, a 1 px Orange Mid underline. */
   .help { color: var(--accent); font-size: var(--fs-s); text-decoration: underline 1px var(--orange-mid); text-underline-offset: 3px; }
   .help:hover { color: var(--orange-lit); }
-  main { min-height: 0; overflow: auto; padding: 0 var(--side); scrollbar-gutter: stable; }
+  /* --page: what an inspector drawer docks to (lib/ui/layout/Split.svelte). */
+  main { anchor-name: --page; min-height: 0; overflow: auto; padding: 0 var(--side); scrollbar-gutter: stable; }
   /* Stacked, the tabs take 44 px rows of their own under the name, as many as they need: one row
      of top tabs that wraps, not a second tab level (DESIGN.md Frame; The Two Tab Rows Rule). */
   header.stacked { height: auto; flex-wrap: wrap; align-content: flex-start; row-gap: 0; }

@@ -173,7 +173,8 @@ describe("Find or plot in the window", () => {
   it("opens the page with nothing selected on a mangled material link", async () => {
     location.hash = "#/materials/%E0%A4%A";
     render(App);
-    expect(await screen.findByRole("heading", { name: "Raw" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Raw", pressed: true })).toBeTruthy();
+    expect(screen.queryByRole("complementary", { name: "Details" })).toBeNull();
   });
 });
 
@@ -447,7 +448,7 @@ describe("route sidebar in the frame", () => {
     expect(location.hash).toBe("#/materials");
   });
 
-  /** Every Places finder whose results a side panel describes, at an address with results in the preview. */
+  /** Every Places finder whose results a drawer describes, at an address with results in the preview. */
   const FINDERS = [
     "sell/painite", "buy/painite", "sell-cargo", "faction-states/proto", "material-traders/raw",
     "mining-hotspots/painite", "outfitting/Frame%20Shift%20Drive", "raw-sites/brain_trees",
@@ -455,7 +456,7 @@ describe("route sidebar in the frame", () => {
   ];
   /** The widest of them with a result selected, which sets the dock width. */
   const WIDEST = "mining-hotspots/painite";
-  /** `finder` at Text size `step` in a window `width` px wide, its first result selected: its side panel. */
+  /** `finder` at Text size `step` in a window `width` px wide, its first result selected: its drawer. */
   const selected = async (finder: string, step: number, width: number) => {
     startPreview("/?core=ready&route=exact");
     await setTextSize(step);
@@ -467,56 +468,31 @@ describe("route sidebar in the frame", () => {
     return { table, panel: await screen.findByRole("complementary", { name: "Details" }) };
   };
 
-  it("docks from the dock width, where every finder keeps its full rows and its panel beside them, at every Text size", async () => {
+  it("docks from the dock width, where every finder's rows are full and clear of the open drawer, at every Text size", async () => {
     // The dock width (lib/ui/layout/layout.ts) is the narrowest window at which the widest finder
-    // row, with a result selected, keeps its side panel beside the rows next to the sidebar. A
-    // finder that grows wider than it fails here.
+    // row is clear of its open drawer, next to the sidebar. A finder that grows wider fails here.
     for (const step of STEPS) {
       const at = Math.ceil((DOCK * step) / 100);
       for (const finder of FINDERS) {
         const { table, panel } = await selected(finder, step, at);
         expect(screen.getByRole("complementary", { name: "Route" }), `${step} %: docked at ${at} px`).toBeTruthy();
-        await waitFor(() => expect(panel.classList.contains("stacked"), `${finder} at ${step} %: beside the rows at ${at} px`).toBe(false));
         expect(table.classList.contains("compact"), `${finder} at ${step} %: full rows at ${at} px`).toBe(false);
+        const spare = panel.getBoundingClientRect().left - table.getBoundingClientRect().right;
+        expect(spare, `${finder} at ${step} %: clear of the drawer at ${at} px`).toBeGreaterThanOrEqual(0);
+        // And no wider than the widest finder needs, give or take the text's rounding.
+        if (finder === WIDEST) expect(spare, `${step} %: room to spare at ${at} px`).toBeLessThan((6 * step) / 100);
         cleanup();
       }
     }
   });
 
-  it("is no wider than the widest finder needs: its panel goes below the rows a few px narrower, at every Text size", async () => {
-    for (const step of STEPS) {
-      const at = Math.ceil((DOCK * step) / 100);
-      const { panel } = await selected(WIDEST, step, at);
-      await waitFor(() => expect(panel.classList.contains("stacked")).toBe(false));
-      const split = panel.parentElement!;
-      const docked = split.getBoundingClientRect().width;
-      // Folded, the page column is the window less its gutters, which narrow with it (3vw). A
-      // window whose column is the docked one's less 6 px at 100 percent (the text's rounding moves
-      // the true edge by up to 5 px across the steps) puts the panel below the rows.
-      const target = docked - Math.ceil((6 * step) / 100);
-      await fireEvent.click(screen.getByRole("button", { name: "Collapse the route to a strip" }));
-      let width = at;
-      for (let i = 0; i < 3; i++) {
-        await page.viewport(width, 1000);
-        await waitFor(() => expect(split.getBoundingClientRect().width).toBeLessThan(width));
-        width -= Math.ceil(split.getBoundingClientRect().width - target);
-      }
-      await page.viewport(width, 1000);
-      await waitFor(() => expect(panel.classList.contains("stacked"), `${step} %: below the rows at ${width} px`).toBe(true));
-      expect(split.getBoundingClientRect().width, `${step} %: the column no wider than the docked one less the slack`).toBeLessThanOrEqual(target + 1);
-      setWindowState("astromech.routeCollapsed", null);
-      cleanup();
-    }
-  });
-
-  it("goes back to full rows when the window widens after they went compact, at 160 percent with the sidebar folded", async () => {
+  it("goes back to full rows when the window widens after they went compact, at 130 percent with the sidebar folded", async () => {
     // The rows' width once compact must not decide whether they stay compact (astromech-rhn3).
     setWindowState("astromech.routeCollapsed", "1");
-    const { table, panel } = await selected("sell/painite", 160, 1100);
-    await waitFor(() => expect(table.classList.contains("compact"), "compact in a 1,100 px window").toBe(true));
-    await page.viewport(2130, 1000);
-    await waitFor(() => expect(panel.classList.contains("stacked"), "the panel beside the rows at 2,130 px").toBe(false));
-    await waitFor(() => expect(table.classList.contains("compact"), "full rows again at 2,130 px").toBe(false));
+    const { table } = await selected("sell/painite", 130, 900);
+    await waitFor(() => expect(table.classList.contains("compact"), "compact in a 900 px window").toBe(true));
+    await page.viewport(1500, 1000);
+    await waitFor(() => expect(table.classList.contains("compact"), "full rows again at 1,500 px").toBe(false));
     setWindowState("astromech.routeCollapsed", null);
   });
 });

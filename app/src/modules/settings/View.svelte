@@ -278,10 +278,10 @@
   dl { display: grid; grid-template-columns: var(--form-label) minmax(0, 1fr); gap: var(--gap); margin: 0; }
   dt, dd { margin: 0; padding: 0 var(--sp-3); min-height: var(--row); display: flex; align-items: center; }
   dt { color: var(--options-grey); }
-  /* DESIGN.md Settings row: a value the commander changes with its action word sits in an ember
+  /* DESIGN.md Settings row: a value the commander changes with its action word sits in a
      cell (.value); a status with no such action is a fact, outside a cell. */
   dd { color: var(--prose); gap: var(--sp-6); justify-content: space-between; }
-  dd.value { background: var(--cell); color: var(--accent); font-weight: 500; }
+  dd.value { background: var(--cell); color: var(--options-grey); font-weight: 500; }
   dd.warn { color: var(--accent); font-weight: 500; }
   /* A row that needs the commander: an orange "!" before its words (DESIGN.md States). */
   dd.warn > :first-child::before { content: "! "; font-weight: 600; }

@@ -16,3 +16,6 @@
 enabled = false
 [edsm]
 commander = "Test"
+# A size a release before DESIGN.md revision 6 saved: the core reads it as it is, and the window migrates it.
+[window]
+text_size = 145

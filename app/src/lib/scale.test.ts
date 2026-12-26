@@ -1,32 +1,24 @@
-import { describe, expect, it } from "vitest";
-import { firstStep, migratedStep } from "./scale.svelte";
+import { expect, it } from "vitest";
+import type { TextSize } from "./api/types/TextSize";
+import { settledStep } from "./scale.svelte";
 
-describe("Text size (DESIGN.md The Text Size Rule)", () => {
-  it.each([
-    [1080, 100],
-    [1199, 100],
-    [1200, 115],
-    [1300, 130],
-    [1440, 145],
-    [1600, 160],
-    [1800, 180],
-    [2160, 180],
-  ])("a first run on a %i px display picks %i", (height, step) => {
-    expect(firstStep(height)).toBe(step);
-  });
-
-  // The step nearest what the old word drew at with the window filling the display: its height
-  // zoom, capped at 1 to 1.8, times 0.85, 1 or 1.15 (astromech-k6pl).
-  it.each([
-    ["normal", 2560, 1440, 145], // 1.44: the approved captures' size, not 100
-    ["smaller", 2560, 1440, 115], // 1.224
-    ["larger", 2560, 1440, 160], // 1.656
-    ["normal", 1920, 1080, 115], // 1.08 is nearer 115 than 100
-    ["smaller", 1920, 1080, 100], // 0.918
-    ["larger", 1920, 1080, 130], // 1.242
-    ["normal", 3840, 2160, 180], // capped at 1.8
-    ["larger", 3840, 2160, 180], // 2.07: the largest step
-  ] as const)("an old %s on a %i x %i display becomes %i", (size, w, h, step) => {
-    expect(migratedStep(size, w, h)).toBe(step);
-  });
+// DESIGN.md The Text Size Rule: what the window draws, and saves, for each text size a config can hold.
+it.each<[TextSize | null, number]>([
+  [null, 100],
+  // Over the largest step: revision 5's own pick for a 1440p or 4K display.
+  [145, 100],
+  [160, 100],
+  [180, 100],
+  // Any other percentage goes to the nearest step, a tie to the smaller.
+  [115, 110],
+  [105, 100],
+  [50, 90],
+  [90, 90],
+  [100, 100],
+  [130, 130],
+  ["smaller", 90],
+  ["normal", 100],
+  ["larger", 110],
+])("a saved text size of %s is drawn at %i", (saved, step) => {
+  expect(settledStep(saved)).toBe(step);
 });

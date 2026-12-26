@@ -1,13 +1,8 @@
-<script module lang="ts">
-  /** The loadout's rows at full width, in px at 100 percent Text size: the side panel goes below them when it can't sit beside. */
-  const MIN = 956;
-</script>
-
 <script lang="ts">
   // Ships > Suits as a loadout (astromech-nnn0, tone5-suits-2560.png): the selected suit loadout
   // slot by slot (each item's grade, fitted mods and plan), one shopping list for every pick with
   // the bartender trade under it, and the other loadouts as a strip. A List with detail: selecting
-  // a slot fills the side panel with that item's planned cost, what its picks need, where they are
+  // a slot fills the drawer with that item's planned cost, what its picks need, where they are
   // fitted and ADD TO PLAN; PLAN OTHER GEAR opens the blueprint picker there for gear in no
   // loadout or not owned. A pick belongs to an item by its journal id (lib/suits.ts).
   import { untrack } from "svelte";
@@ -104,7 +99,7 @@
     location.hash = pageHash("suits", { loadout: wantLoadout });
   }
 
-  // The side panel: an owned item, or the picker for other gear, or nothing.
+  // The drawer: an owned item, or the picker for other gear, or nothing.
   let selId = $state<number | null>(null);
   let other = $state(false);
   const sel = $derived(selId === null ? undefined : owned.find((o) => o.id === selId));
@@ -119,6 +114,10 @@
   });
   function select(item: OwnedGear) {
     selId = selId === item.id ? null : item.id;
+    other = false;
+  }
+  function closePanel() {
+    selId = null;
     other = false;
   }
   function openOther() {
@@ -250,7 +249,7 @@
   const panel = $derived(sel ? itemPanel : other ? otherPanel : null);
 </script>
 
-<ListDetail {panel} selected={sel?.id ?? (other ? "other" : null)} min={MIN}>
+<ListDetail {panel} selected={sel?.id ?? (other ? "other" : null)} onclose={closePanel}>
   <div class="page">
     <div class="head">
       <h2 class="type-title">{loadout?.name ?? "Suits"}</h2>
@@ -290,7 +289,7 @@
                   <span class="type-name name">{item.name}</span>
                   <Hexes n={item.grade} plan={g} label={g > item.grade ? `Grade ${item.grade} of 5, planned ${g}` : `Grade ${item.grade} of 5`} />
                   {#if item.mods.length}<span class="type-figures mods">{item.mods.map(modName).join(" · ")}</span>{:else}<span class="type-label">None</span>{/if}
-                  <span class="type-name plan">{planWords(item)}</span>
+                  <span class="type-name planned">{planWords(item)}</span>
                   <span class="go" aria-hidden="true"><Glyph name="chevron" size={12} /></span>
                 </button>
               {:else}
@@ -392,7 +391,7 @@
       {#if spare.length}
         <p class="type-label also">
           Also owned:
-          {#each spare as o, i (o.id)}{i ? " · " : " "}<button class="link" class:on={sel?.id === o.id} onclick={() => select(o)}>{o.name}</button> G{o.grade}{o.mods.length ? ` (${o.mods.map(modName).join(", ")})` : ""}{#if planWords(o)}<span class="plan"> → {planWords(o)}</span>{/if}{/each}
+          {#each spare as o, i (o.id)}{i ? " · " : " "}<button class="link" class:on={sel?.id === o.id} onclick={() => select(o)}>{o.name}</button> G{o.grade}{o.mods.length ? ` (${o.mods.map(modName).join(", ")})` : ""}{#if planWords(o)}<span class="planned"> → {planWords(o)}</span>{/if}{/each}
         </p>
       {/if}
       <p class="type-meta foot" {@attach tip(`${view.data_uncertain.length} values are unsure or blank on the wiki`)}>Game data: {view.data_source}, {view.data_date}</p>
@@ -569,7 +568,6 @@
   button.slot:hover .go { color: var(--orange-mid); }
   .slot.sel .go { color: var(--orange-lit); }
   .mods { white-space: normal; }
-  .plan { color: var(--accent); }
 
   /* The shopping list: need against have, in two columns where they fit. */
   .needs { display: grid; grid-template-columns: repeat(2, max-content); column-gap: var(--sp-12); }
@@ -602,9 +600,8 @@
   .link.on { color: var(--text-hi); }
   .foot { margin-top: var(--sp-8); }
 
-  /* The side panel (DESIGN.md Side panel): the title White, its main value Value XL Orange Lit. */
-  /* The panel's own width even below the loadout, so Remove stays beside its pick. */
-  .about { display: grid; grid-template-columns: minmax(0, var(--panel)); gap: var(--sp-2); }
+  /* The drawer (DESIGN.md Inspector drawer): the title White, its main value Value XL Orange Lit. */
+  .about { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
   .about h3 { margin: 0; }
   .about p { margin: 0; }
   .line { display: flex; align-items: center; gap: var(--sp-2); }

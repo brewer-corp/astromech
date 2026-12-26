@@ -28,7 +28,7 @@
 <div class="tiles" class:fixed={cols != null} class:heads class:wide style:--n={cols} role={list ? "list" : label ? "group" : undefined} aria-label={label}>{@render children()}</div>
 
 <style>
-  .tiles { display: grid; gap: var(--sp-2); grid-template-columns: repeat(auto-fill, minmax(12.5rem, 15rem)); align-content: start; }
+  .tiles { display: grid; gap: var(--sp-2); grid-template-columns: repeat(auto-fill, minmax(12.5rem, 15.5rem)); align-content: start; }
   .wide { grid-template-columns: repeat(auto-fill, minmax(25.5rem, 30.5rem)); }
   .fixed { grid-template-columns: repeat(var(--n), minmax(10rem, 15rem)); }
   .fixed.heads { grid-template-columns: max-content repeat(var(--n), minmax(10rem, 15rem)); }

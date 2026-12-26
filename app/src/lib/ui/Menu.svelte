@@ -4,8 +4,8 @@
 
 <script lang="ts">
   // An icon button that opens a short menu of one-off actions (the route sidebar's ⋯: Import,
-  // Open on Spansh, Clear route). The menu is DESIGN.md's popover: Hull Raised, Seam border, 34 px
-  // rows in Orange, Row Hover under the pointer, a Label line under an item that needs one. It
+  // Open on Spansh, Clear route). The menu is DESIGN.md's popover: opaque, a grey edge, rows
+  // in Orange, a lit cell under the pointer, a Label line under an item that needs one. It
   // opens under the button at its right edge, or at its left edge where the window has no room
   // to the left (the button near the window's left edge, as in the sidebar). Arrows move, Enter
   // or a click runs an item and closes the menu, Escape or a click outside closes it.
@@ -88,12 +88,10 @@
 
 <style>
   .menu { position: relative; display: inline-flex; }
-  .pop { position: absolute; z-index: 20; right: 0; top: 100%; margin-top: var(--gap); width: max-content; max-width: min(22.5rem, calc(100vw - 2rem)); background: var(--surface-hi); border: 1px solid var(--line); }
+  .pop { position: absolute; z-index: 20; right: 0; top: 100%; margin-top: var(--gap); width: max-content; max-width: min(22.5rem, calc(100vw - 2rem)); background: var(--surface-solid); border: 1px solid var(--line-hi); }
   .pop.start { right: auto; left: 0; }
   .item { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; justify-content: center; width: 100%; min-height: var(--row); padding: var(--sp-2) var(--sp-3); color: var(--accent); font-weight: 500; }
-  .item:hover:not(:disabled) { background: var(--cell); }
-  /* Label Grey is 4.4:1 on a cell, so a hovered item's hint steps up to Prose Grey. */
-  .item:hover:not(:disabled) .type-label { color: var(--prose); }
+  .item:hover:not(:disabled) { background: var(--cell-hover); }
   .item:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
   .item:disabled { cursor: default; color: var(--orange-dim); }
   .item:disabled .type-label { color: var(--orange-dim); }

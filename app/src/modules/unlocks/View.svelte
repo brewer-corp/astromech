@@ -1,9 +1,8 @@
 <script lang="ts">
   // Engineering > Engineers, on DESIGN.md's List with detail (tone5-engineers-rest-2560.png):
   // the search box on top with the summary line beside it, then the ship and suit engineers as
-  // two trees side by side (Tree.svelte), and the selected engineer's side panel (Panel.svelte).
-  // Where the trees don't fit side by side, the suit tree wraps below the ship tree; where one
-  // tree doesn't fit beside the panel, the panel goes below both.
+  // two trees side by side (Tree.svelte), and the selected engineer's drawer (Panel.svelte).
+  // Where the trees don't fit side by side, the suit tree goes below the ship tree.
   // While the box holds a search the answer replaces the trees (Search.svelte, astromech-7did),
   // and clearing it brings them back. The search is kept in the link: #/unlocks?q=laser. The old
   // On foot link, #/unlocks?kind=suit, opens this page too.
@@ -100,10 +99,9 @@
   const searching = $derived(q.trim() !== "");
   /** The answer, only while it is for the words in the box. */
   const current = $derived(found && found.query.trim() === q.trim() ? found : null);
-  /** The narrowest the list keeps one tree's columns beside the panel, in px at 100 percent:
-   * the ship tree's three columns of nodes (--node) and their gaps (--sp-6). Two trees side by
-   * side need twice that and the gap between them (--sp-12). */
-  const ONE_TREE = 3 * 200 + 2 * 24;
+  /** What two trees need side by side, in px at 100 percent Text size: each its three columns of
+   * nodes (--node) and their gaps (--sp-6), and the gap between them (--sp-12). */
+  const TWO_TREES = 2 * (3 * 196 + 2 * 28.8) + 53.6;
 </script>
 
 <section>
@@ -144,8 +142,8 @@
   {:else if err}
     <div class="answer"><Failure text={err} onaction={load} /></div>
   {:else if tree}
-    <ListDetail panel={chosen ? panel : null} selected={selected} min={ONE_TREE}>
-      <Trees both={2 * ONE_TREE + 48}>
+    <ListDetail panel={chosen ? panel : null} {selected} onclose={() => (selected = null)}>
+      <Trees both={TWO_TREES}>
         <Tree title="Ship engineers" nodes={shipNodes} {selected} onselect={(n) => (selected = selected === n ? null : n)} />
         <Tree title="Suit engineers" nodes={suitNodes} {selected} onselect={(n) => (selected = selected === n ? null : n)} />
       </Trees>

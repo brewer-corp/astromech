@@ -2,9 +2,9 @@
   // Trade > Colonisation as progress toward building the site (astromech-m07p), on the List with
   // detail layout: the site's head (its name, system and how far it is built, the page's main
   // value), each commodity it requires as delivered against required with what is aboard marked,
-  // the loads left for the ship flown, then Where to buy, whose station rows fill the side panel
+  // the loads left for the ship flown, then Where to buy, whose station rows fill the drawer
   // when selected, as a Places finder's do. Below, outside the layout (its own search kit would
-  // share the side panel), systems still open to claim near you.
+  // share the drawer), systems still open to claim near you.
   import { pollFailure } from "../../lib/ui/errors";
   import Stale from "../../lib/ui/Stale.svelte";
   import { untrack } from "svelte";

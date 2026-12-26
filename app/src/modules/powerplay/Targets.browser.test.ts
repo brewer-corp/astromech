@@ -48,7 +48,7 @@ describe("Where to work", () => {
     expect(screen.getByText(/Pranav Antal exploited 8%/)).toBeTruthy();
   });
 
-  it("keeps each report's age on the row, which has no side panel to hold it", async () => {
+  it("keeps each report's age on the row, which has no drawer to hold it", async () => {
     // Twelve days after the first target's report.
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(Date.parse(fixtures.acquire.hits[0]!.updated_at!) + 12 * 86400000);
