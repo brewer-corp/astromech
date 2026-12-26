@@ -55,13 +55,17 @@
   let content = $state<HTMLElement>();
   /** How far the content is slid left. */
   let slid = 0;
+  /** The width and Text size it was slid at. */
+  let slidAt = "";
   // Bring the selected item (the content's `.sel`) out from under the drawer, as a scroll would, and
-  // no further. It stays put while it is clear, so the next click lands where it was aimed. One wider
-  // than what is left of the page keeps its start in view.
+  // no further. It stays put while another item is selected that is clear, so the next click lands
+  // where it was aimed; a new width or Text size works it out afresh, since the drawer may cover
+  // nothing now. An item wider than what is left of the page keeps its start in view.
   $effect(() => {
     void selected;
-    void width;
-    void scale.step;
+    const at = `${width}/${scale.step}`;
+    if (at !== slidAt) slid = 0;
+    slidAt = at;
     if (!content || !split) return;
     content.style.left = ""; // the drawer stands where the content at rest puts it
     const item = drawer && content.querySelector(".sel")?.getBoundingClientRect();
