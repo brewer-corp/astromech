@@ -2,11 +2,11 @@
 schema: atelier.item
 schema_version: 3
 id: astromech-y2m1
-title: An interactive setup.exe upgrade turns Start with Windows off
+title: V1-DESIGN 7.5 still says an interactive setup.exe upgrade turns Start with Windows off
 status: ready
 mission: null
 labels: []
-priority: medium
+priority: low
 blocked_by: []
 implementers: []
 ready:
