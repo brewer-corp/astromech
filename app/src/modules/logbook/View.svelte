@@ -10,7 +10,7 @@
   import { tip } from "../../lib/ui/tip";
   import Board from "../../lib/ui/layout/Board.svelte";
   import { coreStatus, type HistoryProgress } from "../../lib/core";
-  import { byDay, clock, loadLogbook, when, type Logbook, type Place } from "../../lib/logbook";
+  import { byDay, clock, dayLabel, loadLogbook, when, type Logbook, type Place } from "../../lib/logbook";
   import SystemChip from "../../lib/ui/SystemChip.svelte";
 
   let query = $state("");
@@ -118,7 +118,7 @@
         {#each days as d (d.date)}
           <section aria-labelledby={`logbook-${d.date}`}>
             <h3 class="section" id={`logbook-${d.date}`}>
-              <span>{d.date}</span>
+              <span>{dayLabel(d.date)}</span>
               <span class="type-label count" {@attach tip("Of the arrivals and dockings listed: FSD jumps (not carrier jumps or logins) and dockings")}>
                 {plural(d.jumps, "jump", "jumps")} · {plural(d.dockings, "docking", "dockings")}
               </span>

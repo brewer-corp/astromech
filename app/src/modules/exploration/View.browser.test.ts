@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/svelte";
+import { when } from "../../lib/logbook";
 import { userEvent } from "vitest/browser";
 import { answer, previewAnswer } from "../../test/transport";
 import { statValue } from "../../test/stat";
@@ -103,7 +104,7 @@ describe("Exploration system view", () => {
     expect(statValue("Cartographic")).toBe("5.3 M cr");
     expect(screen.getByText("11 bodies in 1 system")).toBeTruthy();
     expect(statValue("Total")).toBe("38.7 M cr");
-    expect(screen.getByText(/unsold since 2026-10-17 11:00 UTC/)).toBeTruthy();
+    expect(screen.getByText((t) => t.includes(`unsold since ${when("2026-10-17T11:00:00Z")}`))).toBeTruthy();
     // Under the 50 M cr the core calls risky, so no reminder.
     expect(screen.queryByRole("alert")).toBeNull();
   });

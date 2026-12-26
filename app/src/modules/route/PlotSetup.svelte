@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The plot setup as two dropdowns, on the route sidebar's title and in the header's plot panel,
+  // The plot setup as two dropdowns, on the route drawer's title and in the header's plot panel,
   // over the one shared setup (lib/plot.svelte.ts), so both always agree. Plotter: Neutron or
   // Exact, with Exact's refuelling under it. Worked out: On this PC or By Spansh for a neutron
   // route, with the neutron star file's status, download and check under the options, and
@@ -13,7 +13,7 @@
 
   /** In a container that scrolls (the header's plot panel): the dropdowns stack and open in the
    * flow, so nothing they hold is clipped. */
-  let { inline = false, bare = false }: { inline?: boolean; /** No labels on the cells (the route sidebar): Tips name them. */ bare?: boolean } = $props();
+  let { inline = false, bare = false }: { inline?: boolean; /** No labels on the cells (the route drawer): Tips name them. */ bare?: boolean } = $props();
 
   const plotters = [
     { value: "neutron" as Plotter, label: "Neutron", hint: "Stops at neutron stars to boost from" },

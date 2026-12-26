@@ -17,16 +17,16 @@ import css from "@eslint/css";
 export const PAGE_SIZING = [["src/modules/**/*.svelte", "width", "font-size"]];
 /**
  * Never checked: the Controls pages, which keep their own sizes (DESIGN.md), and the frame's parts
- * that live in the route module, which are not pages. Since astromech-uc7i the route is frame (the
- * route sidebar, sized by App.svelte's --sidebar): its title, plot setup, timeline and neutron
- * file status lay out for the sidebar, and still use the type roles. Plot is drawn only inside
+ * that live in the route module, which are not pages. The route is frame: Chip sits in the top bar,
+ * and the drawer is sized by App.svelte's --route: its title, plot setup, timeline and neutron
+ * file status lay out for the drawer, and still use the type roles. Plot is drawn only inside
  * PlotBar, the header's Find or plot panel, so it lays out for that panel.
  */
 export const PAGE_SIZING_EXEMPT = [
   "src/modules/{controller,keybinds,presets,keytester}/**",
-  "src/modules/route/Strip.svelte",
+  "src/modules/route/Chip.svelte",
   "src/modules/route/{PlotBar,Plot}.svelte",
-  "src/modules/route/{Sidebar,Rail,Title,PlotSetup,Timeline,NeutronFile}.svelte",
+  "src/modules/route/{Drawer,Title,PlotSetup,Timeline,NeutronFile}.svelte",
 ];
 
 /**

@@ -1,12 +1,3 @@
-<script lang="ts" module>
-  let focusBox: (() => void) | null = null;
-
-  /** Put the cursor in the header's Find or plot box (the route strip's shortcut). */
-  export function focusFindOrPlot(): void {
-    focusBox?.();
-  }
-</script>
-
 <script lang="ts">
   // The header's Find or plot box, on every page (DESIGN.md Find or plot, decision astromech-bi94):
   // type a system, a finder phrase ("raw trader", "outfitting fsd"), a page, a material, a module
@@ -15,7 +6,9 @@
   // a route from the current system (Plot.svelte, docs/PLOTTING.md) or opens the system on Spansh
   // or Inara; Enter again plots. Ctrl+K puts the cursor here from any page, but not while a dialog
   // (a bind capture) has the keyboard. Escape closes the popover, then the panel, then leaves the
-  // box. The entries load each time the box is focused; the systems come from Spansh as you type.
+  // box, wherever the keyboard is. Where the top bar has no room for the box (`compact`) it is a
+  // search icon, and the box opens over the bar until it is left. The entries load each time the box is focused; the systems come from Spansh as you type.
+  import { flushSync, untrack } from "svelte";
   import { find, type Match } from "../../lib/find";
   import type { PaletteItem } from "../../lib/palette";
   import { addedNote, addStop, failedNote, followedNote, followRoute, type FollowNote } from "../../lib/route";
@@ -31,11 +24,14 @@
   let {
     load = () => Promise.resolve([]),
     onpick = (route: string) => (location.hash = `#/${route}`),
+    compact = false,
   }: {
     /** The entries besides systems (lib/palette.ts `collect`). */
     load?: () => Promise<PaletteItem[]>;
     /** Open an entry's route (without "#/"). */
     onpick?: (route: string) => void;
+    /** A search icon that opens the box over the top bar, instead of the box in it. */
+    compact?: boolean;
   } = $props();
 
   let text = $state("");
@@ -55,17 +51,14 @@
   let box = $state<HTMLElement>();
   let plot = $state<{ go: () => Promise<void>; plotting: () => boolean }>();
   let input = $state<HTMLInputElement | HTMLTextAreaElement>();
-  /** What had the keyboard before Ctrl+K, for the last Escape. */
+  /** What had the keyboard before Ctrl+K or the search icon, for the last Escape. */
   let before: Element | null = null;
+
+  /** Compact: the box is open over the top bar. */
+  let out = $state(false);
 
   const shown = $derived(open ? find(items ?? [], systems, text) : []);
   const picked = $derived(panel && "plot" in panel ? panel.plot : null);
-
-  $effect(() => {
-    const el = input;
-    focusBox = () => el?.focus();
-    return () => (focusBox = null);
-  });
 
   function loadItems() {
     void load()
@@ -110,6 +103,34 @@
     if (!plot?.plotting()) panel = null;
   }
 
+  /** Close all of it, the box over the top bar included, unless a plot is running there. */
+  function leave() {
+    close();
+    if (!panel) out = false;
+  }
+
+  /** Leave the box: the keyboard goes back to where it was, else to the search icon it opened from. */
+  function dismiss() {
+    input?.blur();
+    out = false;
+    const back = before instanceof HTMLElement && before.isConnected && before !== document.body ? before : compact ? box?.querySelector("button") : null;
+    back?.focus();
+  }
+
+  /** One Escape: the popover, then the panel (which stays while it plots), then the box. */
+  function escape() {
+    if (open) open = false;
+    else if (panel) close();
+    else dismiss();
+  }
+
+  /** Put the cursor in the box, opening it over the top bar where it is an icon. */
+  function enter() {
+    if (compact) flushSync(() => (out = true));
+    input?.focus();
+    input?.select();
+  }
+
   function clear() {
     clearTimeout(timer);
     asked++;
@@ -126,6 +147,7 @@
     clear();
     panel = null;
     input?.blur();
+    out = false;
     onpick(m.item.route);
   }
 
@@ -183,19 +205,22 @@
       else if (open && row) choose(row);
       else plotTo(text);
     } else if (e.key === "Escape" && !open && !panel) {
-      input?.blur();
-      if (before instanceof HTMLElement && before.isConnected) before.focus();
+      dismiss();
     } else return;
     e.preventDefault();
   }
 
-  // Escape closes the popover, then the panel, then (in `key`) leaves the box.
-  const paneled = $derived(!!panel);
+  // The box and what it has open are one layer, so the order Escape closes them in never depends on
+  // which opened first. In the top bar the box itself is no layer: `key` leaves it.
+  const up = $derived(open || !!panel || (compact && out));
   $effect(() => {
-    if (paneled) return layer("popover", close);
+    if (up) return layer("popover", escape);
   });
+
+  // The window narrowed or widened under the box: in use, it stays in view over the bar.
   $effect(() => {
-    if (open) return layer("popover", () => (open = false));
+    const narrow = compact;
+    untrack(() => (out = narrow && (open || !!panel)));
   });
 
   function globalKey(e: KeyboardEvent) {
@@ -203,22 +228,21 @@
     if (document.querySelector('[aria-modal="true"]')) return;
     e.preventDefault();
     if (document.activeElement !== input) before = document.activeElement;
-    input?.focus();
-    input?.select();
+    enter();
   }
 
   // A click or focus outside, or moving to another page, closes the popover and panel (not mid-plot).
   $effect(() => {
     const outside = (e: Event) => {
-      if (box && !box.contains(e.target as Node)) close();
+      if (box && !box.contains(e.target as Node)) leave();
     };
     window.addEventListener("pointerdown", outside);
     window.addEventListener("focusin", outside);
-    window.addEventListener("hashchange", close);
+    window.addEventListener("hashchange", leave);
     return () => {
       window.removeEventListener("pointerdown", outside);
       window.removeEventListener("focusin", outside);
-      window.removeEventListener("hashchange", close);
+      window.removeEventListener("hashchange", leave);
     };
   });
 
@@ -227,7 +251,11 @@
 
 <svelte:window onkeydown={globalKey} />
 
-<div class="find" bind:this={box}>
+<div class="find" class:compact class:out={compact && out} bind:this={box}>
+  {#if compact}
+    <IconButton icon="search" label="Find or plot" tip="Find or plot (Ctrl+K)" aria-expanded={out} onpointerdown={() => (before = document.activeElement)} onclick={(e) => { if (!e.detail) before = e.currentTarget; enter(); }} />
+  {/if}
+  <div class="box">
   <Input
     bind:input
     value={text}
@@ -300,14 +328,22 @@
       {/if}
     </div>
   {/if}
+  </div>
 </div>
 
 <style>
-  /* DESIGN.md's header box is 320 px; it gives way first when the header is short of room. */
-  .find { position: relative; flex: 0 1 20rem; min-width: 11.25rem; font-size: var(--fs); }
+  /* DESIGN.md's top bar box is 320 px; it gives way first when the bar is short of room. */
+  .find { flex: 0 1 20rem; min-width: 11.25rem; font-size: var(--fs); }
+  .find.compact { flex: none; min-width: 0; }
+  .box { position: relative; }
+  .compact .box { display: none; }
+  /* Over the top bar (its positioned parent), across its width. */
+  .compact.out .box { display: flex; flex-direction: column; justify-content: center; position: absolute; z-index: 31; inset: 0; padding: 0 var(--sp-4); background: var(--bg); }
+  .compact.out .box > :global(.field) { position: relative; width: 100%; }
   .hint { color: var(--label-grey); white-space: nowrap; }
-  /* DESIGN.md's popover (the open dropdown list): opaque, with a grey edge. */
-  .pop { position: absolute; z-index: 20; top: 100%; right: 0; margin: var(--gap) 0 0; width: max(100%, 26.25rem); background: var(--surface-solid); border: 1px solid var(--line-hi); }
+  /* DESIGN.md's popover (the open dropdown list): opaque, with a grey edge. Over the route drawer
+     and its scrim (App.svelte), which Ctrl+K leaves open under it. */
+  .pop { position: absolute; z-index: 31; top: 100%; right: 0; margin: var(--gap) 0 0; width: max(100%, 26.25rem); background: var(--surface-solid); border: 1px solid var(--line-hi); }
   ul { margin: 0; padding: 0; list-style: none; }
   /* A result's name in Options Grey, its kind in Label Grey; the highlighted row is a lit cell. */
   li { display: flex; align-items: center; min-height: var(--row); color: var(--options-grey); }
@@ -319,7 +355,8 @@
   li .acts :global(.btn:hover) { background: none; }
   .acts { display: flex; align-items: center; flex: none; padding-right: var(--sp-1); }
   .line { margin: 0; padding: 0 var(--sp-3); line-height: var(--row); font-size: var(--fs-s); color: var(--label-grey); }
-  .panel { position: absolute; z-index: 20; top: 100%; right: 0; margin: var(--gap) 0 0; border: 1px solid var(--line-hi); width: min(26.25rem, calc(100vw - 2rem)); padding: var(--sp-4); background: var(--surface-solid); max-height: calc(100vh - 7.5rem); overflow: auto; }
+  .panel { position: absolute; z-index: 31; top: 100%; right: 0; margin: var(--gap) 0 0; border: 1px solid var(--line-hi); width: min(26.25rem, calc(100vw - 2rem)); padding: var(--sp-4); background: var(--surface-solid); max-height: calc(100vh - 7.5rem); overflow: auto; }
+  .compact .panel { right: var(--sp-4); }
   .panel > :global(.note) { margin: 0; }
   .links { margin-top: var(--sp-2); padding-top: var(--sp-2); border-top: 1px solid var(--line); }
 </style>

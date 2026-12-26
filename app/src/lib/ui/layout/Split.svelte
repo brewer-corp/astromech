@@ -1,8 +1,9 @@
 <script lang="ts">
   // A page's content at its full width, and the inspector drawer that describes the item selected
-  // in it (DESIGN.md Inspector drawer), shared by Board and ListDetail. The drawer opens over the
-  // page's right edge, from the page's top to the status bar, and the content under it never
-  // moves, narrows or dims, so the next item is still one click away. × and Escape close it.
+  // in it (DESIGN.md Inspector drawer), shared by Board and ListDetail. The drawer runs from the
+  // page's top to the status bar, right beside the content (`.beside` in tokens.css) where the
+  // window has the room, else over the page's right edge, and the content never moves, narrows
+  // or dims, so the next item is still one click away. × and Escape close it.
   import type { Snippet } from "svelte";
   import IconButton from "../IconButton.svelte";
   import { layer } from "../layers";
@@ -73,10 +74,12 @@
 
 <style>
   .split { min-width: 0; padding: var(--sp-6) 0 var(--sp-12); }
-  /* Docked to the page column (App.svelte's `main`, the --page anchor), whatever the header, the
-     route strip and the page tabs above it take; to the window where there is no frame. Under the
-     frame's popovers (20) and the route sidebar over the page (30). */
-  aside { position: fixed; position-anchor: --page; z-index: 10; top: anchor(top, 0px); right: anchor(right, 0px); bottom: anchor(bottom, 0px); display: flex; flex-direction: column; box-sizing: border-box; width: min(var(--drawer), 100vw); background: var(--surface-solid); border-left: 1px solid var(--accent); }
+  /* Docked to the page column (App.svelte's `main`, the --page anchor), whatever the frame above it
+     takes; to the window where there is no frame. Its left edge is a gap past the content it
+     describes (the --beside anchor), but never so far that it runs off the page, where it lies
+     over the content's right end; content with no --beside fills the page. Under the frame's
+     popovers (20) and the route drawer (30). */
+  aside { position: fixed; position-anchor: --page; z-index: 10; top: anchor(top, 0px); left: max(0px, min(anchor(--beside right, 100vw) + var(--sp-8), anchor(right, 100vw) - var(--drawer))); bottom: anchor(bottom, 0px); display: flex; flex-direction: column; box-sizing: border-box; width: min(var(--drawer), 100vw); background: var(--surface-solid); border-left: 1px solid var(--accent); border-right: 1px solid var(--line); }
   .bar { display: flex; flex: none; align-items: center; justify-content: space-between; padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-5); border-bottom: 1px solid var(--line); }
   .body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-5) var(--sp-5) var(--sp-8); }
 </style>

@@ -148,7 +148,7 @@
 <div class="cols">
   <section bind:clientWidth={w}>
     <div class="top">
-      <!-- The stick is a choice on the page, not a third tab row (DESIGN.md The Two Tab Rows Rule). -->
+      <!-- The stick is a choice on the page, not a third level of pages (DESIGN.md The Two Levels Rule). -->
       <Choice label="Stick" options={maps.map((x) => ({ value: x.device_id, label: `${x.title} · ${x.device_id}` }))} value={m.device_id} onchange={(v) => { dev = v; picked = null; selId = null; }} />
       <PresetPicker compact />
     </div>

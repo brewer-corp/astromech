@@ -10,11 +10,24 @@ export function at100(width: number, step: number): number {
 }
 
 /**
- * The dock width (DESIGN.md Route sidebar): the narrowest window, in px at 100 percent Text size,
- * at which the widest finder row (Mining hotspots: its own group is text and it has a trip) keeps
- * its whole row clear of its open drawer beside the docked sidebar. In rem, so it holds at every
- * Text size step; measured by App.browser.test.ts at every step. A 1920 x 1080 display docks at
- * 100 percent, and a 2560 x 1440 one at every step. The test fails when any finder's row
- * grows past it, or when it is more than about 6 px wider than Mining hotspots needs.
+ * What the top bar shows, by the narrowest window (px at 100 percent Text size) each part needs
+ * (DESIGN.md Top bar): the widths at which the bar fits its longest route chip, measured at every
+ * Text size step by App.browser.test.ts, which fails when a label or an icon outgrows its step.
  */
-export const DOCK = 1880;
+export const TOP_BAR = {
+  /** Controls and Settings keep their words, else an icon each. */
+  utilities: 1800,
+  /** The domains keep their icons beside their words. */
+  icons: 1600,
+  /** ASTROMECH stands beside the emblem. */
+  wordmark: 1450,
+  /** Find or plot is a box, else an icon that opens it over the bar. */
+  find: 1245,
+  /** Every domain keeps its word, else an icon each but the open one. */
+  labels: 1095,
+  /** The open domain keeps its word, and the route chip the next system's name, cut shorter. */
+  active: 845,
+};
+
+/** The narrowest window with the sidebar beside the page; below it, a band across the page. */
+export const SIDEBAR = 1056;

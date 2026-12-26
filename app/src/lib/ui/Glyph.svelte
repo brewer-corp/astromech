@@ -175,6 +175,9 @@
     crewlounge: "svc-crewlounge",
     apexinterstellar: "svc-apexinterstellar",
     missions: "svc-missions",
+    engineer: "engineer",
+    tuning: "outfitting",
+    colonisation: "colonisation",
   };
   export const serviceGlyph = (id: string): GlyphName => SERVICES[id.toLowerCase()] ?? "services";
 

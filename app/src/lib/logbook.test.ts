@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bandRows, byDay, type Payment, type Visit } from "./logbook";
+import { bandRows, byDay, dayLabel, span, when, type Payment, type Visit } from "./logbook";
 
 const v = (ts: string, kind: "system" | "station", via: string): Visit => ({
   ts,
@@ -12,18 +12,44 @@ const v = (ts: string, kind: "system" | "station", via: string): Visit => ({
   jump_dist: via === "FSDJump" ? 4.38 : null,
 });
 
+/** A journal timestamp (UTC) for a moment on the commander's own clock, so every case holds in any time zone. */
+const at = (y: number, m: number, d: number, h = 0, min = 0, s = 0) => new Date(y, m - 1, d, h, min, s).toISOString();
+
+describe("times on the commander's clock", () => {
+  const now = new Date(2026, 9, 17, 9, 0);
+  /** "4:30 PM" or "16:30", whichever the machine's clock is. */
+  const half4 = /^(4:30\sPM|16:30)$/;
+  it.each([
+    ["today", at(2026, 10, 17, 16, 30), "Today"],
+    ["yesterday, less than a day ago", at(2026, 10, 16, 16, 30), "Yesterday"],
+    ["earlier this year", at(2026, 9, 3, 16, 30), "Sep 3"],
+    ["another year", at(2025, 12, 31, 16, 30), "Dec 31, 2025"],
+  ])("says the day of a time %s, then its clock time", (_, ts, day) => {
+    const said = when(ts, now);
+    expect(said.startsWith(`${day}, `)).toBe(true);
+    expect(said.slice(day.length + 2)).toMatch(half4);
+  });
+  it("names the second day of a stretch of time only when it is another", () => {
+    expect(span(at(2026, 10, 16, 16, 30), at(2026, 10, 16, 18, 5), now)).toMatch(/^Yesterday, \S+(\sPM)? to (6:05\sPM|18:05)$/);
+    expect(span(at(2026, 10, 16, 23, 50), at(2026, 10, 17, 0, 10), now)).toMatch(/ to Today, /);
+  });
+  it("gives back words that aren't a time", () => {
+    expect([when("soon", now), dayLabel("someday", now)]).toEqual(["soon", "someday"]);
+  });
+});
+
 describe("byDay", () => {
   const cases: { name: string; timeline: Visit[]; want: [string, number, number, number][] }[] = [
     { name: "nothing yet", timeline: [], want: [] },
     {
-      name: "newest first, one group per UTC date; only FSD jumps count as jumps",
+      name: "newest first, one group per day on the commander's calendar; only FSD jumps count as jumps",
       timeline: [
-        v("2026-09-03T10:25:00Z", "station", "Docked"),
-        v("2026-09-03T00:00:00Z", "system", "FSDJump"),
-        v("2026-09-02T23:59:59Z", "system", "CarrierJump"),
-        v("2026-09-02T10:20:00Z", "system", "FSDJump"),
-        v("2026-09-02T10:00:07Z", "system", "Location"),
-        v("2026-09-01T10:00:00Z", "station", "Docked"),
+        v(at(2026, 9, 3, 10, 25), "station", "Docked"),
+        v(at(2026, 9, 3), "system", "FSDJump"),
+        v(at(2026, 9, 2, 23, 59, 59), "system", "CarrierJump"),
+        v(at(2026, 9, 2, 10, 20), "system", "FSDJump"),
+        v(at(2026, 9, 2, 10, 0, 7), "system", "Location"),
+        v(at(2026, 9, 1, 10), "station", "Docked"),
       ],
       // date, jumps, dockings, rows
       want: [

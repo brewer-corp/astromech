@@ -59,7 +59,7 @@ describe("eslint.config.js page-sizing", () => {
   });
 
   it("leaves Controls and the frame's parts alone", async () => {
-    for (const f of ["src/modules/controller/View.svelte", "src/modules/route/Strip.svelte", "src/modules/route/PlotBar.svelte", "src/modules/route/Plot.svelte"]) {
+    for (const f of ["src/modules/controller/View.svelte", "src/modules/route/Chip.svelte", "src/modules/route/PlotBar.svelte", "src/modules/route/Plot.svelte"]) {
       expect(await lint(f), f).toEqual([]);
     }
   });

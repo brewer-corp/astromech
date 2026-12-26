@@ -3,7 +3,7 @@
 </script>
 
 <script lang="ts">
-  // An icon button that opens a short menu of one-off actions (the route sidebar's ⋯: Import,
+  // An icon button that opens a short menu of one-off actions (the route drawer's ⋯: Import,
   // Open on Spansh, Clear route). The menu is DESIGN.md's popover: opaque, a grey edge, rows
   // in Orange, a lit cell under the pointer, a Label line under an item that needs one. It
   // opens under the button at its right edge, or at its left edge where the window has no room

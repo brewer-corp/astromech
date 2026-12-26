@@ -1,7 +1,7 @@
 /**
  * A page's own choices in the window's hash, after its route: "#/materials?kind=encoded". The
  * shell routes on the part before "/" or "?" (App.svelte), so a link, Back and reload keep the
- * choice a third level used to keep in a tab (DESIGN.md The Two Tab Rows Rule).
+ * choice a third level used to keep in a tab (DESIGN.md The Two Levels Rule).
  */
 
 /** One of the page's choices from the hash, or null when it has none. */

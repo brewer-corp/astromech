@@ -450,7 +450,7 @@
   <OriginInput {origin} {around} bind:viaNext onchange={(o) => (origin = o)} />
 {/snippet}
 
-<div class="kit" bind:this={kitEl}>
+<div class="kit beside" bind:this={kitEl}>
   {#if header || lead}
     <div class="query">
       {#if header}{@render header()}{/if}

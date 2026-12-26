@@ -45,7 +45,7 @@ describe("the Help link in the window", () => {
     const open = vi.spyOn(window, "open").mockImplementation(() => null);
     location.hash = "#/trade";
     render(App);
-    await screen.findByRole("link", { name: "Sell" });
+    await screen.findByRole("button", { name: "Find route" });
     await fireEvent.click(screen.getByRole("button", { name: "Help" }));
     expect(open).toHaveBeenCalledWith(helpUrl("trade.md"), "_blank");
   });

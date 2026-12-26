@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Import a route, from the route sidebar's ⋯ menu, the no-route rail or the route strip: a
+  // Import a route, from the route drawer's ⋯ menu or, with no route, its Import a route: a
   // pasted Spansh CSV export (neutron, road to riches, carrier…) or one system name per line,
   // parsed by the core, and an optional name.
   // Follow this route follows it and closes the dialog; a failure stays in the dialog as

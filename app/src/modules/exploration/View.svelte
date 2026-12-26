@@ -133,7 +133,7 @@
 </script>
 
 <ListDetail panel={chosen ? about : null} selected={picked} onclose={() => (picked = null)}>
-  <div class="page">
+  <div class="page beside">
     <Stale error={view ? failed : null} />
     {#if failed && !view}
       <p class="err">{failed}</p>
@@ -250,7 +250,7 @@
         <Stat label="Total" value={total} unit={totalUnit} />
       </div>
       <p class="type-label">
-        CMDR {unsold.commander.name}{unsold.since ? ` · unsold since ${when(unsold.since)} UTC` : ""}{unsold.source ? ` · ${unsold.source}` : ""}
+        CMDR {unsold.commander.name}{unsold.since ? ` · unsold since ${when(unsold.since)}` : ""}{unsold.source ? ` · ${unsold.source}` : ""}
       </p>
     {:else if unsoldLoaded}
       <p class="type-label">No commander in the journal history yet.</p>
@@ -333,7 +333,7 @@
   .pacts a:hover { color: var(--orange-lit); }
 
   /* Under the tree: the data aboard, as tiles with one value each, and where to sell it. */
-  .after { display: flex; flex-direction: column; gap: var(--sp-8); padding-bottom: var(--sp-12); }
+  .after { display: flex; flex-direction: column; gap: var(--sp-8); max-width: var(--measure); padding-bottom: var(--sp-12); }
   section { display: flex; flex-direction: column; gap: var(--sp-3); }
   .tiles { display: flex; flex-wrap: wrap; gap: var(--gap); }
   .sell { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }

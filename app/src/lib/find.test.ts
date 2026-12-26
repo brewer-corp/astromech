@@ -8,7 +8,7 @@ import { FINDERS } from "./places";
 // the sample fleet) and Spansh's systems, ranked together.
 let entries: PaletteItem[];
 beforeAll(async () => {
-  entries = await collect(modules, (g) => g);
+  entries = await collect(modules);
 });
 
 const route = (m: Match | undefined) => (m?.kind === "entry" ? m.item.route : m?.kind === "system" ? `system:${m.name}` : undefined);

@@ -42,9 +42,9 @@ New here? Read [Getting started](getting-started.md), then [Voice](voice.md).
 
 | Page | What is in it |
 |---|---|
-| [Places](places.md) | The Places finders (Sell, Buy, Sell my cargo, Services, Outfitting, Shipyard, Material traders, Raw sites, Faction states, Mining hotspots) and how every "nearest" search works |
-| [Routes](routes.md) | The route follower, paste into the galaxy map, and Spansh's neutron and exact plotters |
-| [Trade](trade.md) | Trade routes, and links to the Sell, Buy and Sell my cargo finders |
+| [Finders](places.md) | The finders (Sell, Buy, Sell my cargo, Services, Outfitting, Shipyard, Material traders, Raw sites, Faction states, Mining hotspots) and how every "nearest" search works |
+| [Routes](routes.md) | The route chip and drawer, the route follower, paste into the galaxy map, and Spansh's neutron and exact plotters |
+| [Trade](trade.md) | Trade routes from a station |
 | [Mining](mining.md) | The current mining run |
 | [Colonisation](colonisation.md) | Construction projects and colonisation candidates |
 | [Powerplay](powerplay.md) | Your standing, the system, what earns merits, where to work |

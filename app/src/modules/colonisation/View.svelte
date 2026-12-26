@@ -92,7 +92,7 @@
       <p class="type-label">No construction sites in your journals yet. Dock at one and it shows here with what it still needs.</p>
     {:else}
       {#if projects.length > 1}
-        <!-- The site is a dropdown on the page, not a third tab row (DESIGN.md The Two Tab Rows
+        <!-- The site is a dropdown on the page, not a third level of pages (DESIGN.md The Two Levels
              Rule); a coloniser can have many. -->
         <div class="pick">
           <Dropdown bind:value={picked} aria-label="Construction site">

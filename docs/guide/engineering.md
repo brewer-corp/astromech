@@ -3,7 +3,7 @@
 **Engineering, Engineers** is the unlock guide for every ship and suit engineer. The suit
 engineers were on the On foot page until it was split up: they are here beside the ship engineers,
 with every mod each one fits. On foot's inventory is now a kind on [Materials](materials.md#on-foot),
-and its blueprints are [Ships, Suits](ships.md#suits).
+and its blueprints are [Fleet, Suits & Weapons](ships.md#suits).
 
 ## Engineers
 
@@ -73,4 +73,4 @@ the Elite Dangerous wiki, in `data/catalog/engineer-unlocks.json`. The wiki can 
 ## Limits
 
 - Which mods a suit engineer fits is from the Elite Dangerous wiki and EDCD/FDevIDs; the date is
-  at the bottom of [Ships, Suits](ships.md#suits).
+  at the bottom of [Fleet, Suits & Weapons](ships.md#suits).

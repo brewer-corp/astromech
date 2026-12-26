@@ -35,7 +35,7 @@ bright, with an orange line under it.
 
 **On foot** is your Odyssey inventory: the ship locker and backpack. It was the Inventory view of
 the On foot page, which is no longer a page of its own: its blueprints are
-[Ships, Suits](ships.md#suits) and its engineers are on [Engineers](engineering.md#engineers).
+[Fleet, Suits & Weapons](ships.md#suits) and its engineers are on [Engineers](engineering.md#engineers).
 It needs the game's `ShipLocker` file, which the game writes when you are on foot; until then the
 line at the top says "not written yet (log in on foot once)".
 

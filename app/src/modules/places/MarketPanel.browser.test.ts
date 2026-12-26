@@ -1,5 +1,5 @@
 // The Sell drawer in the window's frame, with the design tokens loaded so the page column,
-// the route strip and the status bar have their real sizes.
+// the sidebar's band and the status bar have their real sizes.
 import "../../design/tokens.css";
 import { afterEach, expect, it } from "vitest";
 import { page } from "vitest/browser";
@@ -23,14 +23,14 @@ afterEach(async () => {
 });
 
 it("fills the drawer from the selected result: every fact under its head, and its two actions in reach", async () => {
-  // A short window at the largest Text size, with a route: the strip over the page, the status bar
+  // A short window at the largest Text size, with a route: the sidebar's band over the page, the status bar
   // under it, and the drawer between them, too short for all of its facts, so the commander
   // scrolls it to its actions.
   await page.viewport(1100, 500);
   startPreview("/?core=ready&route=exact#/places/sell/painite");
   expect(await setTextSize(130)).toBeNull();
   render(App);
-  const strip = await screen.findByRole("region", { name: "Route" });
+  const band = await screen.findByRole("navigation", { name: "Trade" });
   expect(screen.queryByRole("complementary", { name: "Details" })).toBeNull();
   const [pick] = within(await screen.findByRole("table", { name: "Results" })).getAllByRole("button", { pressed: false });
   const name = pick!.textContent!;
@@ -44,7 +44,7 @@ it("fills the drawer from the selected result: every fact under its head, and it
   expect(panel.getByRole("img", { name: /^Demand [\d,]+ t/ })).toBeTruthy();
   expect(panel.getAllByRole("term").map((d) => d.textContent)).toEqual(["Pad", "Arrival", "Trip", "Updated"]);
 
-  // The drawer is the page column's height, clear of the strip above it and the status bar below,
+  // The drawer is the page column's height, clear of the band above it and the status bar below,
   // and each action scrolls into it: the point at its middle is the button itself. At 130 percent the rem sizes fall on
   // fractions of a pixel, so the edges may meet a fraction apart.
   const column = document.querySelector("main")!;
@@ -55,7 +55,7 @@ it("fills the drawer from the selected result: every fact under its head, and it
     button.scrollIntoView({ block: "nearest" });
     const r = button.getBoundingClientRect();
     const col = column.getBoundingClientRect();
-    expect(r.top, label).toBeGreaterThan(Math.max(col.top, strip.getBoundingClientRect().bottom) - 1);
+    expect(r.top, label).toBeGreaterThan(Math.max(col.top, band.getBoundingClientRect().bottom) - 1);
     expect(r.bottom, label).toBeLessThan(Math.min(col.bottom, bar.getBoundingClientRect().top) + 1);
     expect(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), label).toBe(button);
   }

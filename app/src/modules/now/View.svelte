@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Now: what the commander is doing at the moment, where the window opens (DESIGN.md Top tabs).
+  // Now: what the commander is doing at the moment, where the window opens (DESIGN.md Frame).
   // Docked, the station leads with its services board; in space, the system; with Elite not
   // running, the last place. Under it the few answers that change while playing, each shown
   // only when it has something to say: what the hold would fetch, this session, the Powerplay

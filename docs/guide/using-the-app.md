@@ -6,46 +6,51 @@ stays in the tray.
 
 ## The window
 
-The header has plain text tabs for the areas. Areas with more than one page list them as
-sub-tabs below. Beside every page is the route you are following: the
-[route sidebar](routes.md#the-route-sidebar) on the left in a wide window, or the
-[route strip](routes.md#the-route-strip) across the top of the page in a narrower one or when you
-fold the sidebar. The strip's **>** opens the sidebar over the page; **Route** in
-[Find or plot](#find-or-plot) opens it too. With no route, a wide window has a narrow rail on the
-left with Find or plot and Import a route.
+The bar at the top has the areas, and the **sidebar** on the left the pages of the area you are in.
+Click an area to open its first page.
 
 | Area | Pages |
 |---|---|
-| **Now** | Now, Station, Session, Mining: [Now](now.md), [Mining](mining.md) |
-| **Ships** | Ships, Stored modules, Suits: [Ships](ships.md) |
-| **Engineering** | Materials, Engineers: [Materials](materials.md), [Engineers](engineering.md) |
-| **Places** | [Places](places.md) |
-| **Trade** | Colonisation, Commodities: [Colonisation](colonisation.md), [Trade](trade.md) |
-| **Exploration** | System, Biology: [Exploration](exploration.md) |
-| **Powerplay** | [Powerplay](powerplay.md) |
-| **Logbook** | [Logbook](logbook.md) |
-| **Controls** | My controller, All keybinds, Presets, Key tester: [Controls](controls.md) |
-| **Settings** | General, Data sharing, Diagnostics, Voice tester: [Settings](settings.md), [Data sharing](data-sharing.md), [Voice tester](voice-tester.md) |
+| **Now** | Overview, Docked Station, Session, Mining Run: [Now](now.md), [Mining](mining.md) |
+| **Fleet** | your ships, Stored Modules, Suits & Weapons: [Ships](ships.md) |
+| **Engineering** | Materials, Engineers, and the finders for Material Traders, Raw Sites and Faction States: [Materials](materials.md), [Engineers](engineering.md), [Finders](places.md) |
+| **Trade** | Sell Commodity, Buy Commodity, Sell My Cargo, Trade Routes, Mining Hotspots, Colonisation: [Finders](places.md), [Trade](trade.md), [Colonisation](colonisation.md) |
+| **Exploration** | Current System, Biology: [Exploration](exploration.md) |
+| **Galaxy** | All Finders, Services, Outfitting, Shipyard, Powerplay, Logbook: [Finders](places.md), [Powerplay](powerplay.md), [Logbook](logbook.md) |
+| **Controls** | My Controller, All Keybinds, Presets, Key Tester: [Controls](controls.md) |
+| **Settings** | General, Data Sharing, Diagnostics, Voice Tester: [Settings](settings.md), [Data sharing](data-sharing.md), [Voice tester](voice-tester.md) |
 
-The header holds the **Find or plot** box too (below). In a window too narrow for everything on
-one line (about 1,760 pixels wide at 100 percent Text size, wider with Finish setup), the area tabs move to a row of
-their own under the name, and wrap onto a second one in a narrow window.
+In **Fleet** the sidebar lists your ships first, the one you are flying at the top, with where each
+is. Click one to open it.
 
-It opens on [Now](now.md): what you are doing at the moment. **Finish setup** appears in the header while voice is missing
-something; it opens the health check.
+The bar also holds the [**Find or plot**](#find-or-plot) box and the
+[route chip](routes.md#the-route-chip), which shows the next stop of your route on every page and opens
+the route.
 
-A status bar runs along the foot of every page. On the left is the ship you're flying: its name,
-type and unladen jump range ("Heavy Lifter Anaconda Jump 18.0 ly"), then, while Elite is running,
-its fuel and cargo against what the tank and hold take ("Fuel 24.6 | 32 t", "Cargo 120 | 256 t").
-They follow the game every 2 seconds, and the jump range updates after you refit or swap ships.
-With Elite closed, or if astromech can't read them, the fuel and cargo figures are left out and
-the ship stays. On the right, a short line says what astromech is doing: "Waiting for Elite",
-"Elite running · Voice ready", "Voice paused", "Kill switch on".
+In a smaller window, or at a larger Text size, the bar stays one line: words become icons (rest the
+pointer on one for its name) and **Find or plot** becomes a search icon. Below about 1,056 pixels wide at
+100 percent Text size the sidebar becomes a line of buttons across the top of the page, with your
+ships in a dropdown.
 
-Each page has a small **Help** link that opens its page in this guide in your browser.
+It opens on [Now](now.md): what you are doing at the moment.
 
-Click a row or a tile that has details and they open in a **drawer** over the right edge of the
-page. The page stays in use under it: click another row and the drawer shows that one. Close it with
+A status bar runs along the foot of every page. On the left it says what astromech is doing
+("Waiting for Elite", "Elite running · Voice ready", "Voice paused", "Kill switch on") and where you
+are: the station you are docked at and its system, or the system you are in. On the right is the
+ship you're flying: its name, type and unladen jump range ("Heavy Lifter Anaconda Jump 18.0 ly"),
+then, while Elite is running, its fuel and cargo against what the tank and hold take ("Fuel 24.6 |
+32 t", "Cargo 120 | 256 t"). They follow the game every few seconds, and the jump range updates after
+you refit or swap ships. With Elite closed, or if astromech can't read them, the fuel and cargo
+figures are left out and the ship stays. A narrow window leaves out the system, the ship's type and
+the jump range. **Finish setup** appears at its right end while voice is missing something; it opens
+the health check.
+
+Times and dates are in your PC's own time zone and format ("Today", "Yesterday", then the date).
+
+The **?** at the right end of the bar opens the page you are on in this guide, in your browser.
+
+Click a row or a tile that has details and they open in a **drawer** beside the list, over the
+page. The page stays in use: click another row and the drawer shows that one. Close it with
 the **×** or **Esc**.
 
 Rest the pointer on an icon, a value or a button that has more to say and its explanation appears
@@ -65,7 +70,7 @@ kill switch rows say only "Could not read").
 
 ## Find or plot
 
-The **Find or plot** box in the header finds things by name and plots routes, from any page.
+The **Find or plot** box in the top bar finds things by name and plots routes, from any page.
 Press **Ctrl+K** anywhere in the window to put the cursor in it. Type part of a name:
 
 - a **system**, for a route to it. Its row has **Plot**, which opens the

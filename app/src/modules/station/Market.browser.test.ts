@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
+import { when } from "../../lib/logbook";
 import type { MarketCompare } from "../../lib/trade";
 import { answer, previewAnswer, watch } from "../../test/transport";
 import Market from "./Market.svelte";
@@ -30,7 +31,8 @@ describe("Market against nearby prices", () => {
   it("says how old the market's prices are", async () => {
     render(Market, { marketId: 128000001 });
     const seen = await screen.findByText(/^Market as of /);
-    expect(seen.textContent).toMatch(/^Market as of 2026-10-16 20:30 UTC, (\d+ (min|h|d) ago|just now)$/);
+    expect(seen.textContent).toContain(`Market as of ${when("2026-10-16T20:30:00Z")}, `);
+    expect(seen.textContent).toMatch(/, (\d+ (min|h|d) ago|just now)$/);
   });
 
   it("says which carried goods weren't looked up", async () => {

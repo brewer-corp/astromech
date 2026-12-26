@@ -1,13 +1,12 @@
-// The design tokens, for the frame's real widths (the route sidebar, the dock width).
+// The design tokens, for the frame's real widths (the top bar's steps, the sidebar, the drawers).
 import "./design/tokens.css";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import App from "./App.svelte";
-import { clearRoute, followRoute } from "./lib/route";
+import { followRoute } from "./lib/route";
 import { resetScale, setTextSize, STEPS } from "./lib/scale.svelte";
-import { DOCK } from "./lib/ui/layout/layout";
-import { getWindowState, setWindowState } from "./lib/windowState.svelte";
+import { SIDEBAR, TOP_BAR } from "./lib/ui/layout/layout";
 import { answer, idle, previewAnswer, startPreview, watch } from "./test/transport";
 
 const stationsSpy = watch("stations_nearby");
@@ -52,7 +51,6 @@ describe("Find or plot in the window", () => {
     location.hash = "#/powerplay";
     render(App);
     await screen.findByText("Next rank");
-    expect(screen.getAllByRole("combobox", { name: "Find or plot" }), "one box, no separate palette").toHaveLength(1);
     for (const [phrase, to] of [
       ["raw trader", "#/places/material-traders/raw"],
       ["interstellar factors", "#/places/services/interstellar_factors"],
@@ -178,34 +176,8 @@ describe("Find or plot in the window", () => {
   });
 });
 
-describe("route strip in the window", () => {
-  afterEach(() => {
-    cleanup();
-    location.hash = "";
-    history.replaceState(null, "", "/");
-  });
-
-  it("is under the header on every page below the dock width, and gone in onboarding", async () => {
-    startPreview("/?core=ready&route=exact");
-    for (const page of ["settings", "materials", "places", "places/services"]) {
-      location.hash = `#/${page}`;
-      render(App);
-      const strip = await screen.findByRole("region", { name: "Route" });
-      expect(await within(strip).findByText("Arietis Sector LD-H a11-1"), page).toBeTruthy();
-      expect(screen.queryByRole("complementary", { name: "Route" }), "no sidebar until the strip opens it").toBeNull();
-      cleanup();
-    }
-    location.hash = "#/setup";
-    render(App);
-    await screen.findByRole("heading", { level: 1 });
-    expect(screen.queryByRole("region", { name: "Route" })).toBeNull();
-  });
-});
-
-describe("route sidebar in the frame", () => {
-  // DESIGN.md Route sidebar. The test window is 1200 x 800, below the dock width; the docked
-  // cases widen it. The preview commander is in Sol.
-  const WIDE = 1920;
+describe("the route in the frame", () => {
+  // DESIGN.md Route chip, Route drawer. The preview commander is in Sol.
   /** The preview under `query`, on the Materials page. */
   const preview = (query: string) => {
     startPreview(query);
@@ -219,67 +191,63 @@ describe("route sidebar in the frame", () => {
     history.replaceState(null, "", "/");
   });
 
-  const sidebar = () => screen.queryByRole("complementary", { name: "Route" });
-  const strip = () => screen.queryByRole("region", { name: "Route" });
-  const rail = () => screen.queryByRole("navigation", { name: "No route" });
+  const drawer = () => screen.queryByRole("complementary", { name: "Route" });
   const scrim = () => document.querySelector(".scrim");
+  /** The chip's own button, which opens and closes the drawer. */
+  const chip = () => within(screen.getByRole("group", { name: "Route" })).getByRole("button", { name: /^(Show|Close) the route$/ });
 
-  it("docks beside every page at the dock width, folds to the strip, and stays folded", async () => {
-    await page.viewport(WIDE, 1080);
-    preview("/?core=ready&route=exact");
+  it("is a chip in the top bar on every page, with the drawer closed, and gone in onboarding", async () => {
+    startPreview("/?core=ready&route=exact");
+    for (const page of ["settings", "materials", "places", "places/services"]) {
+      location.hash = `#/${page}`;
+      render(App);
+      expect(await within(await screen.findByRole("group", { name: "Route" })).findByText("Arietis Sector LD-H a11-1"), page).toBeTruthy();
+      expect(drawer(), page).toBeNull();
+      cleanup();
+    }
+    location.hash = "#/setup";
     render(App);
-    const side = within(await screen.findByRole("complementary", { name: "Route" }));
-    expect(side.getByText("Route", { selector: ".heading" })).toBeTruthy();
-    expect(await side.findByText("Next stop · 1 jump away")).toBeTruthy();
-    expect(strip(), "the sidebar holds the route: no strip").toBeNull();
-    expect(await screen.findByText(/^Raw sites near you/), "the page beside it").toBeTruthy();
-
-    await fireEvent.click(side.getByRole("button", { name: "Collapse the route to a strip" }));
-    expect(sidebar()).toBeNull();
-    expect(await within(strip()!).findByText("Arietis Sector LD-H a11-1")).toBeTruthy();
-
-    // Folded is kept: the next window opens folded, and the strip's chevron unfolds it.
-    cleanup();
-    render(App);
-    const s = await screen.findByRole("region", { name: "Route" });
-    await within(s).findByText("Arietis Sector LD-H a11-1");
-    expect(sidebar()).toBeNull();
-    await fireEvent.click(within(s).getByRole("button", { name: "Show the route" }));
-    expect(await screen.findByRole("complementary", { name: "Route" })).toBeTruthy();
-    expect(strip()).toBeNull();
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("group", { name: "Route" })).toBeNull();
   });
 
-  it("opens over the dimmed page below the dock width, and closes on Escape, the chevron and a click outside", async () => {
+  it("opens the drawer over the dimmed page, and closes it on Escape, the chip, × and a press outside", async () => {
     preview("/?core=ready&route=exact");
     render(App);
-    const s = await screen.findByRole("region", { name: "Route" });
-    await within(s).findByText("Arietis Sector LD-H a11-1");
-    const chevron = () => within(s).getByRole("button", { name: /^(Show|Close) the route$/ });
+    await screen.findByText(/^Raw sites near you/);
     const open = async () => {
-      await fireEvent.click(chevron());
+      chip().focus();
+      await fireEvent.click(chip());
       expect(await screen.findByRole("complementary", { name: "Route" })).toBeTruthy();
       expect(scrim()).toBeTruthy();
-      expect(chevron().getAttribute("aria-expanded")).toBe("true");
+      expect(chip().getAttribute("aria-expanded")).toBe("true");
     };
 
     await open();
-    // Escape in the destination's own box is the box's: it has nothing to undo, so the sidebar closes.
-    const dest = screen.getByRole("combobox", { name: "Destination" });
+    expect(await screen.findByText("Next stop · 1 jump away")).toBeTruthy();
     // A dropdown open inside it takes Escape first.
     await fireEvent.click(screen.getByRole("button", { name: /^Plotter/ }));
     await fireEvent.keyDown(screen.getByRole("listbox", { name: "Plotter" }), { key: "Escape" });
-    expect(sidebar(), "Escape closed the dropdown only").toBeTruthy();
+    expect(drawer(), "Escape closed the dropdown only").toBeTruthy();
+    // Escape in the destination's own box is the box's: it has nothing to undo, so the drawer closes.
+    const dest = screen.getByRole("combobox", { name: "Destination" });
+    dest.focus();
     await fireEvent.keyDown(dest, { key: "Escape" });
-    expect(sidebar()).toBeNull();
+    expect(drawer()).toBeNull();
     expect(scrim()).toBeNull();
+    expect(document.activeElement, "the keyboard is back on the chip").toBe(chip());
 
     await open();
-    await fireEvent.click(chevron());
-    expect(sidebar()).toBeNull();
+    await fireEvent.click(chip());
+    expect(drawer()).toBeNull();
+
+    await open();
+    await fireEvent.click(within(drawer()!).getByRole("button", { name: "Close the route" }));
+    expect(drawer()).toBeNull();
 
     await open();
     await fireEvent.pointerDown(scrim()!);
-    expect(sidebar()).toBeNull();
+    expect(drawer()).toBeNull();
     expect(location.hash, "the page stayed").toBe("#/materials");
   });
 
@@ -289,29 +257,259 @@ describe("route sidebar in the frame", () => {
     render(App);
     const details = () => screen.queryByRole("complementary", { name: "Details" });
     await screen.findByRole("heading", { name: "Iron" });
-    const s = await screen.findByRole("region", { name: "Route" });
-    await fireEvent.click(await within(s).findByRole("button", { name: "Show the route" }));
-    expect(sidebar()).toBeTruthy();
+    await fireEvent.click(chip());
+    expect(drawer()).toBeTruthy();
 
     // A click on plain text leaves the keyboard on the body.
     (document.activeElement as HTMLElement | null)?.blur();
     await fireEvent.keyDown(document.body, { key: "Escape" });
-    expect(sidebar(), "the route closes").toBeNull();
+    expect(drawer(), "the route closes").toBeNull();
     expect(details(), "the drawer under it stays").toBeTruthy();
     await fireEvent.keyDown(document.body, { key: "Escape" });
     await waitFor(() => expect(details()).toBeNull());
 
     // A drawer that opens while the route is over the page is still under it.
-    await fireEvent.click(within(s).getByRole("button", { name: "Show the route" }));
+    await fireEvent.click(chip());
     location.hash = "#/materials/iron";
     await waitFor(() => expect(details()).toBeTruthy());
     await fireEvent.keyDown(document.body, { key: "Escape" });
-    expect(sidebar()).toBeNull();
+    expect(drawer()).toBeNull();
     expect(details()).toBeTruthy();
   });
 
-  it("closes a finder's open filters before the drawer on Escape", async () => {
+  it("imports a first route from the empty drawer", async () => {
     preview("/?core=ready");
+    render(App);
+    await screen.findByText(/^Raw sites near you/);
+    await fireEvent.click(chip());
+    const side = within(drawer()!);
+    await side.findByText(/^No route\./);
+    await fireEvent.click(side.getByRole("button", { name: "Import a route" }));
+    const dialog = screen.getByRole("dialog", { name: "Import a route" });
+    await fireEvent.input(within(dialog).getByPlaceholderText(/Paste a Spansh CSV/), { target: { value: '"System Name","Jumps"\n"Sol","0"\n"Shinrarta Dezhra","3"\n"Colonia","40"\n' } });
+    await fireEvent.click(within(dialog).getByRole("button", { name: "Follow this route" }));
+    expect(await within(screen.getByRole("group", { name: "Route" })).findByText("Shinrarta Dezhra")).toBeTruthy();
+  });
+
+  it("opens the drawer's ⋯ menu inside the window, for a neutron route", async () => {
+    preview("/?core=ready&route=timeline");
+    render(App);
+    await screen.findByText(/^Raw sites near you/);
+    await fireEvent.click(chip());
+    const side = within(drawer()!);
+    await side.findByText(/^Next stop/);
+    await fireEvent.click(side.getByRole("button", { name: "More route actions" }));
+    const menu = screen.getByRole("menu", { name: "More route actions" }).getBoundingClientRect();
+    expect(menu.left).toBeGreaterThanOrEqual(0);
+    expect(menu.right).toBeLessThanOrEqual(innerWidth);
+  });
+
+  it("opens the drawer for #/route, cold or in the window, and keeps the page", async () => {
+    // Cold, from a bookmark: the default page, the drawer over it.
+    startPreview("/?core=ready&route=exact");
+    location.hash = "#/route";
+    render(App);
+    expect(await screen.findByRole("complementary", { name: "Route" })).toBeTruthy();
+    expect(location.hash).toBe("#/now");
+    cleanup();
+
+    // An old link followed inside the window.
+    location.hash = "#/trade";
+    render(App);
+    await within(await screen.findByRole("group", { name: "Route" })).findByText("Arietis Sector LD-H a11-1");
+    expect(drawer()).toBeNull();
+    location.hash = "#/route";
+    expect(await screen.findByRole("complementary", { name: "Route" })).toBeTruthy();
+    expect(location.hash).toBe("#/trade");
+  });
+
+  it("opens the drawer for Find or plot's Route entry, and keeps the page", async () => {
+    preview("/?core=ready&route=exact");
+    render(App);
+    await screen.findByText(/^Raw sites near you/);
+    await fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    const box = screen.getByRole("combobox", { name: "Find or plot" });
+    await fireEvent.input(box, { target: { value: "route" } });
+    await screen.findByText("The route drawer");
+    await fireEvent.keyDown(box, { key: "Enter" });
+    expect(await screen.findByRole("complementary", { name: "Route" })).toBeTruthy();
+    expect(location.hash).toBe("#/materials");
+  });
+});
+
+describe("the top bar and the sidebar as the window narrows", () => {
+  afterEach(async () => {
+    cleanup();
+    resetScale();
+    await page.viewport(1200, 800);
+    location.hash = "";
+    history.replaceState(null, "", "/");
+  });
+
+  /** The frame has drawn at the window's new width: it measures itself with a ResizeObserver,
+   * which runs before the paint after next. */
+  const laidOut = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  const areas = () => within(screen.getByRole("navigation", { name: "Areas" }));
+
+  it("keeps the top bar on one row with nothing cut or covered, at each of its steps and every Text size", async () => {
+    startPreview("/?core=ready");
+    // The widest chip: a cut system name and three-figure counts.
+    await followRoute("Trip", "test", Array.from({ length: 120 }, (_, i) => ({ system: `Arietis Sector LD-H a11-${i}` })));
+    location.hash = "#/exploration";
+    render(App);
+    await within(await screen.findByRole("group", { name: "Route" })).findByText("1/120");
+    await document.fonts.ready;
+    // Each step at its narrowest and just under it, where the next one takes over; and an
+    // 800 px window at 130 percent, narrower than the app allows itself.
+    const widths = [...Object.values(TOP_BAR).flatMap((w) => [w, w - 1]), 800 / 1.3];
+    for (const step of STEPS) {
+      await setTextSize(step);
+      for (const w of widths) {
+        await page.viewport(Math.ceil((w * step) / 100), 700);
+        await laidOut();
+        const at = `${Math.ceil((w * step) / 100)} px at ${step} %`;
+        const header = document.querySelector("header")!.getBoundingClientRect();
+        const parts = [...document.querySelector("header")!.querySelectorAll(".brand, .domain, .find, .chip, .ibtn")].filter((e) => !e.parentElement?.closest(".chip, .find")).map((e) => e.getBoundingClientRect());
+        for (const [i, r] of parts.entries()) {
+          expect(r.left, `${at}: part ${i} clear of the one before`).toBeGreaterThanOrEqual((parts[i - 1]?.right ?? header.left) - 0.5);
+          expect(r.right, `${at}: part ${i} inside the bar`).toBeLessThanOrEqual(header.right);
+        }
+      }
+    }
+  });
+
+  it("opens an area at its first page from the top bar, named or an icon, and its pages from the sidebar", async () => {
+    startPreview("/?core=ready");
+    location.hash = "#/settings";
+    render(App);
+    for (const width of [1200, 875]) {
+      await page.viewport(width, 971);
+      await fireEvent.click(await areas().findByRole("button", { name: "Trade" }));
+      expect(await screen.findByRole("heading", { level: 1, name: "Sell" })).toBeTruthy();
+      const pages = within(await screen.findByRole("navigation", { name: "Trade" }));
+      expect(pages.getByRole("button", { current: "page" }).textContent?.trim()).toBe("Sell Commodity");
+      await fireEvent.click(pages.getByRole("button", { name: "Colonisation" }));
+      expect(location.hash).toBe("#/colonisation");
+    }
+  });
+
+  it("picks a ship in the sidebar, or in its dropdown in a narrow window, and keeps the Plan open", async () => {
+    startPreview("/?core=ready");
+    location.hash = "#/engineering/7/plan";
+    await page.viewport(SIDEBAR, 800);
+    render(App);
+    const fleet = within(await screen.findByRole("navigation", { name: "Fleet" }));
+    const flown = await fleet.findByRole("button", { name: /^Heavy Lifter/ });
+    expect(fleet.getByRole("button", { current: "page" }).textContent).toContain("Long Way Round");
+    await fireEvent.click(flown);
+    expect(location.hash).toBe("#/engineering/3/plan");
+    await waitFor(() => expect(flown.getAttribute("aria-current")).toBe("page"));
+
+    await page.viewport(SIDEBAR - 1, 800);
+    const ship = await screen.findByRole("combobox", { name: "Ship" });
+    expect((ship as HTMLSelectElement).value).toBe("3");
+    await fireEvent.change(ship, { target: { value: "7" } });
+    expect(location.hash).toBe("#/engineering/7/plan");
+  });
+
+  it("opens Find or plot over a narrow top bar, and puts it away when it is left", async () => {
+    startPreview("/?core=ready");
+    location.hash = "#/materials";
+    await page.viewport(875, 971);
+    render(App);
+    await screen.findByText(/^Raw sites near you/);
+    const box = () => screen.queryByRole("combobox", { name: "Find or plot" });
+    expect(box()).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: "Find or plot" }));
+    expect(document.activeElement).toBe(box());
+    await fireEvent.keyDown(box()!, { key: "Escape" });
+    expect(box()).toBeNull();
+  });
+
+  // Focus that was in the panel is on the body once the panel closes, so nothing in the box hears
+  // the next Escape (review 1-il1z).
+  it.each([
+    ["an inspector drawer", "materials/iron", "Details"],
+    ["the route drawer", "materials", "Route"],
+  ])("closes the plot panel, then the box over a narrow top bar, before %s under it on Escape", async (_, route, under) => {
+    startPreview("/?core=ready&route=exact");
+    location.hash = `#/${route}`;
+    await page.viewport(875, 971);
+    render(App);
+    const box = () => screen.queryByRole("combobox", { name: "Find or plot" });
+    const beneath = () => screen.queryByRole("complementary", { name: under });
+    const plot = () => screen.queryByRole("dialog", { name: "Plot to Colonia" });
+    await screen.findByText(/^Raw sites near you/);
+    if (under === "Route") await fireEvent.click(await screen.findByRole("button", { name: "Show the route" }));
+    await waitFor(() => expect(beneath()).toBeTruthy());
+    const from = within(beneath()!).getAllByRole("button")[0]!;
+    from.focus();
+    await fireEvent.keyDown(from, { key: "k", ctrlKey: true });
+    await fireEvent.input(box()!, { target: { value: "Colonia" } });
+    await fireEvent.click(await screen.findByRole("button", { name: "Plot a route to Colonia" }));
+
+    const plotter = within(plot()!).getByRole("button", { name: /^Plotter/ });
+    plotter.focus();
+    await fireEvent.click(plotter);
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(plot(), "only the dropdown closed").toBeTruthy();
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(plot(), "the panel closed").toBeNull();
+    expect(box(), "the box stays").toBeTruthy();
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(box(), "the box closed").toBeNull();
+    expect(beneath(), `${under} stays`).toBeTruthy();
+    expect(document.activeElement, "the keyboard is back where it was").toBe(from);
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(beneath(), `${under} closes last`).toBeNull());
+  });
+
+  it("closes the box over a narrow top bar from its Clear button, and goes back to the search icon", async () => {
+    startPreview("/?core=ready");
+    location.hash = "#/materials";
+    await page.viewport(875, 971);
+    render(App);
+    await screen.findByText(/^Raw sites near you/);
+    const box = () => screen.queryByRole("combobox", { name: "Find or plot" });
+    const icon = screen.getByRole("button", { name: "Find or plot" });
+    icon.focus();
+    await fireEvent.click(icon);
+    await fireEvent.input(box()!, { target: { value: "sell" } });
+    const clear = screen.getByRole("button", { name: "Clear the search" });
+    clear.focus();
+    await fireEvent.keyDown(clear, { key: "Escape" });
+    expect(screen.queryByRole("listbox", { name: "Matches" }), "the list closed").toBeNull();
+    expect(box(), "the box stays").toBeTruthy();
+    await fireEvent.keyDown(clear, { key: "Escape" });
+    expect(box()).toBeNull();
+    expect(document.activeElement).toBe(icon);
+  });
+
+  it("keeps a plot panel in view when the window narrows under it", async () => {
+    startPreview("/?core=ready");
+    location.hash = "#/materials";
+    await page.viewport(1400, 800);
+    render(App);
+    const box = await screen.findByRole("combobox", { name: "Find or plot" });
+    await fireEvent.input(box, { target: { value: "Colonia" } });
+    await fireEvent.click(await screen.findByRole("button", { name: "Plot a route to Colonia" }));
+    await page.viewport(875, 971);
+    await screen.findByRole("button", { name: "Find or plot" });
+    expect(screen.getByRole("dialog", { name: "Plot to Colonia" })).toBeTruthy();
+  });
+});
+
+describe("the inspector drawer in the frame", () => {
+  afterEach(async () => {
+    cleanup();
+    resetScale();
+    await page.viewport(1200, 800);
+    location.hash = "";
+    history.replaceState(null, "", "/");
+  });
+
+  it("closes a finder's open filters before the drawer on Escape", async () => {
+    startPreview("/?core=ready");
     location.hash = "#/places/sell/painite";
     render(App);
     const details = () => screen.queryByRole("complementary", { name: "Details" });
@@ -328,179 +526,12 @@ describe("route sidebar in the frame", () => {
     await waitFor(() => expect(details()).toBeNull());
   });
 
-  it("shows the no-route rail docked, and the strip's No route below the dock width, and imports a first route from each", async () => {
-    const csv = '"System Name","Jumps"\n"Sol","0"\n"Shinrarta Dezhra","3"\n"Colonia","40"\n';
-    const importFrom = async (button: HTMLElement) => {
-      await fireEvent.click(button);
-      const dialog = screen.getByRole("dialog", { name: "Import a route" });
-      await fireEvent.input(within(dialog).getByPlaceholderText(/Paste a Spansh CSV/), { target: { value: csv } });
-      await fireEvent.click(within(dialog).getByRole("button", { name: "Follow this route" }));
-    };
-
-    await page.viewport(WIDE, 1080);
-    preview("/?core=ready");
-    render(App);
-    const r = await screen.findByRole("navigation", { name: "No route" });
-    expect(strip(), "the rail is all there is").toBeNull();
-    expect(r.getBoundingClientRect().width).toBe(48);
-    await fireEvent.click(within(r).getByRole("button", { name: "Find or plot" }));
-    expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Find or plot" }));
-    await importFrom(within(r).getByRole("button", { name: "Import a route" }));
-    const side = within(await screen.findByRole("complementary", { name: "Route" }));
-    expect(await side.findByText((_, el) => !!el?.matches(".name") && el.textContent === "Shinrarta Dezhra")).toBeTruthy();
-    expect(rail()).toBeNull();
-
-    cleanup();
-    await page.viewport(1200, 800);
-    preview("/?core=ready");
-    render(App);
-    const s = within(await screen.findByRole("region", { name: "Route" }));
-    await s.findByText("No route");
-    expect(rail()).toBeNull();
-    await importFrom(s.getByRole("button", { name: "Import a route" }));
-    expect(await s.findByText("Shinrarta Dezhra")).toBeTruthy();
-  });
-
-  it("opens a cold #/route over the page when the saved Text size, read after the window draws, puts it below the dock width", async () => {
-    // 1920 px docks at 100 percent, the size the window draws at before the core answers, and is
-    // below the dock width at a saved 130 percent (1,477 px at 100).
-    // The first read fails (the core not ready), and the window tries again on the next status
-    // poll, whose reply the test holds.
-    let reply: (r: { ok: true; text_size: number }) => void = () => {};
-    let reads = 0;
-    answer("window_settings", () => (++reads === 1 ? { ok: false, error: "core not ready" } : new Promise((r) => (reply = r))));
-    answer("status", async () => (await previewAnswer("status")));
-    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] }); // the 2 s status poll
-    await page.viewport(WIDE, 1080);
-    startPreview("/?core=ready&route=exact");
-    location.hash = "#/route";
-    render(App);
-    // The route is drawn (the strip, or without the fix the docked sidebar) before the reply.
-    await waitFor(() => expect(document.querySelector('[aria-label="Route"]')).toBeTruthy());
-    await vi.advanceTimersByTimeAsync(2000);
-    await waitFor(() => expect(reads).toBe(2));
-    reply({ ok: true, text_size: 130 });
-    await waitFor(() => expect(scrim(), "the sidebar over the page").toBeTruthy());
-    expect(sidebar()).toBeTruthy();
-    expect(document.documentElement.style.fontSize).toBe("130%");
-    expect(location.hash).toBe("#/now");
-  });
-
-  it("shows the empty sidebar when it is asked for with no route at the dock width, and folds back to the rail", async () => {
-    await page.viewport(WIDE, 1080);
-    startPreview("/?core=ready");
-    location.hash = "#/route";
-    render(App);
-    const side = within(await screen.findByRole("complementary", { name: "Route" }));
-    expect(await side.findByText(/^No route\./)).toBeTruthy();
-    expect(side.getByRole("combobox", { name: "Destination" }), "its plotter").toBeTruthy();
-    expect(rail()).toBeNull();
-    expect(location.hash).toBe("#/now");
-
-    await fireEvent.click(side.getByRole("button", { name: "Collapse the route to a strip" }));
-    expect(await screen.findByRole("navigation", { name: "No route" })).toBeTruthy();
-    expect(sidebar()).toBeNull();
-    expect(getWindowState("astromech.routeCollapsed"), "folding an empty sidebar keeps no choice").not.toBe("1");
-
-    // The palette's Route asks for it again (on a page that has finished loading, which would
-    // otherwise take the focus).
-    location.hash = "#/materials";
-    await screen.findByText(/^Raw sites near you/);
-    await fireEvent.keyDown(window, { key: "k", ctrlKey: true });
-    const box = screen.getByRole("combobox", { name: "Find or plot" });
-    await fireEvent.input(box, { target: { value: "route" } });
-    await screen.findByText("The route sidebar");
-    await fireEvent.keyDown(box, { key: "Enter" });
-    expect(await screen.findByRole("complementary", { name: "Route" })).toBeTruthy();
-    expect(rail()).toBeNull();
-  });
-
-  it("opens the sidebar's ⋯ menu inside the window, docked and over the page, for a neutron route", async () => {
-    // A neutron route's two plot cells push ? and ⋯ to a second line at the sidebar's left edge.
-    for (const [w, h] of [[WIDE, 1080], [1200, 800]] as const) {
-      await page.viewport(w, h);
-      preview("/?core=ready&route=timeline");
-      render(App);
-      if (w < WIDE) await fireEvent.click(await within(await screen.findByRole("region", { name: "Route" })).findByRole("button", { name: "Show the route" }));
-      const side = within(await screen.findByRole("complementary", { name: "Route" }));
-      await side.findByText(/^Next stop/);
-      await fireEvent.click(side.getByRole("button", { name: "More route actions" }));
-      const menu = screen.getByRole("menu", { name: "More route actions" }).getBoundingClientRect();
-      expect(menu.left, `${w} px`).toBeGreaterThanOrEqual(0);
-      expect(menu.right, `${w} px`).toBeLessThanOrEqual(innerWidth);
-      cleanup();
-    }
-  });
-
-  it("docks when a route appears and gives way to the rail when it is cleared", async () => {
-    await page.viewport(WIDE, 1080);
-    preview("/?core=ready");
-    render(App);
-    await screen.findByRole("navigation", { name: "No route" });
-    // A route followed from elsewhere (a finder's Set destination): the next poll docks it.
-    await followRoute("Trip", "test", [{ system: "Deciat" }, { system: "Kuk" }]);
-    expect(await screen.findByRole("complementary", { name: "Route" })).toBeTruthy();
-    expect(rail()).toBeNull();
-    await clearRoute();
-    expect(await screen.findByRole("navigation", { name: "No route" })).toBeTruthy();
-    expect(sidebar()).toBeNull();
-
-    // Asked for over a route (#/route in the window), it still gives way to the rail once cleared.
-    await followRoute("Trip", "test", [{ system: "Deciat" }, { system: "Kuk" }]);
-    await screen.findByRole("complementary", { name: "Route" });
-    location.hash = "#/route";
-    await waitFor(() => expect(location.hash, "handled: the page's address is back").toBe("#/materials"));
-    await clearRoute();
-    expect(await screen.findByRole("navigation", { name: "No route" })).toBeTruthy();
-    expect(sidebar()).toBeNull();
-  });
-
-  it("opens the sidebar for #/route, cold or in the window, and keeps the page", async () => {
-    // Cold, from a bookmark: the default page, the sidebar over it below the dock width.
-    startPreview("/?core=ready&route=exact");
-    location.hash = "#/route";
-    render(App);
-    expect(await screen.findByRole("complementary", { name: "Route" })).toBeTruthy();
-    expect(scrim()).toBeTruthy();
-    expect(location.hash).toBe("#/now");
-    cleanup();
-
-    // Docked and folded: an old link followed inside the window unfolds it, and the page stays.
-    setWindowState("astromech.routeCollapsed", "1");
-    await page.viewport(WIDE, 1080);
-    location.hash = "#/trade";
-    render(App);
-    await within(await screen.findByRole("region", { name: "Route" })).findByText("Arietis Sector LD-H a11-1");
-    location.hash = "#/route";
-    expect(await screen.findByRole("complementary", { name: "Route" })).toBeTruthy();
-    expect(location.hash).toBe("#/trade");
-
-  });
-
-  it("opens the sidebar for the palette's Route entry, and keeps the page", async () => {
-    setWindowState("astromech.routeCollapsed", "1");
-    await page.viewport(WIDE, 1080);
-    preview("/?core=ready&route=exact");
-    render(App);
-    await within(await screen.findByRole("region", { name: "Route" })).findByText("Arietis Sector LD-H a11-1");
-    await screen.findByText(/^Raw sites near you/);
-    await fireEvent.keyDown(window, { key: "k", ctrlKey: true });
-    const box = screen.getByRole("combobox", { name: "Find or plot" });
-    await fireEvent.input(box, { target: { value: "route" } });
-    await screen.findByText("The route sidebar");
-    await fireEvent.keyDown(box, { key: "Enter" });
-    expect(await screen.findByRole("complementary", { name: "Route" })).toBeTruthy();
-    expect(location.hash).toBe("#/materials");
-  });
-
   /** Every Places finder whose results a drawer describes, at an address with results in the preview. */
   const FINDERS = [
     "sell/painite", "buy/painite", "sell-cargo", "faction-states/proto", "material-traders/raw",
     "mining-hotspots/painite", "outfitting/Frame%20Shift%20Drive", "raw-sites/brain_trees",
     "services/interstellar_factors", "shipyard/Anaconda",
   ];
-  /** The widest of them with a result selected, which sets the dock width. */
-  const WIDEST = "mining-hotspots/painite";
   /** `finder` at Text size `step` in a window `width` px wide, its first result selected: its drawer. */
   const selected = async (finder: string, step: number, width: number) => {
     startPreview("/?core=ready&route=exact");
@@ -513,32 +544,36 @@ describe("route sidebar in the frame", () => {
     return { table, panel: await screen.findByRole("complementary", { name: "Details" }) };
   };
 
-  it("docks from the dock width, where every finder's rows are full and clear of the open drawer, at every Text size", async () => {
-    // The dock width (lib/ui/layout/layout.ts) is the narrowest window at which the widest finder
-    // row is clear of its open drawer, next to the sidebar. A finder that grows wider fails here.
-    for (const step of STEPS) {
-      const at = Math.ceil((DOCK * step) / 100);
-      for (const finder of FINDERS) {
-        const { table, panel } = await selected(finder, step, at);
-        expect(screen.getByRole("complementary", { name: "Route" }), `${step} %: docked at ${at} px`).toBeTruthy();
-        expect(table.classList.contains("compact"), `${finder} at ${step} %: full rows at ${at} px`).toBe(false);
-        const spare = panel.getBoundingClientRect().left - table.getBoundingClientRect().right;
-        expect(spare, `${finder} at ${step} %: clear of the drawer at ${at} px`).toBeGreaterThanOrEqual(0);
-        // And no wider than the widest finder needs, give or take the text's rounding.
-        if (finder === WIDEST) expect(spare, `${step} %: room to spare at ${at} px`).toBeLessThan((6 * step) / 100);
-        cleanup();
-      }
+  it.each([100, 130])("shows every finder's rows whole beside its open drawer in a 1920 px window at 100 percent, and as wide a one at %i", async (step) => {
+    // A finder whose row grows past this fails here (Mining hotspots is the widest).
+    for (const finder of FINDERS) {
+      const { table, panel } = await selected(finder, step, (1920 * step) / 100);
+      expect(table.classList.contains("compact"), `${finder}: full rows`).toBe(false);
+      expect(panel.getBoundingClientRect().left, `${finder}: clear of the drawer`).toBeGreaterThanOrEqual(table.getBoundingClientRect().right);
+      cleanup();
     }
   });
 
-  it("goes back to full rows when the window widens after they went compact, at 130 percent with the sidebar folded", async () => {
+  it("opens right beside the grid it describes on a 4K window, and moves nothing", async () => {
+    startPreview("/?core=ready");
+    await page.viewport(3840, 2160);
+    location.hash = "#/materials";
+    render(App);
+    const iron = await screen.findByRole("button", { name: /^Iron\b/ });
+    const grid = iron.parentElement!;
+    const before = grid.getBoundingClientRect();
+    await fireEvent.click(iron);
+    const panel = (await screen.findByRole("complementary", { name: "Details" })).getBoundingClientRect();
+    expect(panel.left - before.right, "a gap past the last column").toBeCloseTo(40, 0);
+    expect(grid.getBoundingClientRect()).toEqual(before);
+  });
+
+  it("goes back to full rows when the window widens after they went compact, at 130 percent", async () => {
     // The rows' width once compact must not decide whether they stay compact (astromech-rhn3).
-    setWindowState("astromech.routeCollapsed", "1");
     const { table } = await selected("sell/painite", 130, 900);
     await waitFor(() => expect(table.classList.contains("compact"), "compact in a 900 px window").toBe(true));
     await page.viewport(1500, 1000);
     await waitFor(() => expect(table.classList.contains("compact"), "full rows again at 1,500 px").toBe(false));
-    setWindowState("astromech.routeCollapsed", null);
   });
 });
 
@@ -548,18 +583,18 @@ describe("Places in the window", () => {
     stationsSpy.mockClear();
     hotspotsSpy.mockClear();
   });
-  afterEach(() => {
+  afterEach(async () => {
+    await page.viewport(1200, 800);
     cleanup();
     location.hash = "";
   });
 
-  it("opens PLACES on the Places home: no page tabs, finder tiles by section, no request", async () => {
+  it("opens GALAXY on the finders' home: finder tiles by section, no request", async () => {
     location.hash = "#/settings";
     render(App);
-    await fireEvent.click(await screen.findByRole("button", { name: "Places" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Galaxy" }));
     expect(location.hash).toBe("#/places");
     expect(await screen.findByRole("heading", { name: "Ship" })).toBeTruthy();
-    expect(document.querySelector("nav.sub"), "one page, no page tab row").toBeNull();
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Trade", "Ship", "Engineering", "Mining"]);
     const hrefs = (section: string) => within(screen.getByRole("region", { name: section })).getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(hrefs("Trade")).toEqual(["#/places/sell", "#/places/buy", "#/places/sell-cargo"]);
@@ -570,16 +605,14 @@ describe("Places in the window", () => {
     expect(stationsSpy).not.toHaveBeenCalled();
   });
 
-  it("opens a finder from its tile with a Places crumb, its title and main input, and no third tab row", async () => {
+  it("opens a finder from its tile with its title and main input", async () => {
     location.hash = "#/places";
     render(App);
     await fireEvent.click(await screen.findByRole("link", { name: /Material traders/ }));
     expect(await screen.findByRole("heading", { level: 1, name: "Material traders" })).toBeTruthy();
     await waitFor(() => expect(location.hash).toBe("#/places/material-traders/raw"));
-    expect(screen.getByRole("link", { name: "Places" }).getAttribute("href")).toBe("#/places");
     expect(screen.getByRole("button", { name: "Raw trader" }).getAttribute("aria-pressed")).toBe("true");
     await waitFor(() => expect(stationsSpy).toHaveBeenLastCalledWith(expect.objectContaining({ want: { kind: "service", service: "raw_trader" }, origin: null })));
-    expect(document.querySelector("nav.sub"), "no page tab row, and no third").toBeNull();
 
     await fireEvent.click(screen.getByRole("button", { name: "Encoded trader" }));
     expect(location.hash).toBe("#/places/material-traders/encoded");
@@ -593,7 +626,7 @@ describe("Places in the window", () => {
     expect((screen.getByRole("combobox", { name: "Service" }) as HTMLSelectElement).value).toBe("black_market");
     await screen.findByText(/^Nearest to Sol/);
 
-    await fireEvent.click(screen.getByRole("link", { name: "Places" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Galaxy" }));
     const tile = await screen.findByRole("link", { name: /^Services/ });
     expect(tile.getAttribute("href")).toBe("#/places/services/black_market");
     expect(within(tile).getByText("Black market")).toBeTruthy();
@@ -622,9 +655,6 @@ describe("Places in the window", () => {
   it("links each page a lookup moved from into its finder with the input filled in", async () => {
     // [page, link name, finder address, finder title, main input name, its value]
     const cases: [string, string, string, string, string, string][] = [
-      ["#/trade", "Sell", "#/places/sell/painite", "Sell", "Commodity", "Painite"],
-      ["#/trade", "Buy", "#/places/buy/painite", "Buy", "Commodity", "Painite"],
-      ["#/trade", "Sell my cargo", "#/places/sell-cargo", "Sell my cargo", "", ""],
       ["#/materials", "Crystalline shards", "#/places/raw-sites/crystalline_shards", "Raw sites", "Site", "crystalline_shards"],
       ["#/materials", "Known raw farms", "#/places/raw-sites/raw_farms", "Raw sites", "Site", "raw_farms"],
       ["#/materials/protoheatradiators", "Find the nearest systems", "#/places/faction-states/proto", "Faction states", "State", "proto"],
@@ -649,7 +679,7 @@ describe("Places in the window", () => {
 
   it("keeps the source pages' old addresses: Trade, Materials and Exploration still open", async () => {
     for (const [page, sees] of [
-      ["#/trade", /^Where to sell or buy is in Places/],
+      ["#/trade", /^Find route$/],
       ["#/materials", /^Raw sites near you/],
       ["#/materials/protoheatradiators", /^Find the nearest systems$/],
       ["#/exploration", /^Where to sell$/],
@@ -694,6 +724,7 @@ describe("Places in the window", () => {
   });
 
   it("finds Mining hotspots from its tile: rings most hotspots first, with Add stop and Set destination", async () => {
+    await page.viewport(1920, 1080); // its full columns
     location.hash = "#/places";
     render(App);
     await fireEvent.click(await screen.findByRole("link", { name: /Mining hotspots/ }));
@@ -713,7 +744,7 @@ describe("Places in the window", () => {
     expect(within(rows[0]!).getByRole("button", { name: "Set LHS 3602 as the destination" })).toBeTruthy();
 
     // the tile keeps the answer
-    await fireEvent.click(screen.getByRole("link", { name: "Places" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Galaxy" }));
     const tile = await screen.findByRole("link", { name: /^Mining hotspots/ });
     expect(tile.getAttribute("href")).toBe("#/places/mining-hotspots/painite");
     expect(within(tile).getByText("Painite")).toBeTruthy();
@@ -785,7 +816,7 @@ describe("Places in the window", () => {
         render(App);
         await fireEvent.click(await screen.findByRole("link", { name: new RegExp(`^${f.title} ${f.what}`) }));
         expect(await screen.findByRole("heading", { level: 1, name: f.title })).toBeTruthy();
-        await fireEvent.click(screen.getByRole("link", { name: "Places" }));
+        await fireEvent.click(screen.getByRole("button", { name: "Galaxy" }));
         expect(await screen.findByRole("heading", { level: 2, name: "Ship" }), f.title).toBeTruthy();
         await idle();
         cleanup();
@@ -801,16 +832,15 @@ describe("Places in the window", () => {
     render(App);
     await screen.findByRole("heading", { level: 1, name: "Shipyard" });
     await fireEvent.click(screen.getByRole("button", { name: "Trade" }));
-    await waitFor(() => expect(location.hash).toBe("#/trade"));
+    await waitFor(() => expect(location.hash).toBe("#/places/sell/painite"));
     await idle();
-    expect(location.hash).toBe("#/trade");
+    expect(location.hash).toBe("#/places/sell/painite");
   });
 });
 
-describe("header in a narrow window", () => {
-  // DESIGN.md Frame: the header fits the window at every Text size (astromech-z4vm). The window's
-  // minimum is the design's 1100 x 700, but a display with less room gets a smaller window
-  // (shell/src/window-size.js), so 800 x 500 is checked too.
+describe("the frame in the smallest windows", () => {
+  // The window's minimum is the design's 1100 x 700, but a display with less room gets a smaller
+  // window (shell/src/window-size.js), so 800 x 500 is checked too.
   afterEach(async () => {
     cleanup();
     resetScale();
@@ -819,58 +849,53 @@ describe("header in a narrow window", () => {
     history.replaceState(null, "", "/");
   });
 
-  /** The header at each Text size step in a `width` x `height` window, with Finish setup if `setup`. */
-  async function eachStep(width: number, height: number, setup: boolean, check: (header: HTMLElement, step: number) => void) {
-    if (setup) answer("status", async () => ({ ...(await previewAnswer("status")), setup_needed: ["push-to-talk not set"] }));
-    startPreview("/?core=ready");
-    location.hash = "#/materials";
+  it.each([
+    [800, 500, "places/sell-cargo"],
+    [875, 971, "places/sell-cargo"],
+    [1100, 700, "engineering"],
+  ])("keeps every control of the frame whole in a %i x %i window, at every Text size, with Finish setup", async (width, height, route) => {
+    answer("status", async () => ({ ...(await previewAnswer("status")), setup_needed: ["push-to-talk not set"] }));
+    startPreview("/?core=ready&route=exact");
+    location.hash = `#/${route}`;
     await page.viewport(width, height);
     render(App);
-    await screen.findByRole("button", { name: "Raw", pressed: true });
-    if (setup) await screen.findByRole("button", { name: "Finish setup" });
-    const header = document.querySelector("header")!;
+    await screen.findByRole("button", { name: "Finish setup" });
+    await idle();
+    await document.fonts.ready;
     for (const step of STEPS) {
       await setTextSize(step);
       await idle();
-      await waitFor(() => expect(header.classList.contains("stacked"), `${step} %: stacked`).toBe(true));
       const doc = document.documentElement;
       expect(doc.scrollWidth, `${step} %: the document scrolls sideways`).toBeLessThanOrEqual(doc.clientWidth);
-      const box = header.getBoundingClientRect();
-      for (const tab of header.querySelectorAll("nav button")) {
-        const r = tab.getBoundingClientRect();
-        const name = `${tab.textContent} at ${step} %`;
+      for (const el of document.querySelectorAll<HTMLElement>("header button, .body nav.across :is(button, select), footer button")) {
+        const r = el.getBoundingClientRect();
+        const name = `${el.textContent?.trim() || el.ariaLabel} at ${step} %`;
         expect(r.width, `${name}: drawn`).toBeGreaterThan(0);
-        expect(r.left, `${name}: inside the header's left edge`).toBeGreaterThanOrEqual(box.left);
-        expect(r.right, `${name}: inside the header's right edge`).toBeLessThanOrEqual(box.right);
-        expect(r.bottom, `${name}: inside the header`).toBeLessThanOrEqual(box.bottom);
-        expect(r.bottom, `${name}: inside the window`).toBeLessThanOrEqual(innerHeight);
-        // Not clipped by its own box: its label fits.
-        expect(tab.scrollWidth, `${name}: its label fits`).toBeLessThanOrEqual(tab.clientWidth);
+        expect([r.left >= 0, r.top >= 0, r.right <= innerWidth, r.bottom <= innerHeight], `${name}: inside the window`).toEqual([true, true, true, true]);
       }
-      for (const part of header.children) {
-        const name = `${part.className.split(" ")[0] || part.tagName} at ${step} %`;
-        expect(part.getBoundingClientRect().right, `${name}: inside the header's right edge`).toBeLessThanOrEqual(box.right);
+      // A page name in the sidebar, or the band it becomes, is never cut.
+      for (const el of document.querySelectorAll<HTMLElement>(".body > nav .item:not(.ship) .name, nav.across .name")) {
+        expect(el.scrollWidth, `${el.textContent} at ${step} %: whole`).toBeLessThanOrEqual(el.clientWidth + 1);
       }
-      check(header, step);
     }
-  }
-
-  it.each([
-    [800, 500],
-    [1100, 700],
-  ])("keeps every top tab in a %i x %i window, with no sideways scroll and one name row, at every Text size", async (width, height) => {
-    await eachStep(width, height, false, (header, step) => {
-      // The name, Find or plot and Help stay on one row above the tabs.
-      const first = header.querySelector(".app")!.getBoundingClientRect();
-      for (const part of header.children) {
-        if (part.tagName === "NAV") continue;
-        const name = `${part.className.split(" ")[0] || part.tagName} at ${step} %`;
-        expect(part.getBoundingClientRect().bottom, `${name}: on the name's row`).toBeLessThanOrEqual(first.bottom);
-      }
-    });
   });
 
-  it("keeps every top tab in an 800 x 500 window with Finish setup, the widest header, at every Text size", async () => {
-    await eachStep(800, 500, true, () => {});
+  // The widest things the window shows: five grades of tiles beside their categories, and a suit
+  // loadout's row. The sidebar takes its room from them at 1100 x 700.
+  it.each(["materials?kind=manufactured", "materials?kind=raw", "suits"])("never scrolls %s sideways, at every Text size", async (route) => {
+    startPreview("/?core=ready");
+    location.hash = `#/${route}`;
+    render(App);
+    await screen.findAllByRole("button", { name: route === "suits" ? /Maverick Suit/ : /Carbon|Heat Vanes/ });
+    await document.fonts.ready;
+    for (const [width, height] of [[875, 971], [1060, 700], [1100, 700], [1240, 800]] as const) {
+      await page.viewport(width, height);
+      for (const step of STEPS) {
+        await setTextSize(step);
+        await idle();
+        const main = document.querySelector("main")!;
+        expect(main.scrollWidth, `${width} px wide at ${step} %`).toBeLessThanOrEqual(main.clientWidth);
+      }
+    }
   });
 });

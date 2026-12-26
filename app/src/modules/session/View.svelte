@@ -8,7 +8,7 @@
   import Stale from "../../lib/ui/Stale.svelte";
   import { tip } from "../../lib/ui/tip";
   import Board from "../../lib/ui/layout/Board.svelte";
-  import { bandRows, clock, duration, EARNED, EARNING_NAMES, loadSession, when, type Mark, type Session } from "../../lib/logbook";
+  import { bandRows, clock, duration, EARNED, EARNING_NAMES, loadSession, span, type Mark, type Session } from "../../lib/logbook";
 
   let s = $state<Session | null>(null);
   let loaded = $state(false);
@@ -46,12 +46,12 @@
     const several = m.payments.length > 1;
     const each = m.payments.map((p) => `${n(p.amount)} cr`);
     const list = each.length > 2 ? `${each.slice(0, -1).join(", ")} and ${each.at(-1)}` : each.join(" and ");
-    return `${name(kind)}, ${several ? `${m.payments.length} payments, ` : ""}${n(m.amount)} cr at ${clock(m.ts)} UTC${several ? `: ${list}` : ""}`;
+    return `${name(kind)}, ${several ? `${m.payments.length} payments, ` : ""}${n(m.amount)} cr at ${clock(m.ts)}${several ? `: ${list}` : ""}`;
   };
   const markTip = (kind: string, m: Mark) => ({
     title: `${n(m.amount)} cr`,
     fact: m.payments.length > 1 ? `${name(kind)}, ${m.payments.length} payments: ${m.payments.map((p) => n(p.amount)).join(" + ")} cr` : name(kind),
-    note: `${clock(m.ts)} UTC`,
+    note: clock(m.ts),
     stop: false as const,
   });
 </script>
@@ -63,7 +63,7 @@
     <div class="head">
       <h2 class="type-title">{s.latest ? "Latest session" : "Session"}</h2>
       <p class="type-label">
-        CMDR {s.commander.name} · {when(s.start)} to {when(s.end)} UTC · {duration(s.duration_secs)}{#if s.source}{` · ${s.source}`}{/if}
+        CMDR {s.commander.name} · {span(s.start, s.end)} · {duration(s.duration_secs)}{#if s.source}{` · ${s.source}`}{/if}
       </p>
     </div>
     <Stale error={failed} />

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The route as a timeline (astromech-ok29's Design), in the route sidebar's column as the nav
+  // The route as a timeline (astromech-ok29's Design), in the route drawer's column as the nav
   // spike drew it: each stop a node drawn as its star's type icon, which carries the star type
   // with a Tip, and between stops the leg to the next. Names truncate with a Tip, except the next
   // stop's, which wraps: it is typed in the galaxy map. The next stop is the one raised row: a larger name,
@@ -215,7 +215,7 @@
 
 <style>
   /* Two columns shared by every row (subgrid): the spine with its nodes, 24 px so a name gets
-     200 px of the sidebar, and the stop or jump. A stop's Make next sits over the end of its row,
+     200 px of the drawer, and the stop or jump. A stop's Make next sits over the end of its row,
      on hover or focus, right after what it acts on. */
   .tl { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); column-gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
   .tl > li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; position: relative; isolation: isolate; }
@@ -230,8 +230,8 @@
   .last .sp::before { bottom: 50%; }
   .past .sp::before { border-left-color: var(--mark-off); }
   .ahead .sp::before { border-left-style: dashed; }
-  /* The node masks the spine with the sidebar's Hull. */
-  .node { position: relative; z-index: 1; display: grid; place-items: center; padding: var(--gap) 0; background: var(--surface); color: var(--label-grey); }
+  /* The node masks the spine with the drawer's surface. */
+  .node { position: relative; z-index: 1; display: grid; place-items: center; padding: var(--gap) 0; background: var(--surface-solid); color: var(--label-grey); }
   .node:focus-visible { outline: 1px solid var(--accent); outline-offset: 0; }
 
   .main { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: var(--sp-2) 0 var(--sp-2) var(--sp-2); }

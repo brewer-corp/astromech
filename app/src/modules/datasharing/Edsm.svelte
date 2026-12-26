@@ -5,6 +5,7 @@
   import Input from "../../lib/ui/Input.svelte";
   import { edsmStatus, flightLog, setEdsm, type EdsmStatus, type Visit } from "../../lib/edsm";
   import { when } from "../../lib/eddn";
+  import { when as arrived } from "../../lib/logbook";
   import { pollFailure } from "../../lib/ui/errors";
   import Stale from "../../lib/ui/Stale.svelte";
 
@@ -119,10 +120,10 @@
   {#if note}<p class="hint type-label" class:err={noteErr} role={noteErr ? "alert" : undefined}>{note}</p>{/if}
   {#if visits && visits.length}
     <table class="type-figures">
-      <thead><tr class="type-label"><th>Arrived (UTC)</th><th>System</th><th></th></tr></thead>
+      <thead><tr class="type-label"><th>Arrived</th><th>System</th><th></th></tr></thead>
       <tbody>
         {#each visits as v (v.date + v.system)}
-          <tr><td>{v.date}</td><td>{v.system}</td><td>{v.first_discover ? "First to report" : ""}</td></tr>
+          <tr><td>{arrived(`${v.date.replace(" ", "T")}Z`)}</td><td>{v.system}</td><td>{v.first_discover ? "First to report" : ""}</td></tr>
         {/each}
       </tbody>
     </table>

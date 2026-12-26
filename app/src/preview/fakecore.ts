@@ -23,7 +23,7 @@
  * starts the commander in space, undocked in the station sample's system (fixtures/station.json
  * `undocked`); otherwise `docked_here` answers the sample docking until a `fakeJump`.
  *
- * `?core=ready&route=exact` starts on a route, for the route strip: fixtures/plot.json's exact
+ * `?core=ready&route=exact` starts on a route, for the route chip: fixtures/plot.json's exact
  * route, with the commander in its third waypoint. `?core=ready&route=timeline` starts on
  * fixtures/route.json's: a neutron route whose flown leg lists its jumps from the galaxy map,
  * with inhabited stops' details, answered as recorded until a command changes the route;

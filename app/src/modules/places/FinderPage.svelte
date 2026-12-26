@@ -1,8 +1,8 @@
 <script lang="ts">
   // One finder's page (DESIGN.md Places home, mockup Finder.svelte), on the List with detail
-  // layout: a "Places" crumb back to the home page, the finder's title, its main input with its
-  // name, then the search kit with the finder's result rows, whose selected row fills the side
-  // panel. A finder has no tab row of its own (The Two Tab Rows Rule). A finder that asks
+  // layout: the finder's title, its main input with its
+  // name, then the search kit with the finder's result rows, whose selected row fills the
+  // drawer. A finder has no level of pages of its own (The Two Levels Rule). A finder that asks
   // nothing (Sell my cargo) has no main input.
   import type { Snippet } from "svelte";
   import type { Finder } from "../../lib/places";
@@ -12,7 +12,6 @@
 </script>
 
 <ListDetail>
-  <a class="type-label crumb" href="#/places">Places</a>
   <div class="head">
     <h1 class="type-title">{finder.title}</h1>
     {#if input}
@@ -26,10 +25,7 @@
 </ListDetail>
 
 <style>
-  /* A link to somewhere else (DESIGN.md Buttons → Links), in Label size. */
-  .crumb { color: var(--accent); text-decoration: underline 1px var(--orange-mid); text-underline-offset: 3px; }
-  .crumb:hover { color: var(--orange-lit); }
-  .head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-4) var(--sp-8); margin: var(--sp-1) 0 var(--sp-4); }
+  .head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-4) var(--sp-8); margin: 0 0 var(--sp-4); }
   h1 { margin: 0; }
   .main { display: flex; align-items: center; gap: var(--sp-3); }
 </style>
