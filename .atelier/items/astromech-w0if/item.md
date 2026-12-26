@@ -6,8 +6,7 @@ title: 'Header: what to say when the core doesn''t answer a status read'
 status: ready
 mission: astromech-7q0z
 labels:
-- decision
-- needs-human
+- size-s
 priority: medium
 blocked_by: []
 implementers: []
