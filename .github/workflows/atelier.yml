@@ -18,10 +18,11 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # The commit of spadaval/atelier that is installed: 0.13.0 (the Bun build in ts/), matching the
-  # Atelier run locally (`atelier --version`). Move it with the local Atelier: an older one fails
-  # records a newer one wrote (`## Ready for review`, `verdict: conditional`).
-  ATELIER_REV: c035faa61c513d44b541c644adc5b2d289cf9159
+  # The commit of spadaval/atelier that is installed (the Bun build in ts/). It has to read the
+  # policy from atelier.ts, so 0d839dc10 or later on master; `atelier --version` says 0.13.0 on
+  # either side of that. Move it with the local Atelier: an older one fails records a newer one
+  # wrote (`## Ready for review`, `verdict: conditional`).
+  ATELIER_REV: 0d839dc10e1a6144f0c13706f7c07dc051a2d9ff
   # The Bun version Atelier's ts/.bun-version names.
   ATELIER_BUN_VERSION: 1.4.5
 
@@ -54,6 +55,9 @@ jobs:
           mkdir -p "$HOME/.local/bin"
           (cd atelier-src/ts && bun install --frozen-lockfile && bun scripts/build.ts atelier --outdir "$HOME/.local/bin")
           "$HOME/.local/bin/atelier" --version
+      # Reading the policy runs atelier.ts, which this fresh checkout has not trusted.
       - name: atelier check
+        env:
+          ATELIER_TRUST_EXTENSIONS: "1"
         run: |
           "$HOME/.local/bin/atelier" check --at HEAD
